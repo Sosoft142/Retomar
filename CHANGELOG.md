@@ -1,5 +1,11 @@
 # Histórico
 
+## 1.12.1 — 05/12/2026
+
+- Botão de som sempre visível no canto inferior esquerdo do vídeo, com estado e rótulo acessível atualizados pelo volume real.
+- Fechar com ícone menor, preservando área de toque de 44 px. Cache v55.
+
+
 ## 1.12.0 — 05/12/2026
 
 - Vídeo próprio no topo, autoplay sem som e botão de ocultar sem exclusão.
