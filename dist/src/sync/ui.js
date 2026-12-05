@@ -10,7 +10,7 @@ export function syncHeader(status,{icon,esc}){
   const {kind,message=''}=status;
   return `<button type="button" class="sync-trigger sync-indicator" data-action="sync" data-sync-indicator data-sync-state="${kind}" aria-label="${esc(labels[kind]+'. '+message+' Abrir sincronização.')}" aria-busy="${kind==='syncing'}" aria-haspopup="dialog" aria-controls="retomar-sync-modal">${icon('cloud')}</button>`;
 }
-export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,onExport,isBlocked,storage=browserStorage()}){
+export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,onExport,isBlocked,onMediaReady=()=>{},storage=browserStorage()}){
   const saved=loadSync(storage);
   let config=saved.config,credentials=saved.credentials,engine=null,connecting=false,connectionController=null,connectionEpoch=0,localError='';
   let status={kind:config.gistId?'pending':'local',message:config.gistId?'Conecte com o mesmo token para conferir seus dados.':'Conecte para usar o mesmo planejamento nos seus aparelhos.'};
@@ -26,10 +26,11 @@ export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,o
   function setStatus(next){status=next;refresh();}
   function startEngine(){
     engine?.stop();if(!credentials||!config.gistId)return;
-    const token=credentials.token;let legacyKey=credentials.secret!==token?credentials.secret:'';
+    let mediaReady=false;const token=credentials.token;let legacyKey=credentials.secret!==token?credentials.secret:'';
     engine=new SyncEngine({repo,adapter:new GistAdapter(token),secret:token,gistId:config.gistId,rewriteRemote:!!legacyKey,verifyUnseal:unsealState,unseal:async text=>(await openWithKeys(text,token,legacyKey)).state,
       isEditing:()=>!!localError||isBlocked()||document.activeElement?.matches('input,textarea,select')||!!document.querySelector('dialog[open]')||document.documentElement.classList.contains('drag-active'),
       isOnline:()=>navigator.onLine!==false,onState:setStatus,onApply,onConfirmed:({confirmedAt})=>{
+        if(!mediaReady){mediaReady=true;queueMicrotask(()=>onMediaReady())}
         legacyKey='';config={...config,confirmedAt,mode:'token'};credentials={...credentials,secret:token};
         try{saveConnection(storage,{...credentials,...config})}catch{toast('Sincronização conferida. Não foi possível atualizar a preferência de conexão neste aparelho.');}
       },lock:navigator.locks?fn=>navigator.locks.request('entrelinhas-vida:sync:'+config.gistId,{ifAvailable:true},lock=>fn(!!lock)):null});
@@ -82,7 +83,7 @@ export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,o
     };
     root.querySelector('#sync-token')?.addEventListener('input',event=>{event.target.setCustomValidity('');event.target.removeAttribute('aria-invalid');});
   }
-  return {header,card,open,refresh,
+  return {header,card,open,refresh,mediaContext:()=>engine&&credentials?{gistId:config.gistId,token:credentials.token}:null,
     localFailure(message){localError=message;refresh();},localSaved(){localError='';refresh();},
     start(){startEngine();document.addEventListener('focusout',()=>queueMicrotask(()=>engine?.schedule(1400)));window.addEventListener('online',()=>engine?.run());window.addEventListener('storage',event=>{
       if(event.key!==SYNC_CONFIG_KEY&&event.key!==SYNC_CREDENTIAL_KEY)return;
