@@ -4,6 +4,7 @@ Lista de melhorias acordadas e próximas etapas: [IMPROVEMENTS.md](IMPROVEMENTS.
 
 | Objetivo | Fonte | Testes relacionados |
 | --- | --- | --- |
+| Vídeo no topo e envio/sincronização | `top-video.js`, `top-video-ui.js`, integração em `app.js` e `sync/ui.js` | `top-video`; navegador com MP4 em PC/360 px |
 | Academia, roteiro, edição, links e miniaturas | `dist/src/gym*.js`, `retomar.css` e integração em `app.js` | `gym`, `gym-ui-regressions`, `workflow-ui`; navegador em PC e 360 px |
 | Personalização da Academia e gestos entre guias/treinos | `gym.js`, `gym-ui.js`, `swipe.js`, integração em `app.js`, `retomar.css` | `gym`, `gym-ui-regressions`, `swipe`, `workflow-ui`, `drag`; navegador em PC e 360 px |
 | Itens e subitens reunidos, filtros, arquivo e paginação | `dist/src/app.js`, `domain.js`, `collections.js`, `retomar.css` | `subitems`, `workflow-ui`, `responsive-ui` |

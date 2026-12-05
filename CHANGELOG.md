@@ -1,5 +1,12 @@
 # Histórico
 
+## 1.12.0 — 05/12/2026
+
+- Vídeo próprio no topo, autoplay sem som e botão de ocultar sem exclusão.
+- Configurações de envio, repetição, controles, altura, enquadramento e páginas. MP4/WebM/Ogg até 5 MB.
+- Armazenamento local no IndexedDB e sincronização criptografada em Gist separado vinculado ao Retomar; conferência, preservação em falhas e escolha de cópia em conflitos. Não faz parte do JSON de tarefas. Cache v54.
+
+
 ## 1.11.0 — 22/11/2026
 
 - Personalizar Academia: cores da guia, treinos e exercícios; cartões/lista, tamanhos de miniatura e opções de descrição, progresso, caminhada, orientações e exercícios feitos.
