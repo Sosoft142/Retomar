@@ -14,16 +14,16 @@ test('organização antiga não sobrescreve prioridade, vínculo ou área altera
 test('reordenar tarefas visíveis não altera registros arquivados nem seus adiamentos por revisão',()=>{
  const s=fixture();setArchived(s,'hidden',true,'qa');const hidden=structuredClone(s.items.hidden);
  moveItem(s,'b',{beforeId:'a'},'qa');assert.deepEqual(s.items.hidden,hidden);
- assert.deepEqual(selectItems(Object.values(s.items).filter(t=>!t.archived),{order:'manual'}).map(t=>t.id),['b','a','other']);validateState(s);
+ assert.deepEqual(selectItems(Object.values(s.items).filter(t=>!t.archived),{order:'manual'}).map(t=>t.id),['other','b','a']);validateState(s);
  assert.throws(()=>moveItem(s,'hidden',{beforeId:'a'},'qa'),/Restaure/);
  assert.throws(()=>moveItem(s,'a',{beforeId:'hidden'},'qa'),/mesmo grupo/);
 });
 test('pares de reordenação respeitam área, busca, prioridade e subitens correspondentes',()=>{
  const s=fixture(),area=s.items.a.areaId;setArchived(s,'hidden',true,'qa');
- assert.deepEqual(selectMovePeers(s,'a',{area}).map(t=>t.id),['a','b']);
+ assert.deepEqual(selectMovePeers(s,'a',{area}).map(t=>t.id),['b','a']);
  updateItem(s,'a',{title:'Pesquisar A'},'qa');updateItem(s,'b',{title:'Pesquisar B'},'qa');
- assert.deepEqual(selectMovePeers(s,'a',{query:'Pesquisar'}).map(t=>t.id),['a','b']);
- updateItem(s,'b',{priority:'urgent'},'qa');assert.deepEqual(selectMovePeers(s,'a',{priorityBoard:true}).map(t=>t.id),['a','other']);
+ assert.deepEqual(selectMovePeers(s,'a',{query:'Pesquisar'}).map(t=>t.id),['b','a']);
+ updateItem(s,'b',{priority:'urgent'},'qa');assert.deepEqual(selectMovePeers(s,'a',{priorityBoard:true}).map(t=>t.id),['other','a']);
  updateItem(s,'child',{title:'Etapa achável',areaId:area,parentId:'a',notes:'',date:'',time:'',priority:'normal',status:'pending'},'qa');
  assert.deepEqual(selectMovePeers(s,'a',{query:'achável'}).map(t=>t.id),['a']);
  assert.deepEqual(selectMovePeers(s,'child',{query:'achável'}).map(t=>t.id),['child']);

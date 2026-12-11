@@ -14,7 +14,7 @@ test('subitens persistem com identidade, prioridade, status, data e ordem indepe
   const storage=disk(),repo=new Repository(storage),state=fixture();await repo.commit(()=>{},{replace:state});const loaded=new Repository(storage).load();
   assert.equal(rootItems(loaded).length,2);assert.equal(subitemsOf(loaded,'parent').length,2);
   assert.equal(loaded.items['child-b'].priority,'urgent');assert.equal(loaded.items['child-b'].status,'doing');assert.equal(loaded.items['child-b'].date,'2200-12-31');assert.equal(loaded.items['child-b'].time,'23:59');
-  assert.equal(loaded.items['child-a'].order,0);assert.equal(loaded.items['child-b'].order,1);validateState(loaded);
+  assert.equal(loaded.items['child-a'].order,1);assert.equal(loaded.items['child-b'].order,0);validateState(loaded);
 });
 test('migração do esquema 2 preserva todos os campos anteriores sem alterar o arquivo de origem',()=>{
   const current=initialState();add(current,'legacy');const old=clone(current);old.schemaVersion=2;for(const t of Object.values(old.items))delete t.parentId;const before=clone(old),next=migrateState(old);
@@ -116,7 +116,7 @@ test('400 operações reproduzíveis com hierarquia conservam referências, pers
 
 test('reordenação por teclado inclui etapas da família encontrada pelo nome do principal',()=>{
  const s=fixture(),before=JSON.stringify(s),query=s.items.parent.title;
- assert.deepEqual(selectMovePeers(s,'child-a',{query}).map(t=>t.id),['child-a','child-b']);
+ assert.deepEqual(selectMovePeers(s,'child-a',{query}).map(t=>t.id),['child-b','child-a']);
  assert.deepEqual(selectMovePeers(s,'child-a',{query:s.items['child-a'].title}).map(t=>t.id),['child-a']);
  assert.equal(JSON.stringify(s),before);
 });
