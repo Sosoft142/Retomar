@@ -1,0 +1,89 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {JSDOM} from 'jsdom';
+import {initialState} from '../dist/src/domain.js';
+import {defaults} from '../dist/src/planning.js';
+import {pushSchedule} from '../dist/src/push.js';
+import {createBikeUI} from '../dist/src/bike-ui.js';
+import {BIKE_ITEM,BIKE_KEY,initialBike,elapsed,toggleRide,phaseAt,plans,duration,splits,goalValue,
+  activeCalories,average,sampleStats,records,streak,bikeAlerts,validateBike,readAlerts} from '../dist/src/bike.js';
+
+const now=Date.parse('2026-12-11T12:00:00Z');
+const ride={id:'abc',start:now,active:900,total:1100,plan:plans[0],goal:initialBike().goal,distance:4,notes:'privado',mood:'Bem',samples:[]};
+test('pausas e recarga mantêm as frações de segundo e excluem o tempo parado',()=>{
+  const stopped=toggleRide({bank:0,since:now},now+31560);
+  assert.equal(elapsed(stopped,now+61000),31);
+  const resumed=toggleRide(JSON.parse(JSON.stringify(stopped)),now+62000);
+  assert.equal(elapsed(resumed,now+62500),32);
+  assert.equal(average(ride),16);
+  assert.equal(average({...ride,distance:null}),null);
+});
+test('intervalos e limites exatos das fases usam o tempo ativo',()=>{
+  const p=plans.find(p=>p.id==='interval');
+  assert.equal(phaseAt(p,299).remaining,1);
+  assert.equal(phaseAt(p,300).index,1);
+  assert.equal(phaseAt(p,330).index,2);
+  assert.equal(phaseAt(p,duration(p)),null);
+});
+test('parciais usam as leituras reais inclusive ao cruzar vários marcos',()=>{
+  assert.deepEqual(splits(ride).map(x=>x.at),[300,600,900]);
+  const r={...ride,goal:{split:'distance',step:1},samples:[{distance:2.2,at:501},{at:550,rpm:70},{distance:3.1,at:750,rpm:90}]};
+  assert.deepEqual(splits(r).map(x=>x.at),[501,501,750,900]);
+  assert.deepEqual(sampleStats(r.samples,'rpm'),{avg:80,max:90});
+  assert.deepEqual(sampleStats(r.samples,'speed'),{avg:null,max:null});
+});
+test('estimativa opcional, com perfil completo, preserva precedência do console',()=>{
+  const profile={kg:62,age:35,cm:162,sex:'f'};
+  const estimate=activeCalories(profile,5,1800);
+  assert.ok(estimate>100&&estimate<200);
+  assert.equal(activeCalories({...profile,sex:''},5,1800),null);
+  assert.equal(activeCalories({...profile,age:60},5,1800),null);
+  assert.equal(goalValue({kcal:0,estimate},{kind:'kcal'}),0);
+  assert.equal(goalValue({estimate},{kind:'kcal'}),estimate);
+});
+test('recordes são cronológicos, sequências não duplicam dias e atravessam o ano',()=>{
+  const rides=['2027-01-04','2027-01-03','2027-01-03','2027-01-02','2027-01-01','2026-12-31'].map((d,i)=>({start:+new Date(d+'T12:00'),distance:[4,8,5,4,4,3][i]}));
+  assert.equal(streak(rides,'2027-01-05'),5);
+  assert.equal(streak(rides,'2027-01-06'),0);
+  assert.equal(streak(rides,'2027-01-05',true),2);
+  assert.deepEqual(records(rides,x=>x.distance).map(x=>x.distance),[3,4,8]);
+});
+test('notificações da bicicleta respeitam horário silencioso e privacidade',()=>{
+  const b=initialBike();b.profile.idle=3;b.rides.push(ride);
+  b.agenda.push({at:Date.parse('2026-12-11T23:00Z'),id:'job',plan:plans[1],notify:true});
+  const alerts=readAlerts({getItem:key=>key===BIKE_KEY?JSON.stringify(b):null});
+  assert.equal(alerts.length,2);
+  const entries=pushSchedule(initialState(),{...defaults(),timeZone:'UTC'},{private:true,quietEnabled:true},now,{},alerts);
+  assert.equal(entries[0].at,Date.parse('2026-12-12T08:00Z'));
+  assert.equal(entries[0].item,BIKE_ITEM);
+  assert.doesNotMatch(JSON.stringify(entries),/pedala|privado|Iniciante|Bem/);
+  b.live={};assert.equal(bikeAlerts(b).length,1);
+});
+test('backup rejeita durações incoerentes, leituras fora da sessão e ids repetidos',()=>{
+  const b=initialBike();b.rides=[ride];validateBike(b);
+  for(const rides of [[ride,ride],[{...ride,total:10}],[{...ride,samples:[{at:999}]}],[{...ride,samples:[{at:1,distance:5}]}]]){
+    assert.throws(()=>validateBike({...b,rides}));
+  }
+});
+test('UI preserva rascunho em falha de gravação e salva retroativo com pausas sem alterar o planejamento',()=>{
+  const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
+  globalThis.window=w;globalThis.document=w.document;
+  const storage=w.localStorage,root=document.querySelector('aside');
+  const closeModal=()=>{root.innerHTML='';return true};
+  const openModal=(_,html)=>{root.innerHTML=html;return root};
+  const render=()=>{document.querySelector('main').innerHTML=ui.page();ui.bind()};
+  let fail=true;
+  const ui=createBikeUI({storage:{getItem:k=>storage.getItem(k),setItem:(k,v)=>{if(fail)throw Error('quota');storage.setItem(k,v)}},
+    openModal,closeModal,toast:()=>{},render,icon:()=>'',esc:x=>String(x??'')});
+  try{
+    render();ui.action('bike-retro',{});
+    const f=root.querySelector('form');
+    f.elements.active.value=20;f.elements.pauses.value=5;f.elements.distance.value=7;
+    const submit=()=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
+    submit();assert.equal(storage.length,0);assert.match(f.textContent,/espaço disponível/);
+    fail=false;submit();assert.equal(storage.length,1);
+    const [r]=JSON.parse(storage.getItem(BIKE_KEY)).rides;
+    assert.equal(r.active,1200);assert.equal(r.total,1500);assert.equal(average(r),21);
+    assert.match(document.querySelector('main').textContent,/00:20:00/);
+  }finally{w.close();delete globalThis.document;delete globalThis.window}
+});
