@@ -114,3 +114,6 @@
  .b-hero-copy{max-width:53%}
  .bike .b-hero-copy h2{font-size:23px}
 }
+.bike .btn.b-discard{width:100%;color:var(--red);background:transparent;border-color:var(--line);margin:12px 0 16px;min-height:48px;font-size:15px}
+.bike .btn.b-discard:hover{background:var(--redsoft)}
+.b-live .b-controls{margin-bottom:0}

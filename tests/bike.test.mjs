@@ -87,3 +87,37 @@ test('UI preserva rascunho em falha de gravação e salva retroativo com pausas 
     assert.match(document.querySelector('main').textContent,/00:20:00/);
   }finally{w.close();delete globalThis.document;delete globalThis.window}
 });
+test('finalizar sem salvar preserva o histórico, permite cancelar e devolve o treino à agenda',()=>{
+  const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
+  globalThis.window=w;globalThis.document=w.document;
+  const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
+  initial.rides.push(ride);
+  initial.agenda.push({id:'agendado',at:now,plan:plans[1],notify:true});
+  storage.setItem(BIKE_KEY,JSON.stringify(initial));
+  const data=()=>JSON.parse(storage.getItem(BIKE_KEY));
+  const render=()=>{document.querySelector('main').innerHTML=ui.page()};
+  const ui=createBikeUI({storage,render,icon:()=>'',esc:x=>String(x??''),toast:()=>{},
+    closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
+  try{
+    ui.action('bike-scheduled',{id:'agendado'});
+    const current=data(),button=document.querySelector('[data-action="bike-discard"]');
+    assert.equal(button.textContent,'Finalizar sem salvar');
+    assert.equal(current.agenda.length,0);
+    globalThis.confirm=()=>false;
+    ui.action('bike-discard',button.dataset);assert.deepEqual(data(),current);
+    globalThis.confirm=()=>true;
+    ui.action('bike-discard',button.dataset);assert.deepEqual(data(),initial);
+    ui.action('bike-start',{id:'free'});
+    const live=data();live.live.bank=60000;live.live.samples=[{at:35,rpm:80}];
+    storage.setItem(BIKE_KEY,JSON.stringify(live));w.dispatchEvent(new w.StorageEvent('storage',{key:BIKE_KEY}));
+    ui.action('bike-finish',{});
+    const discard=root.querySelector('.b-discard');
+    assert.equal(discard.type,'button');
+    root.querySelector('[name="notes"]').value='rascunho';
+    globalThis.confirm=()=>false;discard.click();
+    assert.equal(root.querySelector('[name="notes"]').value,'rascunho');
+    assert.equal(data().live.samples.length,1);
+    globalThis.confirm=()=>true;discard.click();
+    assert.equal(root.innerHTML,'');assert.deepEqual(data(),initial);
+  }finally{w.close();delete globalThis.document;delete globalThis.window;delete globalThis.confirm}
+});
