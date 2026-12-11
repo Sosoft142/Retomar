@@ -34,6 +34,12 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
   const state=()=>JSON.parse(w.localStorage.getItem(DATA_KEY));
   try{
     await import('../dist/src/app.js');await settle();
+    await t.test('áreas reordenam pelo card sem alça e o atalho duplicado some das configurações',async()=>{
+      await click('[data-action="page"][data-page="settings"]');assert.equal(w.document.querySelector('[data-action="areas"]'),null);
+      await click('[data-action="home"]');await click('[data-action="areas"]');const cards=[...w.document.querySelectorAll('[data-drag-area]')];assert.ok(cards.length>1);assert.equal(w.document.querySelector('[data-drag-area] [data-drag-handle]'),null);assert.equal(cards[0].getAttribute('tabindex'),'0');
+      const order=()=>Object.values(state().areas).filter(a=>!a.deleted).sort((a,b)=>a.order-b.order).map(a=>a.id),before=order();cards[0].focus();cards[0].dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));await settle();assert.notDeepEqual(order(),before);assert.equal(w.document.activeElement.dataset.dragArea,before[0]);
+      await click('[data-action="new-area"]');fill('#area-name','Área no topo');await submit();const created=Object.values(state().areas).find(a=>a.name==='Área no topo');assert.ok(created);assert.equal(order()[0],created.id);await click('[data-action="page"][data-page="plan"]');
+    });
     await t.test('criar subitens pelo mais funciona em lista, cartões e cada agrupamento',async()=>{
       for(const layout of ['compact','cards'])for(const group of ['none','area','priority','date']){
         await click('[data-action="ordering"]');fill('#view-layout',layout);fill('#group-by',group);await submit();
