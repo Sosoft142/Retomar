@@ -1,3 +1,4 @@
+import {readAlerts} from './bike.js';
 import {PUSH_SERVER} from './push-config.js';
 import {PushClient,validatePushOptions,PUSH_KEY,pushSchedule,pushScheduleDetails,PUSH_ITEMS_KEY,loadItemPush,validateItemPush} from './push.js';
 import {PRIORITIES,activeAreas,isArchived} from './domain.js';
@@ -22,7 +23,7 @@ export function createPushUI({storage,getState,getPreferences,target,esc,icon,to
     return 'Desativado neste aparelho';
   }
   function statusContent(){
-    let plan;try{plan=pushScheduleDetails(getState(),getPreferences(),client.options(),now(),itemOptions())}catch(error){return `<p class="planning-warning">${esc(error.message)}</p>`}
+    let plan;try{plan=pushScheduleDetails(getState(),getPreferences(),client.options(),now(),itemOptions(),readAlerts(storage))}catch(error){return `<p class="planning-warning">${esc(error.message)}</p>`}
     const next=plan.entries[0],ack=client.data?.lastSchedule,confirmedAt=formatAt(ack?.at),testAt=formatAt(client.data?.lastTestAcceptedAt);
     const backgroundTest=client.data?.backgroundTestAt>=now()?formatAt(client.data.backgroundTestAt):'';
     const permission=({granted:'Permitida',denied:'Bloqueada',default:'Ainda não solicitada'})[target.Notification?.permission]||'Não disponível';
@@ -39,12 +40,12 @@ export function createPushUI({storage,getState,getPreferences,target,esc,icon,to
   function itemSummary(t){
     if(isArchived(getState(),t))return '<p class="item-notice">Tarefa arquivada: não gera avisos.</p>';
     try{
-      const plan=pushScheduleDetails(getState(),getPreferences(),client.options(),now(),itemOptions()),next=plan.entries.find(e=>e.item===t.id),reason=plan.excluded.find(e=>e.item===t.id)?.reason;
+      const plan=pushScheduleDetails(getState(),getPreferences(),client.options(),now(),itemOptions(),readAlerts(storage)),next=plan.entries.find(e=>e.item===t.id),reason=plan.excluded.find(e=>e.item===t.id)?.reason;
       return `<p class="item-notice">${next?`Próximo aviso do prazo salvo: <strong>${esc(formatAt(next.at))}</strong>.${target.Notification?.permission!=='granted'?' Permissão de notificações pendente no navegador.':!client.active?' Envio desativado neste aparelho.':client.error||!client.verified?' Confirmação do servidor pendente.':''}`:esc(reasonLabels[reason]||'Nenhum aviso calculado para esta tarefa.')}</p>`;
     }catch(error){return `<p class="item-notice">${esc(error.message)}</p>`}
   }
   function preview(o=client.options()){
-    let entries;try{entries=pushSchedule(getState(),getPreferences(),o,now(),itemOptions())}catch(error){return `<p class="planning-warning">${esc(error.message)}</p>`}
+    let entries;try{entries=pushSchedule(getState(),getPreferences(),o,now(),itemOptions(),readAlerts(storage))}catch(error){return `<p class="planning-warning">${esc(error.message)}</p>`}
     const date=new Intl.DateTimeFormat('pt-BR',{timeZone:getPreferences().timeZone,dateStyle:'short',timeStyle:'short'});
     return `<div class="push-preview"><h3>Prévia dos próximos avisos</h3><p class="field-help">${entries.length} ${entries.length===1?'aviso calculado':'avisos calculados'}. Esta prévia não confirma o envio.</p>${entries.length?`<ul>${entries.slice(0,3).map(e=>`<li><strong>${esc(e.title)}</strong><span>${esc(date.format(e.at))}</span></li>`).join('')}</ul>`:'<p class="field-help">Nenhum prazo futuro corresponde às opções escolhidas.</p>'}</div>`;
   }

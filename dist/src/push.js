@@ -1,3 +1,4 @@
+import {readAlerts,BIKE_ITEM} from './bike.js';
 import {visibleItems,openItem} from './domain.js';
 import {zonedInstant,validTime,reminderSignature,dateInZone,addDays} from './planning.js';
 export const PUSH_KEY='entrelinhas-vida:push:v1';
@@ -33,7 +34,7 @@ function outsideQuiet(at,o,zone){
   const date=addDays(dateInZone(new Date(at),zone),overnight&&time>=o.quietStart?1:0);
   return zonedInstant(date,o.quietEnd,zone);
 }
-export function pushScheduleDetails(state,prefs,options,now=Date.now(),overrides={}){
+export function pushScheduleDetails(state,prefs,options,now=Date.now(),overrides={},alerts=[]){
   const o=validatePushOptions(options),entries=[],excluded=[];
   for(const t of visibleItems(state)){
     const skip=reason=>excluded.push({item:t.id,reason});
@@ -56,6 +57,11 @@ export function pushScheduleDetails(state,prefs,options,now=Date.now(),overrides
       entries.push({tag:JSON.stringify([t.id,t.date,t.time,o.defaultTime,prefs.timeZone,sendAt]),item:t.id,title:o.private?'Você tem uma tarefa para acompanhar.':t.title,at:sendAt,silent:o.silent,sticky:o.sticky});
     }
     if(entries.length===before)skip(invalidTime?'invalid-time':'past');
+  }
+  for(const a of alerts){
+    const at=outsideQuiet(a.at,o,prefs.timeZone);
+    if(at<now-60000)continue;
+    entries.push({tag:JSON.stringify([BIKE_ITEM,a.id,at]),item:BIKE_ITEM,title:o.private?'Você tem um lembrete.':a.title,at,silent:o.silent,sticky:o.sticky});
   }
   if(entries.length>5000)throw Error('Há mais de 5.000 avisos programados. Reduza as áreas, prioridades ou avisos adicionais.');
   return {entries:entries.sort((a,b)=>a.at-b.at||a.item.localeCompare(b.item)),excluded};
@@ -94,7 +100,7 @@ export class PushClient{
     try{try{await this.upload(true)}catch(error){if(error.status!==410)throw error;this.persist({...this.data,token:this.target.crypto.randomUUID()+this.target.crypto.randomUUID(),confirmed:false});await this.upload(true)}this.error='';this.onChange()}catch(error){this.error=error.message;this.onChange();throw error}
   })}
   async upload(force=false){if(!this.data?.token||!this.server)return;
-    const entries=pushSchedule(this.getState(),this.getPreferences(),this.options(),Date.now(),loadItemPush(this.storage));
+    const entries=pushSchedule(this.getState(),this.getPreferences(),this.options(),Date.now(),loadItemPush(this.storage),readAlerts(this.storage));
     const testAt=this.data.backgroundTestAt;
     if(Number.isSafeInteger(testAt)&&testAt>=Date.now()-60000){
       entries.push({tag:'retomar-prova-'+testAt,item:'retomar-prova',title:'Teste com o Retomar fechado',at:testAt,silent:this.options().silent});

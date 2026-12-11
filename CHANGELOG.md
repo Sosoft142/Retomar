@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.13.0 — 11/12/2026
+
+- Nova aba Bicicleta com cronômetro, leituras manuais, planos por fases, metas, lembretes, histórico, comparação e calendário. Perfil, unidades e backup próprios. Cache v56.
+
 ## 1.12.1 — 05/12/2026
 
 - Botão de som sempre visível no canto inferior esquerdo do vídeo, com estado e rótulo acessível atualizados pelo volume real.
