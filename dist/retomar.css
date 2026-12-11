@@ -154,6 +154,9 @@ main{padding:25px 0 40px;min-height:66dvh}
 .areacard[data-drag-area]{cursor:grab}
 .areacard[data-drag-area].is-dragging{cursor:grabbing}
 .areacard[data-drag-area]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.task-content[data-drag-surface]{cursor:grab}
+.task-content[data-drag-surface].is-dragging{cursor:grabbing}
+.task-content[data-drag-surface]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .areaicon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--area-color),transparent 90%);color:var(--area-color)}
 .areacard h3{font-size:22px;overflow-wrap:anywhere;letter-spacing:-.6px;margin:16px 0 7px}
 .areacard p{font-size:11px;color:var(--muted)}

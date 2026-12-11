@@ -37,7 +37,7 @@ test('desfazer exclusão restaura tarefa, subitens e conteúdo sem ressuscitar e
  undoChange(s,changes,'qa');assert.equal(s.items.p.deleted,false);assert.equal(s.items.c.deleted,false);assert.deepEqual(s.items.old,before.items.old);assert.equal(s.items.c.parentId,'p');validateState(s);
 });
 test('desfazer reordenação recupera posições de todos os pares alterados',()=>{
- const {s}=fixture(),before=Object.fromEntries(Object.values(s.items).map(t=>[t.id,t.order])),changes=captureChange(s,s=>moveItem(s,'b',{beforeId:'p'},'qa'));
+ const {s}=fixture(),before=Object.fromEntries(Object.values(s.items).map(t=>[t.id,t.order])),changes=captureChange(s,s=>moveItem(s,'p',{beforeId:'b'},'qa'));
  undoChange(s,changes,'qa');for(const [id,order] of Object.entries(before))assert.equal(s.items[id].order,order);validateState(s);
  const areas=structuredClone(s.areas),areaChange=captureChange(s,s=>reorderAreas(s,activeAreas(s)[1].id,activeAreas(s)[0].id,'qa'));undoChange(s,areaChange,'qa');for(const id in areas)assert.equal(s.areas[id].order,areas[id].order);
 });

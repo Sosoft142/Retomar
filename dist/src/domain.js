@@ -73,7 +73,8 @@ export function updateItem(s,id,fields,deviceId){
   let areaId=data.areaId??prev?.areaId??'';
   if(parentId){const parent=s.items[parentId];if(!Object.hasOwn(s.items,parentId)||parent.deleted||parent.parentId||parent.id===id||parent.archived&&(!prev||prev.parentId!==parentId))throw Error('O item principal não está mais disponível ou não pode receber subitens.');if(subitemsOf(s,id).length)throw Error('Um item que já tem subitens não pode virar subitem.');areaId=parent.areaId;}
   const changedParent=!!prev&&prev.parentId!==parentId;
-  const order=data.order??(prev&&!changedParent?prev.order:Math.max(-1,...activeItems(s).filter(t=>t.id!==id&&t.parentId===parentId).map(t=>t.order))+1);
+  let order=data.order??(prev&&!changedParent?prev.order:prev?Math.max(-1,...activeItems(s).filter(t=>t.id!==id&&t.parentId===parentId).map(t=>t.order))+1:0);
+  if(!prev&&data.order===undefined){const siblings=activeItems(s).filter(t=>t.parentId===parentId).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));siblings.forEach((item,index)=>{const next=index+1;if(item.order!==next){item.order=next;item.revision=stamp(s,deviceId)}});order=0}
   const now=new Date().toISOString();
   s.items[id]={id,archived:false,createdAt:prev?.createdAt||now,...prev,...data,parentId,areaId,order,deleted:false,updatedAt:now,revision:stamp(s,deviceId)};
   // A área do subitem é uma cópia derivada do pai, não uma edição do seu conteúdo.
