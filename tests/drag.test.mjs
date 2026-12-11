@@ -4,13 +4,13 @@ import {JSDOM} from 'jsdom';
 import {bindDrag} from '../dist/src/drag.js';
 
 test('alças preservam rolagem, arraste por mouse/toque e alternativa por teclado',async t=>{
-  const dom=new JSDOM('<main id="root"><article data-drag-item="a" data-drag-label="Primeira"><p>Conteúdo</p><button data-drag-handle>Mover</button></article><article data-drag-item="b"><button data-drag-handle>Mover</button></article></main>'),w=dom.window;
+  const dom=new JSDOM('<main id="root"><article data-drag-item="a" data-drag-label="Primeira"><p>Conteúdo</p><button data-drag-handle>Mover</button></article><article data-drag-item="b"><button data-drag-handle>Mover</button></article><article data-drag-area="area-a" data-drag-label="Área A"><p>Conteúdo da área</p><button data-action="edit-area">Editar</button></article><article data-drag-area="area-b" data-drag-label="Área B"></article></main>'),w=dom.window;
   const originals=new Map(),scheduled=new Map(),frames=new Map();let timer=0,frameId=0;w.scrollBy=()=>{};
   for(const [key,value] of Object.entries({window:w,document:w.document,innerHeight:900,requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id),setTimeout:(fn,ms)=>{scheduled.set(++timer,{fn,ms});return timer;},clearTimeout:id=>scheduled.delete(id)})){
     originals.set(key,Object.getOwnPropertyDescriptor(globalThis,key));Object.defineProperty(globalThis,key,{value,writable:true,configurable:true});
   }
-  const root=w.document.querySelector('#root'),a=root.querySelector('[data-drag-item="a"]'),b=root.querySelector('[data-drag-item="b"]'),handle=a.querySelector('button'),drops=[],moves=[];
-  b.getBoundingClientRect=()=>({top:200,height:100});w.document.elementFromPoint=()=>b;
+  const root=w.document.querySelector('#root'),a=root.querySelector('[data-drag-item="a"]'),b=root.querySelector('[data-drag-item="b"]'),handle=a.querySelector('[data-drag-handle]'),areaA=root.querySelector('[data-drag-area="area-a"]'),areaB=root.querySelector('[data-drag-area="area-b"]'),drops=[],moves=[];
+  b.getBoundingClientRect=()=>({top:200,height:100});areaB.getBoundingClientRect=()=>({top:200,height:100,left:0,width:300});w.document.elementFromPoint=()=>b;
   const pointer=(node,type,pointerType='mouse',x=10,y=10,extra={})=>{const e=new w.Event(type,{bubbles:true,cancelable:true});Object.assign(e,{button:0,pointerId:1,pointerType,clientX:x,clientY:y,...extra});node.dispatchEvent(e);return e;};
   const hold=()=>{const pending=[...scheduled.values()];scheduled.clear();assert.equal(pending.length,1);assert.equal(pending[0].ms,300);pending[0].fn();};
   try{
@@ -20,6 +20,11 @@ test('alças preservam rolagem, arraste por mouse/toque e alternativa por teclad
     });
     await t.test('mouse move a partir da alça e informa destino correto',()=>{
       pointer(handle,'pointerdown');pointer(root,'pointermove','mouse',20,260);assert.equal(a.classList.contains('is-dragging'),true);pointer(root,'pointerup','mouse',20,260);assert.deepEqual(drops.pop(),{type:'item',id:'a',target:{node:b,type:'item',id:'b',position:'after'}});assert.equal(w.document.querySelector('.drag-ghost'),null);
+    });
+    await t.test('card de área inicia arraste por mouse e toque no corpo, mas não nos botões internos',()=>{
+      w.document.elementFromPoint=()=>areaB;pointer(areaA.querySelector('p'),'pointerdown','mouse',10,500);pointer(root,'pointermove','mouse',20,260);assert.equal(areaA.classList.contains('is-dragging'),true);pointer(root,'pointerup','mouse',20,260);assert.deepEqual(drops.pop(),{type:'area',id:'area-a',target:{node:areaB,type:'area',id:'area-b',position:'before'}});
+      pointer(areaA.querySelector('p'),'pointerdown','touch',10,500);hold();pointer(root,'pointermove','touch',20,260);pointer(root,'pointerup','touch',20,260);assert.deepEqual(drops.pop(),{type:'area',id:'area-a',target:{node:areaB,type:'area',id:'area-b',position:'before'}});
+      pointer(areaA.querySelector('button'),'pointerdown','touch');assert.equal(scheduled.size,0);pointer(areaA.querySelector('button'),'pointerup','touch');assert.equal(drops.length,0);w.document.elementFromPoint=()=>b;
     });
     await t.test('deslocar o dedo antes da espera cancela a intenção de arrastar',()=>{
       pointer(handle,'pointerdown','touch');assert.equal(scheduled.size,1);pointer(root,'pointermove','touch',10,30);assert.equal(scheduled.size,0);pointer(root,'pointerup','touch');assert.equal(drops.length,0);assert.equal(w.document.querySelector('.drag-ghost'),null);

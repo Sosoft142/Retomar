@@ -151,6 +151,9 @@ main{padding:25px 0 40px;min-height:66dvh}
 .setting-label{display:block;font-size:11px;font-weight:550;color:var(--muted);margin:16px 0 8px}
 .areagrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .areacard{background:var(--glass);border:1px solid var(--glass-border);border-radius:19px;box-shadow:var(--shadow)}
+.areacard[data-drag-area]{cursor:grab}
+.areacard[data-drag-area].is-dragging{cursor:grabbing}
+.areacard[data-drag-area]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
 .areaicon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:color-mix(in srgb,var(--area-color),transparent 90%);color:var(--area-color)}
 .areacard h3{font-size:22px;overflow-wrap:anywhere;letter-spacing:-.6px;margin:16px 0 7px}
 .areacard p{font-size:11px;color:var(--muted)}
