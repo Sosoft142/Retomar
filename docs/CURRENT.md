@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.13.0**, cache offline **v56**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.13.1**, cache offline **v57**. Produção: https://sosoft142.github.io/Retomar/
+- **Finalizar sem salvar** fica junto ao cronômetro e no início do formulário de finalização. O descarte exige confirmação, preserva o histórico e devolve à agenda o treino iniciado por engano.
 - **Bicicleta (11/12/2026)** — A aba reúne cronômetro persistente, leituras manuais, registro retroativo, planos editáveis, agenda, histórico, gráficos, recordes e perfil local. A chave `entrelinhas-vida:bike:v1` tem backup próprio e fica fora do Gist e do JSON de Planejamento. Horários de treino seguem o aparelho. Lembretes e aviso opcional de inatividade usam o push existente, sem perfil ou leituras. A entrega no telefone e o bloqueio de suspensão em aparelho físico ainda precisam de confirmação.
 - As parciais por distância usam o tempo da leitura que confirmou o marco. As médias de RPM usam as amostras disponíveis se não houver média informada. As kcal ativas estimadas (19 a 59 anos) usam o [custo em MET por intensidade](https://pacompendium.com/bicycling/) menos o [repouso previsto por Harris–Benedict](https://pacompendium.com/corrected-mets/). Trata-se de uma aproximação. O valor digitado tem precedência.
 - **Controles do vídeo**: som sempre acessível no canto inferior esquerdo, mesmo sem controles nativos; ícone e rótulo acompanham mudo/volume. Fechar tem desenho de 16 px em círculo de 28 px e área de toque de 44 px.

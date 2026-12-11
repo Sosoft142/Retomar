@@ -160,6 +160,22 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         return 'Leitura registrada.';
       },'Anotar leitura');
   }
+  function discard(id,form=null){
+    try{
+      need(b.live?.id===id,'A sessão mudou em outra janela. Verifique o pedal atual.');
+      const agenda=b.live.appointment?' O treino voltará à agenda.':'';
+      if(!confirm('Finalizar sem salvar? As leituras e anotações deste pedal serão descartadas.'+agenda))return;
+      save(x=>{
+        if(x.live.appointment)x.agenda.push(x.live.appointment);
+        x.live=null;
+      });
+      if(form)closeModal(true);
+      render();toast('Pedal encerrado sem salvar.');
+    }catch(e){
+      if(form)form.querySelector('.formerror').textContent=e.message;
+      else toast(e.message);
+    }
+  }
   function session(r,finish=false){
     const editing=!!r&&!finish;
     r=r||{start:Date.now(),plan:chosen,samples:[],goal:b.goal,met:''};
@@ -167,7 +183,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     const seed={...r,rpm:finish?rpm.avg:r.rpm,rpmMax:r.rpmMax??rpm.max,speedMax:r.speedMax??vel.max};
     const options=all();if(!planBy(r.plan.id))options.push(r.plan);
     const f=form(finish?'Finalizar pedal':editing?'Editar sessão':'Registrar sessão',
-      (finish?grid(stat('Pedal',clock(r.active))+stat('Total',clock(r.total))):field('start','Início',local(r.start),'required max="'+local()+'" min="1970-01-02T00:00"','datetime-local')+
+      (finish?grid(stat('Pedal',clock(r.active))+stat('Total',clock(r.total)))+'<button type="button" class="btn b-discard">Finalizar sem salvar</button>':field('start','Início',local(r.start),'required max="'+local()+'" min="1970-01-02T00:00"','datetime-local')+
         planChoice(r.plan.id,options)+grid(field('active','Tempo ativo (min)',precision(r.active/60)||'','required min="0.01" max="1440"')+metric('pauses','Pausas (min)',r.active?(r.total-r.active)/60:0,0,1440)))+
       '<h3>Dados do console</h3>'+consoleFields(seed,false)+hint('Sem média informada, calculamos a velocidade pela distância e pelo tempo ativo. Sem distância, usamos a média simples das velocidades anotadas. As médias de RPM e os picos anotados refletem apenas as leituras disponíveis.')+
       metChoice(r.met)+hint('<span data-estimate></span>')+
@@ -195,6 +211,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       if(!editing){filters={};compare=[];tab='history';month=day(start).slice(0,7)}
       return 'Sessão salva no histórico.';
     },'Salvar sessão');
+    if(finish)f.querySelector('.b-discard').onclick=()=>discard(r.id,f);
     const preview=()=>{
       const active=finish?r.active:Math.round(number(f,'active')*60),met=value(f,'met');
       const est=editing&&active===r.active&&met===r.met?r.estimate:activeCalories(b.profile,met,active);
@@ -354,11 +371,12 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       <div class="b-time"><span>${r.since?'Tempo ativo':'Em pausa'}</span><strong id="b-clock"></strong></div>
       <div id="b-phase" aria-live="polite"></div><strong id="b-clock-phase"></strong><div id="b-goal"></div>
       <div class="b-controls">${btn('pause',r.since?'Pausar':'Retomar','','primary')}${btn('finish','Finalizar')}${btn('sample','Anotar console')}</div>
+      ${btn('discard','Finalizar sem salvar',r.id,'b-discard')}
       <div class="b-metrics">${b.profile.fields.map(k=>stat(metrics[k],`<span id="live-${k}"></span>`)).join('')}</div>
       ${hint('Distância, velocidade, RPM, carga e kcal do console dependem das suas leituras. A média usa o tempo da última distância anotada.')}
       <div class="b-row"><span id="b-split"></span>${btn('awake',b.profile.awake?'Desativar tela ligada':'Manter tela ligada')}</div>
       <small id="b-wake"></small>${r.samples.length?hint(r.samples.length+' leitura(s) · Última em '+clock(r.samples.at(-1).at)):''}
-      <div class="b-buttons">${r.samples.length?btn('undo','Desfazer leitura'):''}${btn('discard','Descartar pedal')}</div></section>`;
+      ${r.samples.length?btn('undo','Desfazer leitura'):''}</section>`;
   }
   function tick(){
     if(!b.live||!document.querySelector('#b-clock'))return;
@@ -439,12 +457,11 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         case 'scheduled':{const a=b.agenda.find(a=>a.id===id);return start(a.plan,a)}
         case 'pause':save(x=>x.live=toggleRide(x.live));break;
         case 'finish':{
-          need(elapsed(b.live)>0,'Aguarde pelo menos um segundo.');
+          if(elapsed(b.live)===0)return discard(b.live.id);
           if(b.live.since){save(x=>x.live=toggleRide(x.live));render()}
           return session(liveSnapshot(),true);
         }
-        case 'discard':if(!confirm('Descartar o pedal e todas as leituras desta sessão?'))return;
-          save(x=>{if(x.live.appointment)x.agenda.push(x.live.appointment);x.live=null});break;
+        case 'discard':return discard(id);
         case 'sample':return reading();
         case 'undo':if(!confirm('Remover a última leitura do console?'))return;
           save(x=>{

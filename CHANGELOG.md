@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.13.1 — 11/12/2026
+
+- Bicicleta permite finalizar sem salvar desde o primeiro instante e também no formulário de finalização. O descarte pede confirmação e restaura o agendamento. Cache v57.
+
 ## 1.13.0 — 11/12/2026
 
 - Nova aba Bicicleta com cronômetro, leituras manuais, planos por fases, metas, lembretes, histórico, comparação e calendário. Perfil, unidades e backup próprios. Cache v56.
