@@ -1,6 +1,6 @@
 import {BIKE_KEY,LB,MILE,metrics,intensity,plans,initialBike,validateBike,day,local,shift,monday,clock,elapsed,toggleRide,phaseAt,duration,activeCalories,sampleStats,average,goalValue,splits,streak,records,bikeAlerts} from './bike.js';
 import {checkForm} from './forms.js';
-const tabs={ride:'Pedalar',plans:'Treinos',agenda:'Agenda',history:'Histórico',stats:'Progresso'};
+const tabs={ride:'Pedalar',agenda:'Agenda',history:'Histórico e progresso'};
 const fmt=(v,d=1)=>v==null?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:d});
 const date=(ms,time=false)=>new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',...(time?{timeStyle:'short'}:{})});
 const uid=()=>crypto.randomUUID();
@@ -28,7 +28,7 @@ const landscape=`<svg class="b-land" viewBox="0 0 340 200" aria-hidden="true">
 export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render,download}){
   let b=initialBike(),raw,error='',tab='ride',chosen=plans[0],timer,lock,asking=false,wakeError=false;
   let period='week',month=day().slice(0,7),filters={},compare=[],lastPhase,lastSplit;
-  const all=()=>[...plans,...b.plans],unit=()=>b.profile.km,factor=()=>unit()==='mi'?MILE:1;
+  const all=()=>[...plans.filter(p=>!b.hiddenPlans?.includes(p.id)),...b.plans],unit=()=>b.profile.km,factor=()=>unit()==='mi'?MILE:1;
   const dist=x=>x==null?null:x/factor(),distance=x=>fmt(dist(x),2)+' '+unit(),velocity=x=>fmt(dist(x))+' '+unit()+'/h';
   const toKm=(x,original)=>x==null?null:precision(dist(original))===x?original:x*factor();
   const planBy=id=>all().find(p=>p.id===id);
@@ -232,22 +232,29 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     tab='ride';lastPhase=0;lastSplit=0;render();
     document.querySelector('.b-live')?.scrollIntoView?.({block:'start'});
   }
-  function editPlan(p,copy){
+  function editPlan(p){
     let index=0;
     const row=phase=>{
       const i=index++;
       return `<fieldset class="b-phase"><legend>Fase</legend>${field('title'+i,'Nome',phase?.title,'required maxlength="80"','text')}${field('sec'+i,'Duração (segundos)',phase?.sec??60,'min="1" max="86400" required')}${field('hint'+i,'Instrução',phase?.hint,'required maxlength="300"','text')}<button class="btn" type="button" data-remove>Remover fase</button></fieldset>`;
     };
-    const f=form(copy?'Personalizar treino':p?'Editar treino':'Criar treino',field('title','Nome do treino',p?.name??'','required maxlength="60"','text')+
+    const f=form(p?'Editar treino':'Criar treino',field('title','Nome do treino',p?.name??'','required maxlength="60"','text')+
       '<div data-phases>'+(p?p.phases:[null]).map(row).join('')+'</div><button type="button" class="btn" data-add>+ Adicionar fase</button>',f=>{
       const phases=[...f.querySelectorAll('fieldset')].map(el=>{
         const [title,sec,hint]=el.querySelectorAll('input');
         return {title:title.value.trim(),sec:Number(sec.value),hint:hint.value.trim()};
       });
       need(phases.length&&phases.length<=50&&phases.every(x=>Number.isInteger(x.sec))&&duration({phases})<=86400,'Use de 1 a 50 fases com segundos inteiros, até 24 h no total.');
-      const next={id:copy||!p?uid():p.id,name:value(f,'title').trim(),phases};
-      save(x=>{if(copy||!p)x.plans.push(next);else x.plans[x.plans.findIndex(a=>a.id===p.id)]=next});
-      if(chosen.id===next.id)chosen=next;
+      const next={id:p?.id||uid(),name:value(f,'title').trim(),phases};
+      save(x=>{
+        const index=x.plans.findIndex(plan=>plan.id===next.id);
+        if(index>=0)x.plans[index]=next;
+        else{
+          if(plans.some(plan=>plan.id===next.id))(x.hiddenPlans??=[]).push(next.id);
+          x.plans.push(next);
+        }
+      });
+      chosen=next;
       return 'Treino salvo.';
     });
     f.querySelector('[data-add]').onclick=()=>{
@@ -277,14 +284,33 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       (xs.length?xs.map(a=>`<article class="b-line"><div><strong>${esc(labelPlan(a.plan))}</strong>${hint(date(a.at,true)+(a.at<Date.now()?' · Horário passado':a.notify?' · Com lembrete':''))}</div><div class="b-buttons">${b.live?'':btn('scheduled','Iniciar',a.id,'primary')}${btn('cancel','Remover',a.id)}</div></article>`).join(''):hint('Nenhum treino agendado.'))+
       '<button class="btn" data-action="page" data-page="settings">Configurações de notificações</button>',btn('schedule','Agendar',chosen.id,'primary'));
   }
-  function workouts(){
-    return `<div class="b-row"><h2>Treinos por objetivo</h2>${btn('create','Criar treino','','primary')}</div>`+
-      grid([...b.plans,...plans.slice(1)].map(p=>{
-        const custom=b.plans.includes(p);
-        return panel(esc(p.name),hint(fmt(duration(p)/60)+' min · '+p.phases.length+' fases')+
-          (p.id==='rehab'?hint('Modelo ilustrativo. Adapte tempos e instruções com o profissional responsável antes de usar.'):'')+
-          `<details><summary>Ver fases</summary><ol>${p.phases.map(f=>`<li><strong>${esc(f.title)} · ${clock(f.sec)}</strong>${hint(esc(f.hint))}</li>`).join('')}</ol></details><div class="b-buttons">${b.live?'':btn('start','Iniciar',p.id,'primary')}${btn('schedule','Agendar',p.id)}${btn(custom?'editPlan':'copy',custom?'Editar':'Personalizar',p.id)}${custom?btn('deletePlan','Excluir',p.id):''}</div>`);
-      }).join(''));
+  function chooseWorkout(){
+    const expected=raw;
+    const f=form('Escolher treino',planChoice(chosen.id)+'<div data-plan-summary></div><div class="b-buttons"><button type="button" class="btn" data-create>Criar treino</button><button type="button" class="btn" data-edit>Editar treino</button><button type="button" class="btn" data-remove>Excluir treino</button></div>',f=>{chosen=planBy(value(f,'plan'))},'Escolher');
+    const select=f.elements.plan,edit=f.querySelector('[data-edit]'),remove=f.querySelector('[data-remove]');
+    const refresh=()=>{
+      const p=planBy(select.value);
+      edit.hidden=remove.hidden=p.id==='free';
+      f.querySelector('[data-plan-summary]').innerHTML=p.phases.length?hint(fmt(duration(p)/60)+' min · '+p.phases.length+' fases')+
+        (p.id==='rehab'?hint('Adapte tempos e instruções com o profissional responsável.'):'')+
+        '<ol>'+p.phases.map(phase=>`<li>${esc(phase.title)} · ${clock(phase.sec)}${hint(esc(phase.hint))}</li>`).join('')+'</ol>':'';
+    };
+    refresh();select.onchange=refresh;
+    const current=()=>{if(raw===expected)return true;toast('Os treinos mudaram. Reabra o seletor.');return false};
+    f.querySelector('[data-create]').onclick=()=>{if(current())editPlan()};
+    edit.onclick=()=>{if(current())editPlan(planBy(select.value))};
+    remove.onclick=()=>{
+      const p=planBy(select.value);
+      if(!current()||!p||p.id==='free'||!confirm(`Excluir o treino “${p.name}”? Sessões e agendamentos serão preservados.`))return;
+      try{
+        save(x=>{
+          x.plans=x.plans.filter(plan=>plan.id!==p.id);
+          if(plans.some(plan=>plan.id===p.id)&&!x.hiddenPlans?.includes(p.id))(x.hiddenPlans??=[]).push(p.id);
+        },expected);
+        if(chosen.id===p.id)chosen=plans[0];
+        closeModal(true);render();toast('Treino excluído.');
+      }catch(e){toast(e.message)}
+    };
   }
   function chart(r,key,label,suffix){
     const points=r.samples.filter(s=>s[key]!=null).map(s=>[s.at,key==='speed'?dist(s[key]):s[key]]);
@@ -443,7 +469,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     return `<section class="bike b-stack" data-bike><div class="b-row"><h1>Bicicleta</h1>${error?'':btn('profile',icon('gear')+' Perfil e painel')}</div>
       ${error?hint(error):`<nav class="b-tabs" aria-label="Bicicleta">${Object.entries(tabs).map(([id,label])=>`<button type="button" data-action="bike-tab" data-id="${id}" ${tab===id?'aria-current="page"':''}>${label}</button>`).join('')}</nav>
       ${b.live&&tab!=='ride'?btn('tab','Voltar ao pedal em andamento','ride','primary'):''}
-      ${({ride:()=>b.live?live():overview(),plans:workouts,agenda,history,stats})[tab]()}`}
+      ${({ride:()=>b.live?live():overview(),agenda,history:()=>history()+stats()})[tab]()}`}
       ${backup()}</section>`;
   }
   function action(name,{id}){
@@ -452,7 +478,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         case 'tab':tab=id;break;
         case 'profile':return profile();
         case 'goals':return goals();
-        case 'choose':return form('Escolher treino',planChoice(chosen.id)+hint('Quando a meta é por tempo, o plano define a duração do pedal.'),f=>{chosen=planBy(value(f,'plan'))},'Escolher');
+        case 'choose':return chooseWorkout();
         case 'start':return start(planBy(id));
         case 'scheduled':{const a=b.agenda.find(a=>a.id===id);return start(a.plan,a)}
         case 'pause':save(x=>x.live=toggleRide(x.live));break;
@@ -472,11 +498,6 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         case 'retro':return session();
         case 'schedule':return schedule(planBy(id));
         case 'cancel':if(!confirm('Remover este horário da agenda?'))return;save(x=>x.agenda=x.agenda.filter(a=>a.id!==id));break;
-        case 'create':return editPlan();
-        case 'copy':return editPlan(planBy(id),true);
-        case 'editPlan':return editPlan(planBy(id));
-        case 'deletePlan':if(!confirm('Excluir o treino? Sessões e agendamentos já registrados serão mantidos.'))return;
-          save(x=>x.plans=x.plans.filter(p=>p.id!==id));if(chosen.id===id)chosen=plans[0];break;
         case 'detail':return details(rideBy(id));
         case 'pick':compare=compare.includes(id)?compare.filter(x=>x!==id):[...compare.slice(-1),id];tab='history';if(compare.length===2){render();return comparison()}break;
         case 'compare':return comparison();

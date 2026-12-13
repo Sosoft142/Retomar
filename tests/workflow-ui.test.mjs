@@ -34,29 +34,32 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
   const state=()=>JSON.parse(w.localStorage.getItem(DATA_KEY));
   try{
     await import('../dist/src/app.js');await settle();
-    await t.test('áreas saem da tela inicial e permanecem acessíveis em Configurações',async()=>{
-      assert.equal(w.document.querySelector('.area-selector [data-action="areas"]'),null);assert.ok(node('#area-filter'));
-      await click('[data-action="page"][data-page="settings"]');const summary=[...w.document.querySelectorAll('.settings-category summary')].find(x=>x.textContent==='Áreas');assert.ok(summary);summary.click();await settle();await click('.settings-category[open] [data-action="areas"]');const cards=[...w.document.querySelectorAll('[data-drag-area]')];assert.ok(cards.length>1);assert.equal(w.document.querySelector('[data-drag-area] [data-drag-handle]'),null);assert.equal(cards[0].getAttribute('tabindex'),'0');
-      const order=()=>Object.values(state().areas).filter(a=>!a.deleted).sort((a,b)=>a.order-b.order).map(a=>a.id),before=order();cards[0].focus();cards[0].dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));await settle();assert.notDeepEqual(order(),before);assert.equal(w.document.activeElement.dataset.dragArea,before[0]);
-      await click('[data-action="new-area"]');fill('#area-name','Área no topo');await submit();const created=Object.values(state().areas).find(a=>a.name==='Área no topo');assert.ok(created);assert.equal(order()[0],created.id);await click('[data-action="page"][data-page="plan"]');assert.equal(w.document.querySelector('.area-selector [data-action="areas"]'),null);
+    await t.test('a criação e edição de áreas preservam o rascunho da tarefa',async()=>{
+      await click('[data-page="settings"][data-action="page"]');
+      assert.ok(![...w.document.querySelectorAll('.settings-category summary')].some(x=>x.textContent==='Áreas'));
+      await click('[data-action="home"]');await click('[data-action="new"]');
+      fill('#item-title','Rascunho');fill('#area-name','Área no topo');await click('#save-item-area');
+      const created=Object.values(state().areas).find(a=>a.name==='Área no topo');assert.equal(created.order,0);assert.equal(node('#item-area').value,created.id);
+      fill('#area-name','Área renomeada');await click('#save-item-area');assert.equal(state().areas[created.id].name,'Área renomeada');assert.equal(node('#item-title').value,'Rascunho');
+      await click('#cancel-item');
     });
     await t.test('cards de tarefa são arrastáveis pelo corpo e sem ícone de alça',async()=>{
       const card=node('[data-drag-surface]');assert.equal(card.querySelector('[data-drag-handle]'),null);assert.equal(card.getAttribute('tabindex'),'0');
       const order=()=>Object.values(state().items).filter(t=>!t.deleted&&!t.parentId).sort((a,b)=>a.order-b.order).map(t=>t.id),before=order();card.focus();card.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));await settle();assert.notDeepEqual(order(),before);
     });
-    await t.test('criar subitens pelo mais funciona em lista, cartões e cada agrupamento',async()=>{
-      for(const layout of ['compact','cards'])for(const group of ['none','area','priority','date']){
-        await click('[data-action="ordering"]');fill('#view-layout',layout);fill('#group-by',group);await submit();
+    await t.test('criar subitens pelo mais funciona na lista compacta em cada agrupamento',async()=>{
+      for(const group of ['none','area','priority','date']){
+        await click('[data-action="ordering"]');fill('#group-by',group);await submit();
         const parent=structuredClone(state().items.b);
         assert.equal(w.document.querySelector('[data-drag-item="c"] [data-action="new-subitem"]'),null);
         await click('[data-action="new-subitem"][data-parent-id="b"]');
         assert.equal(node('#modal-title').textContent,'Adicionar subitem');assert.equal(node('#item-area').disabled,true);
-        fill('#item-title','Nova etapa '+layout+' '+group);await submit();
+        fill('#item-title','Nova etapa '+group);await submit();
         const child=Object.values(state().items).find(x=>!x.deleted&&x.parentId==='b');assert.ok(child);assert.equal(child.areaId,parent.areaId);
         assert.deepEqual(state().items.b,parent);assert.ok(node(`#subitems-b [data-drag-item="${child.id}"]`));
         await click('[data-action="workflow-undo"]');assert.equal(state().items[child.id].deleted,true);
       }
-      await click('[data-action="ordering"]');fill('#view-layout','compact');fill('#group-by','none');await submit();
+      await click('[data-action="ordering"]');fill('#group-by','none');await submit();
     });
     await t.test('controle global recolhe e expande, inclusive com busca, sem editar dados',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY);
@@ -72,15 +75,12 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="filters"]');assert.equal(node('#status-filter').value,'all');assert.equal(node('#priority-filter').value,'normal');
       fill('#status-filter','done');await click('#cancel-view-options');await click('[data-action="filters"]');assert.equal(node('#status-filter').value,'all');await click('#cancel-view-options');await click('[data-action="clear"]');
     });
-    await t.test('ordenação global de subitens persiste, favorita conserva e padrão restaura',async()=>{
+    await t.test('ordenação global de subitens persiste e padrão restaura',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY);
       for(const order of ['title','newest','priority','date']){
         await click('[data-action="ordering"]');fill('#subitem-sort-filter',order);await submit();
         assert.equal(node('.subitem-order').value,order);assert.equal(JSON.parse(w.localStorage.getItem(UI_KEY)).subitemOrder,order);
       }
-      await click('[data-action="workflow-views"]');fill('#view-name','Etapas por data');await submit();
-      assert.equal(JSON.parse(w.localStorage.getItem(VIEWS_KEY))[0].view.subitemOrder,'date');
-      await click('[data-action="workflow-views"]');await click('[data-view-remove]');await click('[data-workflow-cancel]');
       await click('[data-action="ordering"]');await click('#reset-view-order');await submit();assert.equal(node('.subitem-order').value,'manual');assert.equal(w.localStorage.getItem(DATA_KEY),raw);
     });
     await t.test('nova etapa fica visível mesmo quando a busca só correspondia à etapa anterior',async()=>{
@@ -89,8 +89,8 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="workflow-undo"]');assert.equal(state().items[child.id].deleted,true);
     });
     await t.test('abertura monta controles novos e não cria botões aninhados',()=>{
-      assert.equal(w.document.querySelectorAll('[data-action="workflow-quick"]').length,9);
-      assert.equal(w.document.querySelectorAll('button button').length,0);assert.ok(node('[data-action="workflow-views"]'));
+      assert.equal(w.document.querySelectorAll('[data-action="workflow-quick"]').length,15);
+      assert.equal(w.document.querySelectorAll('button button').length,0);assert.equal(w.document.querySelector('[data-action="workflow-views"]'),null);
     });
     await t.test('prioridade rápida salva e Desfazer restaura a tarefa',async()=>{
       await click('[data-action="workflow-quick"][data-id="p"][data-field="priority"]');fill('#quick-value','urgent');await submit();assert.equal(state().items.p.priority,'urgent');assert.equal(w.document.querySelector('dialog[open]'),null);
@@ -121,20 +121,19 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="workflow-mode"]');await click('[data-action="workflow-all"]');await click('[data-action="workflow-bulk"]');fill('#bulk-date','2200-12-02');const remote=state();updateItem(remote,'b',{notes:'Outra janela'},'remote');w.localStorage.setItem(DATA_KEY,JSON.stringify(remote));const raw=w.localStorage.getItem(DATA_KEY);await submit();assert.equal(w.localStorage.getItem(DATA_KEY),raw);assert.match(node('dialog .formerror').textContent,/mudou em outra janela/);assert.equal(node('dialog button[type="submit"]').disabled,false);
       await click('[data-workflow-cancel]');await click('[data-action="workflow-mode"]');
     });
-    await t.test('favorita salva e aplica busca, formato e agrupamento sem alterar tarefas',async()=>{
-      fill('#search-input','Teste b');await settle();await click('[data-action="ordering"]');fill('#view-layout','cards');fill('#group-by','priority');await submit();
-      await click('[data-action="workflow-views"]');fill('#view-name','Busca favorita');await submit();const favorite=JSON.parse(w.localStorage.getItem(VIEWS_KEY))[0];assert.equal(favorite.view.query,'Teste b');assert.equal(favorite.view.layout,'cards');
-      fill('#search-input','');await settle();const raw=w.localStorage.getItem(DATA_KEY);await click('[data-action="workflow-views"]');await click('[data-view-apply]');assert.equal(node('#search-input').value,'Teste b');assert.ok(node('#task-results').classList.contains('layout-cards'));assert.ok(node('#task-results').classList.contains('group-priority'));assert.equal(w.localStorage.getItem(DATA_KEY),raw);
-    });
-    await t.test('renomear e remover favoritas mantém o planejamento',async()=>{
-      await click('[data-action="workflow-views"]');await click('[data-view-rename]');fill('#view-rename','Nome atualizado');await submit();assert.equal(JSON.parse(w.localStorage.getItem(VIEWS_KEY))[0].name,'Nome atualizado');const raw=w.localStorage.getItem(DATA_KEY);
-      await click('[data-action="workflow-views"]');await click('[data-view-remove]');assert.deepEqual(JSON.parse(w.localStorage.getItem(VIEWS_KEY)),[]);assert.equal(w.localStorage.getItem(DATA_KEY),raw);await click('[data-workflow-cancel]');
+    await t.test('título e área admitem edição rápida e o arquivo fica após a lista',async()=>{
+      const before=state().items.p,other=Object.keys(state().areas).find(id=>id!==before.areaId);
+      await click('[data-field="title"][data-id="p"]');fill('#quick-value','Título direto');await submit();assert.equal(state().items.p.title,'Título direto');
+      await click('[data-field="areaId"][data-id="p"]');fill('#quick-value',other);await submit();assert.equal(state().items.c.areaId,other);
+      await click('[data-field="areaId"][data-id="p"]');fill('#quick-value',before.areaId);await submit();
+      await click('[data-field="title"][data-id="p"]');fill('#quick-value',before.title);await submit();
+      assert.ok(node('#task-results').compareDocumentPosition(node('#archive-toolbar'))&w.Node.DOCUMENT_POSITION_FOLLOWING);
     });
     await t.test('Meu dia foi removido e preferências antigas somem sem alterar tarefas ou favoritas',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY),views=w.localStorage.getItem(VIEWS_KEY);
       assert.equal(w.document.querySelector('[data-page="day"]'),null);assert.equal(w.localStorage.getItem(legacyKey),null);assert.equal(w.localStorage.getItem('entrelinhas-vida:agenda-pairing:v1'),null);
       await click('[data-action="page"][data-page="settings"]');assert.doesNotMatch(node('#app').textContent,/Meu dia|Google Agenda/);assert.equal(w.localStorage.getItem(DATA_KEY),raw);assert.equal(w.localStorage.getItem(VIEWS_KEY),views);assert.equal(requests.length,0);
-      await click('[data-action="home"]');fill('#search-input','');await settle();await click('[data-action="ordering"]');fill('#view-layout','compact');fill('#group-by','none');await submit();
+      await click('[data-action="home"]');fill('#search-input','');await settle();await click('[data-action="ordering"]');fill('#group-by','none');await submit();
     });
     await t.test('subitens aparecem abertos sob seu principal sem cópia independente',async()=>{
       assert.equal(node('[data-action="expand-item"][data-id="p"]').getAttribute('aria-expanded'),'true');assert.ok(node('[data-root-item][data-drag-item="p"] #subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);
@@ -151,7 +150,7 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       if(node(selector).getAttribute('aria-expanded')==='true')await click(selector);
       fill('#search-input','Teste p');await settle();assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);
       await click(selector);assert.equal(w.document.querySelector('[data-drag-item="c"]'),null);await click('[data-action="expand-subitems"]');assert.ok(node('#subitems-p [data-drag-item="c"]'));
-      for(const layout of ['compact','cards'])for(const group of ['none','area','priority','date']){await click('[data-action="ordering"]');fill('#view-layout',layout);fill('#group-by',group);await submit();assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);}
+      for(const group of ['none','area','priority','date']){await click('[data-action="ordering"]');fill('#group-by',group);await submit();assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);}
       assert.equal(w.localStorage.getItem(DATA_KEY),raw);await click('[data-action="clear"]');
     });
     await t.test('tela inicial permite revelar subitens recolhidos sem editar as tarefas',async()=>{
@@ -167,7 +166,7 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="workflow-quick"][data-id="c"][data-field="deadline"]');fill('#quick-date','2200-11-14');await submit();await click('[data-action="ordering"]');fill('#group-by','date');await submit();assert.equal(state().items.p.date,'2200-11-12');assert.equal(state().items.c.date,'2200-11-14');assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);await click('[data-action="workflow-undo"]');assert.equal(state().items.c.time,'00:00');
     });
     await t.test('cartões e todos os agrupamentos mantêm cada família reunida',async()=>{
-      const raw=w.localStorage.getItem(DATA_KEY);for(const layout of ['compact','cards'])for(const group of ['none','area','priority','date']){await click('[data-action="ordering"]');fill('#view-layout',layout);fill('#group-by',group);await submit();assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);assert.equal(w.localStorage.getItem(DATA_KEY),raw);}
+      const raw=w.localStorage.getItem(DATA_KEY);for(const group of ['none','area','priority','date']){await click('[data-action="ordering"]');fill('#group-by',group);await submit();assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);assert.equal(w.localStorage.getItem(DATA_KEY),raw);}
     });
     await t.test('concluir principal preserva andamento do subitem e Desfazer mantém vínculo',async()=>{
       await click('[data-action="toggle"][data-id="p"]');assert.equal(state().items.p.status,'done');assert.equal(state().items.c.status,'pending');assert.ok(node('#subitems-p [data-drag-item="c"]'));await click('[data-action="workflow-undo"]');assert.equal(state().items.p.status,'pending');assert.equal(state().items.c.parentId,'p');
@@ -181,7 +180,7 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
     });
 
     await t.test('listas extensas paginam subitens dentro do principal e buscam além da janela',async()=>{
-      await click('[data-action="ordering"]');fill('#group-by','none');fill('#view-layout','compact');await submit();
+      await click('[data-action="ordering"]');fill('#group-by','none');await submit();
       const next=state();for(let i=0;i<145;i++)updateItem(next,'step-'+i,{title:'Etapa paginada '+i,notes:'',areaId:area,parentId:'p',date:'',time:'',status:'pending',priority:'normal'},'fixture');
       w.localStorage.setItem(DATA_KEY,JSON.stringify(next));w.dispatchEvent(new w.StorageEvent('storage',{key:DATA_KEY}));await settle();const raw=w.localStorage.getItem(DATA_KEY);
       assert.equal(w.document.querySelectorAll('#subitems-p [data-drag-item]').length,60);await click('[data-action="show-more"][data-collection="subitems-p"]');assert.equal(w.document.querySelectorAll('#subitems-p [data-drag-item]').length,120);await click('[data-action="show-more"][data-collection="subitems-p"]');assert.equal(w.document.querySelectorAll('#subitems-p [data-drag-item]').length,146);
