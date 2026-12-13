@@ -24,15 +24,23 @@ test('alças preservam rolagem, arraste por mouse/toque e alternativa por teclad
     await t.test('card de tarefa inicia pelo corpo, preserva controles e aceita teclado',()=>{
       pointer(card.querySelector('p'),'pointerdown','mouse',10,500);pointer(root,'pointermove','mouse',20,260);assert.equal(card.classList.contains('is-dragging'),true);pointer(root,'pointerup','mouse',20,260);assert.equal(drops.pop().id,'c');
       pointer(card.querySelector('p'),'pointerdown','touch',10,500);hold();pointer(root,'pointermove','touch',20,260);pointer(root,'pointerup','touch',20,260);assert.equal(drops.pop().id,'c');
-      pointer(card.querySelector('button'),'pointerdown','touch');assert.equal(scheduled.size,0);pointer(card.querySelector('button'),'pointerup','touch');card.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));assert.deepEqual(moves.at(-1),{type:'item',id:'c',delta:1});
+      pointer(card.querySelector('button'),'pointerdown','touch');assert.equal(scheduled.size,1);pointer(card.querySelector('button'),'pointerup','touch');card.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));assert.deepEqual(moves.at(-1),{type:'item',id:'c',delta:1});
     });
-    await t.test('card de área inicia arraste por mouse e toque no corpo, mas não nos botões internos',()=>{
+    await t.test('card de área inicia arraste por mouse e toque no corpo, e preserva toque curto nos botões internos',()=>{
       w.document.elementFromPoint=()=>areaB;pointer(areaA.querySelector('p'),'pointerdown','mouse',10,500);pointer(root,'pointermove','mouse',20,260);assert.equal(areaA.classList.contains('is-dragging'),true);pointer(root,'pointerup','mouse',20,260);assert.deepEqual(drops.pop(),{type:'area',id:'area-a',target:{node:areaB,type:'area',id:'area-b',position:'before'}});
       pointer(areaA.querySelector('p'),'pointerdown','touch',10,500);hold();pointer(root,'pointermove','touch',20,260);pointer(root,'pointerup','touch',20,260);assert.deepEqual(drops.pop(),{type:'area',id:'area-a',target:{node:areaB,type:'area',id:'area-b',position:'before'}});
-      pointer(areaA.querySelector('button'),'pointerdown','touch');assert.equal(scheduled.size,0);pointer(areaA.querySelector('button'),'pointerup','touch');assert.equal(drops.length,0);w.document.elementFromPoint=()=>b;
+      pointer(areaA.querySelector('button'),'pointerdown','touch');assert.equal(scheduled.size,1);pointer(areaA.querySelector('button'),'pointerup','touch');assert.equal(drops.length,0);w.document.elementFromPoint=()=>b;
     });
     await t.test('deslocar o dedo antes da espera cancela a intenção de arrastar',()=>{
       pointer(handle,'pointerdown','touch');assert.equal(scheduled.size,1);pointer(root,'pointermove','touch',10,30);assert.equal(scheduled.size,0);pointer(root,'pointerup','touch');assert.equal(drops.length,0);assert.equal(w.document.querySelector('.drag-ghost'),null);
+    });
+    await t.test('pressão longa sobre botão do card também permite reordenar',()=>{
+      const button=card.querySelector('button');
+      pointer(button,'pointerdown','touch');hold();
+      pointer(button,'pointermove','touch',20,220);pointer(button,'pointerup','touch');
+      assert.equal(drops.pop().target.id,'b');
+      const click=new w.MouseEvent('click',{bubbles:true,cancelable:true});
+      button.dispatchEvent(click);assert.equal(click.defaultPrevented,true);
     });
     await t.test('somente o arraste ativo bloqueia a rolagem nativa por toque',()=>{
       const touchMove=()=>pointer(card,'touchmove','touch',20,220,{touches:[{}]}).defaultPrevented;
