@@ -1,10 +1,18 @@
 import {GistAdapter,parseGistId} from './sync/gist.js';
 export const VIDEO_LIMIT=5*1024*1024,VIDEO_META='retomar-video.enc.json';
 const CHUNK=600000,MAX_CHUNKS=17;
-export const videoDefaults=()=>({enabled:true,autoplay:true,loop:true,controls:true,height:260,fit:'cover',pages:'all'});
+export const videoPages={plan:'Planejamento',gym:'Academia',bike:'Bicicleta',areas:'Áreas',reminders:'Lembretes',settings:'Configurações'};
+export function selectedVideoPages(value){
+ if(value==='all')return Object.keys(videoPages);
+ if(value==='plan'||value==='gym')return [value];
+ if(Array.isArray(value)&&value.every(page=>typeof page==='string'&&Object.hasOwn(videoPages,page))&&new Set(value).size===value.length)return value;
+ throw Error('Seleção de páginas do vídeo inválida.');
+}
+export const videoDefaults=()=>({enabled:true,autoplay:true,loop:true,controls:true,height:260,fit:'cover',pages:Object.keys(videoPages)});
 export function validateVideo(v){
  if(!v||!v.prefs||typeof v.revision!=='string'||!/^[\w-]{1,80}$/.test(v.revision))throw Error('Vídeo inválido.');
- const p=v.prefs;if(!['enabled','autoplay','loop','controls'].every(k=>typeof p[k]==='boolean')||![180,260,360].includes(p.height)||!['cover','contain'].includes(p.fit)||!['all','plan','gym'].includes(p.pages))throw Error('Configuração de vídeo inválida.');
+ const p=v.prefs;if(!['enabled','autoplay','loop','controls'].every(k=>typeof p[k]==='boolean')||![180,260,360].includes(p.height)||!['cover','contain'].includes(p.fit))throw Error('Configuração de vídeo inválida.');
+ selectedVideoPages(p.pages);
  if(v.file&&(!['video/mp4','video/webm','video/ogg'].includes(v.file.type)||typeof v.file.name!=='string'||v.file.name.length>255||!(v.file.bytes instanceof Uint8Array)||!v.file.bytes.length||v.file.bytes.length>VIDEO_LIMIT))throw Error('Use um vídeo MP4, WebM ou Ogg de até 5 MB.');return v;
 }
 const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};

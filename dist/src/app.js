@@ -48,8 +48,30 @@ let groupBy=['area','priority','none','date'].includes(ui.groupBy)?ui.groupBy:'n
 document.documentElement.dataset.accent=ui.accent||'teal';
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
 function motionEnabled(){return ui.motion!=='off'&&!motionPreference.matches}
-function syncVisualMotion(){const root=document.documentElement;root.dataset.motion=motionEnabled()?'subtle':'off';const typing=document.activeElement?.matches('input,textarea,select');root.dataset.pageHidden=String(document.hidden);root.dataset.ambientPaused=String(!motionEnabled()||document.hidden||!!typing||!!document.querySelector('dialog[open]'))}
-function enterView(){if(!motionEnabled())return;const content=document.querySelector('#task-results')||document.querySelector('main');content?.animate?.([{opacity:.94,transform:'translate3d(0,3px,0)'},{opacity:1,transform:'translate3d(0,0,0)'}],{duration:180,easing:'cubic-bezier(.2,.7,.3,1)'})}
+const motionEffects={pages:'Transições entre páginas e abas',cards:'Deslocamento dos cards ao reordenar',ambient:'Movimento das cores do fundo',brand:'Gradiente do nome Retomar',controls:'Animações de botões e indicadores'};
+function effectEnabled(key){return motionEnabled()&&ui.motionEffects?.[key]!==false}
+function syncVisualMotion(){
+  const root=document.documentElement;
+  root.dataset.motion=motionEnabled()?(ui.motion==='strong'?'strong':'subtle'):'off';
+  for(const key of Object.keys(motionEffects))root.dataset['fx'+key[0].toUpperCase()+key.slice(1)]=String(effectEnabled(key));
+  root.dataset.ambientPalette=ui.ambientPalette||'auto';
+  root.dataset.ambientSpeed=ui.ambientSpeed||'normal';
+  const typing=document.activeElement?.matches('input,textarea,select');
+  root.dataset.pageHidden=String(document.hidden);
+  root.dataset.ambientPaused=String(!motionEnabled()||document.hidden||!!typing||!!document.querySelector('dialog[open]'));
+}
+function enterView(){
+  if(!effectEnabled('pages'))return;
+  const strong=ui.motion==='strong',content=document.querySelector('#task-results')||document.querySelector('main');
+  content?.animate?.([{opacity:strong ? .72 : .94,transform:strong?'translate3d(0,14px,0)':'translate3d(0,3px,0)'},{opacity:1,transform:'none'}],{duration:strong?320:180,easing:'cubic-bezier(.2,.7,.3,1)'});
+}
+function motionOptions(){
+  const select=(id,label,value,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options.map(([key,name])=>`<option value="${key}" ${key===value?'selected':''}>${name}</option>`).join('')}</select></div>`;
+  return select('motion','Intensidade do movimento',ui.motion,[['strong','Intensa'],['subtle','Suave'],['off','Desativada']])+
+    `<fieldset class="motion-effects"><legend>Tipos de movimento</legend>${Object.entries(motionEffects).map(([key,label])=>`<label class="video-option"><input type="checkbox" data-effect="${key}" ${ui.motionEffects?.[key]!==false?'checked':''}>${label}</label>`).join('')}</fieldset>`+
+    select('ambientPalette','Cores do fundo',ui.ambientPalette||'auto',[['auto','Conforme a intensidade'],['original','Originais'],['warm','Quentes · pêssego e coral']])+
+    select('ambientSpeed','Ritmo das cores do fundo',ui.ambientSpeed||'normal',[['slow','Lento'],['normal','Moderado'],['fast','Rápido']]);
+}
 const today=()=>deadlines?.today||dateInZone(new Date(),planningUI?.timeZone());
 const isTaskOverdue=t=>deadlines.forItem(t).overdue;
 const dateLabel=(date,opts={day:'numeric',month:'short'})=>new Date(date+'T12:00:00').toLocaleDateString('pt-BR',opts).replace('.','');
@@ -225,7 +247,7 @@ function installSection(){const info=installation.snapshot();return `<section id
 function updateInstallControls(){const section=document.querySelector('#retomar-install-section');if(!section)return;const info=installation.snapshot();section.hidden=info.hidden;document.querySelector('#install-status').textContent=info.message;const button=document.querySelector('#install-app-button');button.disabled=!info.enabled;button.querySelector('[data-install-label]').textContent=info.label;}
 function backupSection(){return `<div class="settings-backup"><h3>Cópia de segurança neste aparelho</h3><p>Baixe uma cópia ou restaure um planejamento.</p><div class="settings-buttons"><button class="btn secondary" data-action="export">${icon('download')} Baixar backup</button><button class="btn secondary" data-action="import">${icon('upload')} Restaurar backup</button></div><input hidden type="file" id="backup-file" accept="application/json,.json"><details class="settings-details"><summary>Onde meus dados ficam?</summary><p>Os itens são salvos neste navegador. A conexão com o GitHub mantém uma cópia criptografada para sincronizar entre aparelhos. O JSON baixado contém os dados legíveis e não inclui credenciais.</p></details></div>`}
 function areasSettings(){return `<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('grid')}</span><div><h2>Áreas</h2><p>Crie, edite e ordene as áreas do planejamento.</p></div></div><button class="btn secondary" data-action="areas">Gerenciar áreas ${icon('arrow')}</button></section>`}
-function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${topVideo?.settings()||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha como o Retomar aparece neste aparelho.</p></div></div><div class="settings-fields"><div class="field"><label for="accent">Cor de destaque</label><select id="accent">${[['teal','Turquesa'],['blue','Azul vivo'],['purple','Violeta'],['wine','Rosa'],['green','Verde'],['ochre','Dourado'],['coral','Coral'],['cyan','Ciano'],['indigo','Índigo'],['fuchsia','Fúcsia'],['orange','Laranja'],['lime','Lima']].map(([v,l])=>`<option value="${v}" ${(ui.accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div><div class="field"><label for="motion">Movimento</label><select id="motion"><option value="subtle" ${ui.motion!=='off'?'selected':''}>Suave</option><option value="off" ${ui.motion==='off'?'selected':''}>Desativado</option></select></div></div><p class="field-help">Alterações salvas automaticamente neste aparelho. A preferência de movimento reduzido do sistema é respeitada.</p></section>${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}${areasSettings()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Alterne entre Lista compacta e Cartões. Toque no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote e Visualizações para salvar filtros neste aparelho. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. Nas áreas, use Alt + setas ou os botões de posição. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha formato, agrupamento e ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section>${installSection()}</div><p class="version">Retomar · Versão ${VERSION}</p>`}
+function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${topVideo?.settings()||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha como o Retomar aparece neste aparelho.</p></div></div><div class="settings-fields"><div class="field"><label for="accent">Cor de destaque</label><select id="accent">${[['teal','Turquesa'],['blue','Azul vivo'],['purple','Violeta'],['wine','Rosa'],['green','Verde'],['ochre','Dourado'],['coral','Coral'],['cyan','Ciano'],['indigo','Índigo'],['fuchsia','Fúcsia'],['orange','Laranja'],['lime','Lima']].map(([v,l])=>`<option value="${v}" ${(ui.accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>${motionOptions()}</div><p class="field-help">Alterações salvas automaticamente neste aparelho. A preferência de movimento reduzido do sistema é respeitada.</p></section>${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}${areasSettings()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Alterne entre Lista compacta e Cartões. Toque no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote e Visualizações para salvar filtros neste aparelho. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. Nas áreas, use Alt + setas ou os botões de posição. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha formato, agrupamento e ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section>${installSection()}</div><p class="version">Retomar · Versão ${VERSION}</p>`}
 function bindApp(){
   if(page==='settings')document.querySelectorAll('.settings-stack>.settingscard').forEach(card=>{
     const title=card.querySelector('h2')?.textContent;if(!title)return;
@@ -243,7 +265,13 @@ function bindApp(){
   const search=document.querySelector('#search-input');if(search)search.oninput=e=>{query=e.target.value;collapsedMatches.clear();collections.reset();refreshResults()};
   bindDrag(document.querySelector('#app'),{onDrop:applyDrop,onMove:moveByDelta,onAnnounce:announceMove});
   const accent=document.querySelector('#accent');if(accent)accent.onchange=e=>{ui.accent=e.target.value;document.documentElement.dataset.accent=ui.accent;saveUI()};
-  const motion=document.querySelector('#motion');if(motion)motion.onchange=e=>{ui.motion=e.target.value;syncVisualMotion();saveUI()};
+  for(const key of ['motion','ambientPalette','ambientSpeed']){
+    const select=document.getElementById(key);
+    if(select)select.onchange=()=>{ui[key]=select.value;syncVisualMotion();saveUI()};
+  }
+  document.querySelectorAll('[data-effect]').forEach(input=>input.onchange=()=>{
+    ui.motionEffects={...ui.motionEffects,[input.dataset.effect]:input.checked};syncVisualMotion();saveUI();
+  });
   document.querySelectorAll('.subitem-order').forEach(el=>el.onchange=e=>{const id=e.target.id;subitemOrder=e.target.value;ui.subitemOrder=subitemOrder;saveUI();collections.reset();refreshResults();document.getElementById(id)?.focus()});
   const file=document.querySelector('#backup-file');if(file)file.onchange=importFile;
 }
@@ -305,8 +333,26 @@ async function archiveCompleted(){
 function announceMove(message){document.querySelector('#drag-announcement').textContent=message}
 function manualOrder(subitem=false){if(subitem){subitemOrder='manual';ui.subitemOrder='manual'}else{sortOrder='manual';ui.order='manual'}saveUI()}
 function nextId(list,targetId,position){const at=list.findIndex(x=>x.id===targetId);return position==='before'?targetId:list[at+1]?.id||null}
+function visibleCardPositions(){
+  const positions=new Map();
+  for(const card of document.querySelectorAll('#task-results [data-drag-surface]')){
+    const rect=card.getBoundingClientRect();
+    if(rect.height&&rect.bottom>0&&rect.top<innerHeight)positions.set(card.dataset.dragItem,rect);
+  }
+  return positions;
+}
+function settleCards(previous){
+  if(!effectEnabled('cards'))return;
+  for(const card of document.querySelectorAll('#task-results [data-drag-surface]')){
+    const old=previous.get(card.dataset.dragItem);
+    if(!old)continue;
+    const rect=card.getBoundingClientRect(),dx=old.left-rect.left,dy=old.top-rect.top;
+    if(rect.height&&(dx||dy))card.animate?.([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:ui.motion==='strong'?320:150,easing:'cubic-bezier(.2,.8,.25,1)'});
+  }
+}
 async function applyDrop({type,id,target}){
   if(fatal||!target)return;
+  const previous=type==='item'&&effectEnabled('cards')?visibleCardPositions():null;
   let destinationParent='';
   const ok=await mutate(s=>{
     if(type==='area'){const list=activeAreas(s).filter(a=>a.id!==id);reorderAreas(s,id,nextId(list,target.id,target.position),deviceId);return}
@@ -324,7 +370,7 @@ async function applyDrop({type,id,target}){
     }
     moveItem(s,id,{areaId,parentId,priority,beforeId},deviceId);destinationParent=parentId;
   },type==='area'?'Ordem das áreas salva.':'Organização salva.');
-  if(ok){manualOrder(!!destinationParent);if(destinationParent){collapsedItems.delete(destinationParent);persistSubitems()}render();announceMove(type==='area'?'Área movida.':'Item movido.');}
+  if(ok){manualOrder(!!destinationParent);if(destinationParent){collapsedItems.delete(destinationParent);persistSubitems()}render();if(previous)settleCards(previous);announceMove(type==='area'?'Área movida.':'Item movido.');}
 }
 async function moveByDelta({type,id,delta}){
   const moving=state.items[id];manualOrder(type!=='area'&&!!moving?.parentId);
@@ -427,7 +473,7 @@ if(linkedId===BIKE_ITEM||(!linkedId&&bikeUI.hasLive()))page='bike';
 gymUI=createGymUI({storage,esc,icon,openModal,closeModal,toast,render,download});
 bindSwipe(document.querySelector('#app'),{
   isBlocked:()=>!!document.querySelector('dialog[open]')||document.documentElement.classList.contains('drag-active')||!!workflowUI?.selecting,
-  motion:motionEnabled,
+  motion:()=>effectEnabled('pages'),
   canMove:(scope,delta)=>scope==='workouts'?page==='gym'&&gymUI.canSwipe(delta):scope==='sections'&&sections.includes(page)&&!!sections[sections.indexOf(page)+delta],
   onMove:async(scope,delta)=>{if(scope==='workouts')gymUI.swipe(delta);else await action('page',{page:sections[sections.indexOf(page)+delta]});enterView()}
 });
