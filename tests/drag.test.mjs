@@ -34,6 +34,19 @@ test('alças preservam rolagem, arraste por mouse/toque e alternativa por teclad
     await t.test('deslocar o dedo antes da espera cancela a intenção de arrastar',()=>{
       pointer(handle,'pointerdown','touch');assert.equal(scheduled.size,1);pointer(root,'pointermove','touch',10,30);assert.equal(scheduled.size,0);pointer(root,'pointerup','touch');assert.equal(drops.length,0);assert.equal(w.document.querySelector('.drag-ghost'),null);
     });
+    await t.test('somente o arraste ativo bloqueia a rolagem nativa por toque',()=>{
+      const touchMove=()=>pointer(card,'touchmove','touch',20,220,{touches:[{}]}).defaultPrevented;
+      const scroll=[];w.scrollBy=(x,y)=>scroll.push(y);
+      pointer(card,'pointerdown','touch',20,30);
+      assert.equal(touchMove(),false);
+      hold();
+      assert.deepEqual(scroll,[]);
+      assert.equal(touchMove(),true);
+      pointer(card,'pointermove','touch',20,220);
+      pointer(card,'pointerup','touch',20,220);
+      assert.equal(drops.pop().target.id,'b');
+      assert.equal(touchMove(),false);
+    });
     await t.test('segurar e arrastar por toque conclui uma vez e bloqueia clique acidental',()=>{
       pointer(handle,'pointerdown','touch');hold();const e=pointer(root,'pointermove','touch',20,220);assert.equal(e.defaultPrevented,true);pointer(root,'pointerup','touch',20,220);assert.equal(drops.length,1);assert.equal(drops.pop().target.position,'before');const click=new w.MouseEvent('click',{bubbles:true,cancelable:true});handle.dispatchEvent(click);assert.equal(click.defaultPrevented,true);
     });
