@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.13.1**, cache offline **v60**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.13.1**, cache offline **v61**. Produção: https://sosoft142.github.io/Retomar/
+- Vídeo com seleção independente por página e seleção de todas. Aparência oferece intensidade intensa, suave e desativada, controles por efeito e paleta e ritmo do fundo.
 - No celular, o Planejamento reúne área, busca, filtros e organização em uma linha, mantém os filtros aplicados visíveis e reserva o resumo superior para lembretes.
 - No Planejamento, segurar um card por 300 ms ativa a reordenação e bloqueia a rolagem nativa até soltar. Deslizar imediatamente continua rolando a página. A rolagem automática nas bordas começa após mover o card.
 - **Finalizar sem salvar** fica junto ao cronômetro e no início do formulário de finalização. O descarte exige confirmação, preserva o histórico e devolve à agenda o treino iniciado por engano.

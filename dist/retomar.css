@@ -1620,3 +1620,33 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
   .tracker-shell[data-page=plan] :is(.workflow-tools,.results-caption) .textbtn{font-size:12px;min-height:36px;padding-block:3px}
   .tracker-shell[data-page=plan] :is(.workflow-tools,.results-caption) .ui-icon{width:14px;height:14px}
 }
+
+.video-pages,.motion-effects{grid-column:1/-1;min-width:0;margin:0;padding:8px 0;border:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:2px 12px}
+.video-pages legend,.motion-effects legend{font-size:14px;font-weight:650}
+.all-video-pages{grid-column:1/-1}
+.video-pages .video-option,.motion-effects .video-option{min-height:42px}
+:root{--ambient-tempo:1}
+:root[data-motion=strong]{--ambient-tempo:.75}
+:root[data-ambient-speed=slow]{--ambient-tempo:1.6}
+:root[data-ambient-speed=fast]{--ambient-tempo:.45}
+.ambient-one{animation-duration:calc(18s * var(--ambient-tempo))}
+.ambient-two{animation-duration:calc(26s * var(--ambient-tempo))}
+.ambient-background::after{animation-duration:calc(80s * var(--ambient-tempo))}
+:is(:root[data-ambient-palette=warm],:root[data-motion=strong][data-ambient-palette=auto]) .ambient-one{
+  background:radial-gradient(ellipse at 14% 9%,#ffaa7a99,transparent 55%),radial-gradient(ellipse at 74% 90%,#ef759a66,transparent 46%)
+}
+:is(:root[data-ambient-palette=warm],:root[data-motion=strong][data-ambient-palette=auto]) .ambient-two{
+  background:radial-gradient(ellipse at 85% 22%,#f4c56b88,transparent 56%),radial-gradient(ellipse at 16% 80%,#e48b9066,transparent 45%)
+}
+:root[data-motion=strong] .ambient-one{animation-name:warm-drift}
+@keyframes warm-drift{from{opacity:.55;transform:translate(-3%,-2%) scale(1)}to{opacity:.95;transform:translate(4%,3%) scale(1.12)}}
+:root[data-fx-ambient=false] .ambient-orb,:root[data-fx-ambient=false] .ambient-background::after,:root[data-fx-brand=false] .brandname{animation:none!important}
+:root[data-fx-controls=false] :is(button,.ui-icon,.sync-dot){transition:none!important;animation:none!important}
+:root[data-fx-controls=false] button:is(:hover,:active,:focus-visible),:root[data-fx-controls=false] button:is(:hover,:active,:focus-visible)>.ui-icon{transform:none!important}
+:root[data-fx-cards=true]{--card-gap:4px}
+:root[data-motion=strong][data-fx-cards=true]{--card-gap:12px}
+:root[data-fx-cards=true].drag-active [data-drag-surface] > *{transition:translate .15s ease-out}
+:root[data-fx-cards=true] [data-drag-surface].drop-before > *{translate:0 var(--card-gap)}
+:root[data-fx-cards=true] [data-drag-surface].drop-after > *{translate:0 calc(-1 * var(--card-gap))}
+.drag-ghost.card-preview{max-width:none;max-height:45vh;overflow:hidden;padding:0;transform:scale(1.015) rotate(-.7deg);opacity:.9;box-shadow:0 12px 30px #30262630}
+.card-preview > article{margin:0;pointer-events:none}

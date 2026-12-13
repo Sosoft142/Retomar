@@ -16,3 +16,17 @@ test('dados públicos ou incompletos e troca de conexão não são aplicados',as
 test('UI inicia mutada, oculta sem apagar, conserva player e respeita páginas',async()=>{const dom=new JSDOM('<main></main>',{url:'https://retomar.example/'}),w=dom.window,s=storeOf(record());let revoked=0;w.URL.createObjectURL=()=> 'blob:test';w.URL.revokeObjectURL=()=>revoked++;w.HTMLMediaElement.prototype.play=function(){this.dispatchEvent(new w.Event('play'));return Promise.resolve()};w.HTMLMediaElement.prototype.pause=()=>{};const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');let ui;const render=()=>{ui.detach();w.document.querySelector('main').innerHTML=ui.banner('plan')+ui.settings();ui.bind()};ui=createTopVideo({esc,render,toast:()=>{},getContext:()=>null,store:s,target:w});try{await ui.start();const v=w.document.querySelector('video');assert.equal(v.muted,true);assert.equal(v.autoplay,true);assert.equal(v.loop,true);assert.equal(v.playsInline,true);const sound=w.document.querySelector('.video-sound');assert.equal(sound.getAttribute('aria-label'),'Ativar som do vídeo');sound.click();assert.equal(v.muted,false);assert.equal(sound.getAttribute('aria-label'),'Silenciar vídeo');render();assert.equal(v.muted,false);v.volume=0;v.dispatchEvent(new w.Event('volumechange'));assert.equal(sound.getAttribute('aria-pressed'),'false');sound.click();assert.equal(v.muted,false);assert.equal(v.volume,1);sound.click();assert.equal(v.muted,true);v.controls=false;assert.equal(sound.hidden,false);render();assert.equal(w.document.querySelector('video'),v);w.document.querySelector('.video-dismiss').click();assert.equal(w.document.querySelector('video'),null);assert.ok(s.value.file);w.document.querySelector('#top-video-show').click();assert.equal(w.document.querySelector('video'),v);s.value.prefs.pages='gym';assert.equal(ui.banner('plan'),'');assert.match(ui.banner('gym'),/top-video-host/);assert.equal(revoked,0)}finally{dom.window.close()}});
 
 test('arquivo no limite de 5 MB atravessa várias partes e restaura todos os bytes',async()=>{const r=record();r.file.bytes=new Uint8Array(VIDEO_LIMIT).fill(157);const g=await gistOf(r);assert.ok(Object.keys(g.files).length>10);const d=await unpackVideo(g,context.token);assert.deepEqual(d.file.bytes,r.file.bytes)});
+
+test('seleção de páginas preserva combinações, preferências antigas e backup criptografado',async()=>{
+  const {selectedVideoPages,videoPages}=await import('../dist/src/top-video.js');
+  assert.deepEqual(selectedVideoPages('all'),Object.keys(videoPages));
+  assert.deepEqual(selectedVideoPages('plan'),['plan']);
+  assert.deepEqual(selectedVideoPages('gym'),['gym']);
+  for(const pages of [[],['plan'],['plan','bike'],['plan','gym'],Object.keys(videoPages)]){
+    const r=record();r.prefs.pages=pages;
+    assert.deepEqual(validateVideo(r).prefs.pages,pages);
+  }
+  const r=record();r.prefs.pages=['plan','bike'];
+  assert.deepEqual((await unpackVideo(await gistOf(r),context.token)).prefs.pages,['plan','bike']);
+  r.prefs.pages=['unknown'];assert.throws(()=>validateVideo(r));
+});
