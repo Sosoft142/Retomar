@@ -1654,3 +1654,7 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
   color:inherit;background-color:var(--glass-strong,#fff);background-color:color-mix(in srgb,var(--glass-strong,#fff),white 70%);
 }
 .card-preview::backdrop{background:transparent;pointer-events:none}
+
+.silhuetta-link{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:12px}
+.silhuetta-link:is(:hover,:focus-visible){background:var(--soft)}
+@media(max-width:350px){.silhuetta-link{width:40px;flex-basis:40px}}

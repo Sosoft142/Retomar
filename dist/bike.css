@@ -98,7 +98,7 @@
  .b-form .b-grid:has(input[type=date]),#b-filter .b-grid:has(input[type=date]){grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:389px){
- .retomar-section .ui-icon{display:none}
+ .retomar-sections .retomar-section{font-size:12px}
  .bike .b-hero .btn{font-size:12px}
  .b-hero .ui-icon{display:none}
  .bike .btn{padding-inline:8px}
@@ -117,3 +117,8 @@
 .bike .btn.b-discard{width:100%;color:var(--red);background:transparent;border-color:var(--line);margin:12px 0 16px;min-height:48px;font-size:15px}
 .bike .btn.b-discard:hover{background:var(--redsoft)}
 .b-live .b-controls{margin-bottom:0}
+
+@media(max-width:540px){
+ .retomar-sections .retomar-section{flex-direction:column;gap:3px;padding:5px 3px;line-height:1.2}
+ .retomar-sections .silhuetta-link{align-self:center}
+}
