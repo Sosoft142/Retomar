@@ -113,7 +113,9 @@ export function validateBike(b){
   check(b?.version===1&&(b.live===null||typeof b.live==='object')&&goal(b.goal)&&list(b.plans)&&list(b.rides)&&list(b.agenda));
   const p=b.profile;
   check(['km','mi'].includes(p.km)&&['kg','lb'].includes(p.mass)&&opt(p.kg,1,700)&&opt(p.cm,30,280)&&opt(p.age,1,120)&&['','m','f'].includes(p.sex)&&str(p.level)&&Array.isArray(p.fields)&&p.fields.length>0&&p.fields.every(k=>Object.hasOwn(metrics,k))&&typeof p.awake==='boolean'&&[0,3,5,7,14].includes(p.idle));
-  check(list([...plans,...b.plans])&&b.plans.every(validPlan)&&b.agenda.every(a=>date(a.at)&&validPlan(a.plan)&&typeof a.notify==='boolean'));
+  const hidden=b.hiddenPlans??[];
+  check(Array.isArray(hidden)&&new Set(hidden).size===hidden.length&&hidden.every(id=>plans.some(p=>p.id===id&&id!=='free')));
+  check(list([...plans.filter(p=>!hidden.includes(p.id)),...b.plans])&&b.plans.every(validPlan)&&b.agenda.every(a=>date(a.at)&&validPlan(a.plan)&&typeof a.notify==='boolean'));
   for(const r of [...b.rides,...(b.live?[b.live]:[])]){
     check(id(r.id)&&date(r.start)&&validPlan(r.plan)&&goal(r.goal)&&reading(r)&&(!r.met||Object.hasOwn(intensity,r.met))&&Array.isArray(r.samples));
     if(r===b.live){

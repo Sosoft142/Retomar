@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.13.1**, cache offline **v63**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.13.1**, cache offline **v64**. Produção: https://sosoft142.github.io/Retomar/
+- Planejamento em lista compacta, edição rápida do título e área, gestão de áreas no novo item e arquivo no fim da lista. Na Bicicleta, o seletor reúne os treinos e o histórico inclui o progresso.
 - O seletor de abas mostra ícones e títulos. Ao lado de Bicicleta, a marca do Silhuetta abre o aplicativo.
 - Durante o arraste, a prévia mantém a grade, a tipografia e a posição dos controles do card de origem.
 - Vídeo com seleção independente por página e seleção de todas. Aparência oferece intensidade intensa, suave e desativada, controles por efeito e paleta e ritmo do fundo.
