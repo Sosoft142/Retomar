@@ -14,17 +14,25 @@ export function bindDrag(root,{onDrop,onMove,onAnnounce=()=>{}}){
   }
   function setTarget(next){const previous=active.target;active.target=next;if(previous?.node===next?.node&&previous?.position===next?.position)return;clearHighlight();if(next){highlight=next.node;highlight.classList.add(next.position==='inside'?'drop-zone-active':'drop-'+next.position)}}
   function track(stamp=performance.now()){if(!active)return;const margin=75,direction=active.y<margin?-1:active.y>innerHeight-margin?1:0,elapsed=Math.min(32,Math.max(0,stamp-(active.lastFrame??stamp-16)));active.lastFrame=stamp;if(direction && active.moved){window.scrollBy(0,direction*elapsed*.6);setTarget(destination(active.x,active.y))}frame=requestAnimationFrame(track)}
-  function previewCard(){
-    const root=document.documentElement;
-    if(root.dataset.motion!=='strong'||root.dataset.fxCards!=='true'||active.type!=='item')return;
-    const rect=active.source.getBoundingClientRect(),copy=active.source.cloneNode(true);
-    copy.classList.remove('is-dragging');copy.removeAttribute('id');
-    copy.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
-    copy.inert=true;ghost.setAttribute('aria-hidden','true');ghost.classList.add('card-preview');
-    ghost.replaceChildren(copy);ghost.style.width=rect.width+'px';
-    ghost.style.marginLeft=(rect.left-active.x)+'px';ghost.style.marginTop=(rect.top-active.y)+'px';
+  function createPreview(){
+    const source=active.source;
+    if(active.type!=='item'||!source.matches('[data-drag-surface]')){
+      const label=document.createElement('div');
+      label.className='drag-ghost';label.textContent=active.label;
+      document.body.append(label);return label;
+    }
+    const rect=source.getBoundingClientRect(),copy=source.cloneNode(true);
+    copy.classList.remove('is-dragging');copy.classList.add('card-preview');
+    copy.removeAttribute('id');copy.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));
+    copy.inert=true;copy.setAttribute('aria-hidden','true');
+    copy.style.width=rect.width+'px';
+    copy.style.marginLeft=(rect.left-active.x)+'px';copy.style.marginTop=(rect.top-active.y)+'px';
+    // Keep the original grid and typography selectors while painting above the list.
+    if(copy.showPopover)copy.setAttribute('popover','manual');
+    source.after(copy);copy.showPopover?.();
+    return copy;
   }
-  function begin(){if(!candidate)return;active=candidate;candidate=null;active.source.classList.add('is-dragging');document.documentElement.classList.add('drag-active');ghost=document.createElement('div');ghost.className='drag-ghost';ghost.textContent=active.label;previewCard();document.body.append(ghost);ghost.style.left=active.x+'px';ghost.style.top=active.y+'px';onAnnounce('Movendo '+active.label);try{active.handle.setPointerCapture(active.pointerId)}catch{}track()}
+  function begin(){if(!candidate)return;active=candidate;candidate=null;active.source.classList.add('is-dragging');document.documentElement.classList.add('drag-active');ghost=createPreview();ghost.style.left=active.x+'px';ghost.style.top=active.y+'px';onAnnounce('Movendo '+active.label);try{active.handle.setPointerCapture(active.pointerId)}catch{}track()}
   function down(e){if(e.isPrimary===false){cleanup();return}if(e.button!==0)return;const handle=e.target.closest('[data-drag-handle]');const area=e.target.closest('[data-drag-area]');const surface=e.target.closest('[data-drag-surface]');const interactive=e.target.closest('button,a,input,textarea,select,summary,[contenteditable="true"]');// A quick tap activates the button. A long press can lift its enclosing card.
     const holdButton=e.pointerType==='touch' && interactive?.matches('button');
     const source=handle?.closest('[data-drag-item],[data-drag-area]')||(interactive&&!holdButton?null:area||surface);if(!source||!root.contains(source))return;cleanup();candidate={handle:handle||source,source,pointerId:e.pointerId,pointerType:e.pointerType,type:source.dataset.dragArea?'area':'item',id:source.dataset.dragArea||source.dataset.dragItem,parentId:source.dataset.parentId||'',label:source.dataset.dragLabel||handle?.getAttribute('aria-label')||'Item',x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY};if(e.pointerType!=='mouse')timer=setTimeout(begin,300)}

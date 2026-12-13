@@ -1648,5 +1648,9 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 :root[data-fx-cards=true].drag-active [data-drag-surface] > *{transition:translate .15s ease-out}
 :root[data-fx-cards=true] [data-drag-surface].drop-before > *{translate:0 var(--card-gap)}
 :root[data-fx-cards=true] [data-drag-surface].drop-after > *{translate:0 calc(-1 * var(--card-gap))}
-.drag-ghost.card-preview{max-width:none;max-height:45vh;overflow:hidden;padding:0;transform:scale(1.015) rotate(-.7deg);opacity:.9;box-shadow:0 12px 30px #30262630}
-.card-preview > article{margin:0;pointer-events:none}
+.results .task-content.card-preview{
+  position:fixed;inset:auto;z-index:10000;margin:0;box-sizing:border-box;
+  max-width:none;max-height:none;pointer-events:none;transform:none;
+  color:inherit;background-color:var(--glass-strong,#fff);background-color:color-mix(in srgb,var(--glass-strong,#fff),white 70%);
+}
+.card-preview::backdrop{background:transparent;pointer-events:none}
