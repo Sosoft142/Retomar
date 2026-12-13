@@ -1598,3 +1598,25 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .video-error{position:absolute;bottom:50px;left:16px;right:65px;color:white;background:#142934d9;border-radius:8px;font-size:14px}
 .video-error:empty{display:none}.video-option{display:flex;align-items:center;gap:10px;min-height:44px}.video-option input{width:22px;height:22px;margin:0}.video-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}#top-video-form input[type=file]{max-width:100%;width:100%}
 @media(max-width:600px){.top-video-box{border-radius:14px;margin:18px 0}.video-actions>.btn{flex:1 1 140px}}
+
+@media (max-width:700px){
+  .tracker-shell[data-page=plan] .retomar-sections{margin-bottom:10px}
+  .planning-overview:not(.is-archive) .page-heading,.plan-search-tools .filter-toggle span{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+  }
+  .planning-overview{margin-bottom:0}
+  .plan-search-tools{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto auto;gap:0 4px;align-items:center}
+  .plan-search-tools :is(.filter-panel,.filter-main){display:contents}
+  .plan-search-tools .area-selector{margin:0}
+  .plan-search-tools .area-selector select{height:44px;padding:4px 2px 4px 6px;font-size:13px;text-overflow:ellipsis}
+  .plan-search-tools .searchline{min-height:44px;padding:0 6px;gap:4px}
+  .plan-search-tools .searchline input{min-width:0;font-size:16px}
+  .plan-search-tools .filter-toggle{width:44px;min-width:44px;height:44px;padding:0;justify-content:center}
+  .plan-search-tools .ui-icon{width:16px;height:16px;flex:none}
+  .plan-search-tools .organization-summary,.plan-search-tools .view-selection:has(.active-filters[hidden]){display:none}
+  .plan-search-tools .view-selection{grid-column:1/-1;margin:4px 0}
+  .tracker-shell[data-page=plan] :is(.archive-toolbar,.workflow-toolbar,.results-caption){margin:0}
+  .tracker-shell[data-page=plan] .workflow-tools{gap:0 12px}
+  .tracker-shell[data-page=plan] :is(.workflow-tools,.results-caption) .textbtn{font-size:12px;min-height:36px;padding-block:3px}
+  .tracker-shell[data-page=plan] :is(.workflow-tools,.results-caption) .ui-icon{width:14px;height:14px}
+}
