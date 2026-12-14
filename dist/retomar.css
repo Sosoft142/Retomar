@@ -1655,6 +1655,9 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 }
 .card-preview::backdrop{background:transparent;pointer-events:none}
 
-.silhuetta-link{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:12px}
-.silhuetta-link:is(:hover,:focus-visible){background:var(--soft)}
-@media(max-width:350px){.silhuetta-link{width:40px;flex-basis:40px}}
+.app-shortcuts{display:flex;align-items:center;gap:4px;width:max-content;max-width:100%;margin:0 0 8px;padding:0 4px}
+.app-shortcuts a{display:grid;place-items:center;width:44px;height:44px;border-radius:12px}
+.app-shortcuts img{display:block;width:32px;height:32px;border-radius:8px;box-shadow:0 1px 3px #20314026}
+.app-shortcuts a:is(:hover,:focus-visible){background:var(--glass-strong)}
+.app-shortcuts a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:700px){.app-shortcuts{margin-inline:auto}}
