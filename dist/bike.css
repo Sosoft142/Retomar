@@ -120,5 +120,4 @@
 
 @media(max-width:540px){
  .retomar-sections .retomar-section{flex-direction:column;gap:3px;padding:5px 3px;line-height:1.2}
- .retomar-sections .silhuetta-link{align-self:center}
 }

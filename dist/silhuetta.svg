@@ -1,8 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="128 76 256 432" role="img" aria-label="Silhuetta">
-  <g fill="none" stroke="#8736BD" stroke-linecap="round" stroke-linejoin="round">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1=".04" y1=".02" x2=".94" y2=".98" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#EBA5EF"/>
+      <stop offset=".32" stop-color="#B853DF"/>
+      <stop offset=".67" stop-color="#8533BD"/>
+      <stop offset="1" stop-color="#50148D"/>
+    </linearGradient>
+    <linearGradient id="halo" x1=".05" y1=".20" x2=".90" y2=".75">
+      <stop offset="0" stop-color="#F9CEF5" stop-opacity=".35"/>
+      <stop offset=".7" stop-color="#E9A5F7" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#A243D7" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <path d="M-34 225 Q115 314 219 365 T550 518 L-34 518Z" fill="url(#halo)" opacity=".38"/>
+  <g  fill="none" stroke="#FFF1FC" stroke-linecap="round" stroke-linejoin="round">
+    <!-- neck, shoulders and upper torso: mirrored flowing lines from approved Option A -->
     <path d="M229 91 C237 122 237 145 214 163 C191 181 158 175 145 207 C136 233 151 254 163 272" stroke-width="10"/>
     <path d="M283 91 C275 122 275 145 298 163 C321 181 354 175 367 207 C376 233 361 254 349 272" stroke-width="10"/>
+    <!-- chest contours, airy rather than a solid shape -->
     <path d="M172 240 C162 260 170 285 193 295 C218 309 244 301 255 286 C269 302 292 308 319 294 C344 280 350 257 342 239" stroke-width="10"/>
+    <!-- narrow waist, rounded hips, tapered tips -->
     <path d="M182 294 C198 321 213 354 201 383 C195 402 177 419 164 443 C153 464 154 483 158 495" stroke-width="11"/>
     <path d="M330 294 C314 321 299 354 311 383 C317 402 335 419 348 443 C359 464 358 483 354 495" stroke-width="11"/>
     <path d="M257 373 C253 383 253 390 261 396" stroke-width="5"/>
