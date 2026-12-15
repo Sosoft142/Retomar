@@ -135,6 +135,15 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="page"][data-page="settings"]');assert.doesNotMatch(node('#app').textContent,/Meu dia|Google Agenda/);assert.equal(w.localStorage.getItem(DATA_KEY),raw);assert.equal(w.localStorage.getItem(VIEWS_KEY),views);assert.equal(requests.length,0);
       await click('[data-action="home"]');fill('#search-input','');await settle();await click('[data-action="ordering"]');fill('#group-by','none');await submit();
     });
+    await t.test('configurações usam um único título por seção e preservam o formulário de vídeo',async()=>{
+      await click('[data-action="page"][data-page="settings"]');
+      const section=node('#top-video-form').closest('.settings-category');
+      assert.equal(section.querySelector('summary').textContent,'Vídeo no topo');
+      assert.equal(section.querySelector('h2'),null);
+      assert.ok(section.querySelector('#top-video-file'));
+      assert.match(section.textContent,/Envie um vídeo do celular ou computador/);
+      await click('[data-action="home"]');
+    });
     await t.test('subitens aparecem abertos sob seu principal sem cópia independente',async()=>{
       assert.equal(node('[data-action="expand-item"][data-id="p"]').getAttribute('aria-expanded'),'true');assert.ok(node('[data-root-item][data-drag-item="p"] #subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);
       assert.deepEqual([...w.document.querySelectorAll('.compact-list > [data-drag-item]')].map(x=>x.dataset.dragItem),['p','b']);
