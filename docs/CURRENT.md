@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.13.1**, cache offline **v65**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.13.2**, cache offline **v66**. Produção: https://sosoft142.github.io/Retomar/
+- Revisão mobile em 320, 360 e 390 px. Busca com largura mínima para o rótulo, rodapé opaco na personalização da Academia, fundo opaco na prévia do arraste e título único nas seções de configurações.
 - Planejamento em lista compacta, edição rápida do título e área, gestão de áreas no novo item e arquivo no fim da lista. Na Bicicleta, o seletor reúne os treinos e o histórico inclui o progresso.
 - Acima das três abas, quatro ícones abrem Silhuetta, Leituras, Minha estante e Concursos.
 - Durante o arraste, a prévia mantém a grade, a tipografia e a posição dos controles do card de origem.

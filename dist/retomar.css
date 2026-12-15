@@ -1575,7 +1575,8 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .gym-palette button span{display:block;width:25px;height:25px;border-radius:7px;background:var(--choice-color);border:1px solid rgba(20,40,55,.12)}
 .gym-palette button[aria-pressed=true]{border-color:var(--ink);background:var(--glass-strong)}
 .gym-color-picker input[type=color]{max-width:160px;padding:5px;min-height:44px}
-#gym-personalize-form .dialogactions{flex-wrap:wrap}
+.dialogbody:has(>#gym-personalize-form){padding-bottom:0}
+#gym-personalize-form .dialogactions{flex-wrap:wrap;background:#f7f9fa;z-index:2;padding-bottom:max(20px,env(safe-area-inset-bottom))}
 @media(max-width:700px){
  .gym-top-actions{flex-direction:column;align-items:stretch}
  .gym-top-actions>.gym-section-actions{display:grid;grid-template-columns:1fr 1fr;width:100%}
@@ -1605,7 +1606,7 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
     position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
   }
   .planning-overview{margin-bottom:0}
-  .plan-search-tools{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) auto auto;gap:0 4px;align-items:center}
+  .plan-search-tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,1.1fr) auto auto;gap:0 4px;align-items:center}
   .plan-search-tools :is(.filter-panel,.filter-main){display:contents}
   .plan-search-tools .area-selector{margin:0}
   .plan-search-tools .area-selector select{height:44px;padding:4px 2px 4px 6px;font-size:13px;text-overflow:ellipsis}
@@ -1651,7 +1652,7 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .results .task-content.card-preview{
   position:fixed;inset:auto;z-index:10000;margin:0;box-sizing:border-box;
   max-width:none;max-height:none;pointer-events:none;transform:none;
-  color:inherit;background-color:var(--glass-strong,#fff);background-color:color-mix(in srgb,var(--glass-strong,#fff),white 70%);
+  color:inherit;background-color:#fff;
 }
 .card-preview::backdrop{background:transparent;pointer-events:none}
 
