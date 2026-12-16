@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.13.2**, cache offline **v66**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.13.3**, cache offline **v67**. Produção: https://sosoft142.github.io/Retomar/
+- Seleção pelo corpo das tarefas, avisos fora da barra de seleção, filtros compactos e opções da Academia alinhadas. Comparações da Bicicleta acompanham as sessões filtradas.
 - Revisão mobile em 320, 360 e 390 px. Busca com largura mínima para o rótulo, rodapé opaco na personalização da Academia, fundo opaco na prévia do arraste e título único nas seções de configurações.
 - Planejamento em lista compacta, edição rápida do título e área, gestão de áreas no novo item e arquivo no fim da lista. Na Bicicleta, o seletor reúne os treinos e o histórico inclui o progresso.
 - Acima das três abas, quatro ícones abrem Silhuetta, Leituras, Minha estante e Concursos.
