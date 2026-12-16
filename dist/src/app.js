@@ -18,7 +18,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.13.2';
+const VERSION='1.13.3';
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
 let syncUI,planningUI,navigation,workflowUI,bikeUI,gymUI,topVideo,lastUndo=null,undoBusy=false;
@@ -78,7 +78,7 @@ const isTaskOverdue=t=>deadlines.forItem(t).overdue;
 const dateLabel=(date,opts={day:'numeric',month:'short'})=>new Date(date+'T12:00:00').toLocaleDateString('pt-BR',opts).replace('.','');
 const statusLabel=STATUS_LABELS;
 function saveUI(){try{storage.setItem(UI_KEY,JSON.stringify(ui))}catch{toast('A preferência de aparência vale apenas nesta sessão.')}}
-function toast(message,action){clearTimeout(toastTimer);const el=document.querySelector('#toasts');el.innerHTML=`<div class="toast"><span>${esc(message)}</span>${action?`<button id="toast-action">${esc(action.label)}</button>`:''}</div>`;if(action)document.querySelector('#toast-action').onclick=()=>{el.innerHTML='';action.run()};toastTimer=setTimeout(()=>el.innerHTML='',action?9000:5500)}
+function toast(message,action){clearTimeout(toastTimer);const el=document.querySelector('#toasts');el.dataset.page=page;el.innerHTML=`<div class="toast"><span>${esc(message)}</span>${action?`<button id="toast-action">${esc(action.label)}</button>`:''}</div>`;if(action)document.querySelector('#toast-action').onclick=()=>{el.innerHTML='';action.run()};toastTimer=setTimeout(()=>el.innerHTML='',action?9000:5500)}
 function showUndo(message){toast(message,lastUndo?{label:'Desfazer',run:undoLast}:undefined)}
 async function mutate(operation,message,{replace=null,undoable=true}={}){
   let changes=null;
@@ -111,6 +111,8 @@ function render(){
   document.title=(archiveMode&&['plan','agenda'].includes(page)?'Arquivadas':({bike:'Bicicleta',gym:'Academia',plan:'Planejamento',agenda:'Cronograma',areas:'Áreas',settings:'Configurações',reminders:'Lembretes'})[page])+' · Retomar';
   indexChildren();
   workflowUI?.reconcile();
+  const notice=document.querySelector('#toasts');
+  if(notice?.firstChild&&notice.dataset.page!==page&&!notice.querySelector('button'))notice.replaceChildren();
   const areas=activeAreas(state);if(area!==''&&area!=='all'&&!areas.some(a=>a.id===area))area='all';
   navigation?.record();
   document.querySelector('#app').innerHTML=`<div class="tracker-shell ${workflowUI?.selecting?'is-selecting':''}" data-page="${page}"><header class="masthead"><button type="button" class="brand" data-action="home" aria-label="Retomar, voltar ao planejamento"><span class="brandmark">${icon('resume')}</span><div class="brand-copy"><span class="brandname">Retomar</span><span class="brandcaption">Planejamento de vida</span></div></button><div class="header-actions">${['plan','agenda'].includes(page)&&!workflowUI?.selecting?`<button class="btn primary desktop-add" data-action="new">${icon('plus')} Adicionar item</button>`:''}<div class="header-tools">${planningUI?.header()||''}${syncUI?.header()||''}<button type="button" class="settings-trigger ${page==='settings'?'selected':''}" data-action="page" data-page="settings" aria-label="Configurações" title="Configurações" ${page==='settings'?'aria-current="page"':''}>${icon('gear')}</button></div></div></header>${appShortcuts()}<nav class="retomar-sections" data-swipe-scope="sections" aria-label="Seções do Retomar">${[['plan','Planejamento','list'],['gym','Academia','gym'],['bike','Bicicleta','bike']].map(([id,label,glyph])=>`<button class="retomar-section ${page===id?'active':''}" data-action="page" data-page="${id}" ${page===id?'aria-current="page"':''}>${icon(glyph)} ${label}</button>`).join('')}</nav>${topVideo?.banner(page)||''}<main ${['plan','bike'].includes(page)?'data-swipe-scope="sections"':''}>${fatal?`<div class="errorbanner" role="alert">${esc(fatal)}<br>Os dados existentes serão preservados. <button data-action="raw">Baixar cópia para recuperação</button> <button data-action="page" data-page="settings">Restaurar backup</button></div>`:''}${page==='bike'?bikeUI.page():page==='gym'?gymUI.page():page==='plan'?renderPlan():page==='agenda'?renderAgenda():page==='areas'?renderAreas():page==='reminders'?planningUI.page():renderSettings()}</main></div>${['plan','agenda'].includes(page)&&!workflowUI?.selecting?`<div class="mobile-actions"><button class="btn primary" data-action="new" aria-label="Adicionar tarefa">${icon('plus')}<span>Adicionar</span></button></div>`:''}`;
@@ -267,7 +269,17 @@ function bindApp(){
     while(card.firstChild)details.append(card.firstChild);card.append(details);
   });
   const areaSelect=document.querySelector('#area-filter');if(areaSelect)areaSelect.onchange=async e=>{await action('area',{id:e.target.value});document.querySelector('#area-filter')?.focus({preventScroll:true})};
-  document.querySelector('#app').onclick=async e=>{const b=e.target.closest('[data-action]');if(!b)return;const previous=page+'|'+area;await action(b.dataset.action,b.dataset);if(previous!==page+'|'+area&&!document.querySelector('dialog[open]'))enterView()};
+  document.querySelector('#app').onclick=async e=>{
+    let b=e.target.closest('[data-action]');
+    if(!b&&workflowUI?.selecting&&!e.target.closest('button,a,input,select,textarea,label')){
+      b=e.target.closest('[data-drag-item]')?.querySelector(':scope > .task-head > .selection-check');
+    }
+    if(!b)return;
+    if(b.dataset.action==='workflow-mode'&&!workflowUI.selecting&&lastUndo){
+      // A barra de seleção já oferece Desfazer.
+      document.querySelector('#toast-action')?.closest('.toast')?.remove();
+    }
+    const previous=page+'|'+area;await action(b.dataset.action,b.dataset);if(previous!==page+'|'+area&&!document.querySelector('dialog[open]'))enterView()};
   const search=document.querySelector('#search-input');if(search)search.oninput=e=>{query=e.target.value;collapsedMatches.clear();collections.reset();refreshResults()};
   bindDrag(document.querySelector('#app'),{onDrop:applyDrop,onMove:moveByDelta,onAnnounce:announceMove});
   const accent=document.querySelector('#accent');if(accent)accent.onchange=e=>{ui.accent=e.target.value;document.documentElement.dataset.accent=ui.accent;saveUI()};

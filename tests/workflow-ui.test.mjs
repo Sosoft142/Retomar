@@ -110,7 +110,9 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="workflow-undo"]');assert.equal(state().items.p.date,'2200-11-12');assert.equal(state().items.b.date,'2200-11-12');await click('[data-action="expand-item"][data-id="p"]');
     });
     await t.test('mudança de filtros limpa seleção antes de nova ação em lote',async()=>{
-      await click('[data-action="workflow-mode"]');await click('[data-action="workflow-select"][data-id="p"]');fill('#search-input','Teste b');await settle();assert.equal(w.document.querySelectorAll('[aria-checked="true"]').length,0);assert.equal(node('[data-action="workflow-bulk"]').disabled,true);
+      await click('[data-action="workflow-mode"]');await click('[data-drag-item="p"] > .task-head .task-title');
+      assert.equal(node('[data-action="workflow-select"][data-id="p"]').getAttribute('aria-checked'),'true');
+      fill('#search-input','Teste b');await settle();assert.equal(w.document.querySelectorAll('[aria-checked="true"]').length,0);assert.equal(node('[data-action="workflow-bulk"]').disabled,true);
       await click('[data-action="workflow-mode"]');fill('#search-input','');await settle();
     });
     await t.test('arquivar seleção oculta a família e Desfazer a recupera',async()=>{

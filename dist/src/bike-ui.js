@@ -33,7 +33,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   const toKm=(x,original)=>x==null?null:precision(dist(original))===x?original:x*factor();
   const planBy=id=>all().find(p=>p.id===id);
   const rideBy=id=>b.rides.find(r=>r.id===id);
-  const btn=(key,text,id='',cls='')=>`<button type="button" data-action="bike-${key}" data-id="${esc(id)}" class="btn ${cls}">${text}</button>`;
+  const btn=(key,text,id='',cls='')=>`<button type="button" data-action="bike-${key}" data-id="${esc(id)}" class="btn ${cls}"${key==='pick'||key==='period'?` aria-pressed="${cls==='primary'}"`:''}>${text}</button>`;
   const panel=(title,body,action='')=>`<section class="b-card"><div class="b-row"><h2>${title}</h2>${action}</div>${body}</section>`;
   const hint=text=>`<p class="b-hint">${text}</p>`;
   const field=(name,label,v='',attr='',type='number')=>`<div class="field"><label for="b-${name}">${label}</label><input id="b-${name}" name="${name}" type="${type}" value="${esc(v)}" ${type==='number'?'inputmode="decimal" step="any"':''} ${attr}></div>`;
@@ -352,8 +352,8 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   const row=r=>`<article class="b-line"><button type="button" class="b-link" data-action="bike-detail" data-id="${r.id}"><strong>${esc(r.plan.name)}</strong><span>${date(r.start,true)} · ${clock(r.active)}${r.distance!=null?' · '+distance(r.distance):''}</span></button>${btn('pick',compare.includes(r.id)?'Selecionada':'Comparar',r.id,compare.includes(r.id)?'primary':'')}</article>`;
   function history(){
     const {from,to,min,max,type}=filters;
-    compare=compare.filter(rideBy);
     const xs=sorted(b.rides).filter(r=>(!from||day(r.start)>=from)&&(!to||day(r.start)<=to)&&(!min||r.active>=min*60)&&(!max||r.active<=max*60)&&(!type||r.plan.id===type));
+    compare=compare.filter(id=>xs.some(ride=>ride.id===id));
     return panel('Sessões',`<details ${Object.values(filters).some(Boolean)?'open':''}><summary>Filtros · ${xs.length} de ${b.rides.length}</summary>
       <form id="b-filter">${grid(field('from','De',from,'','date')+field('to','Até',to,'','date')+metric('min','Mínimo (min)',min?+min:null)+metric('max','Máximo (min)',max?+max:null))}
       ${select('type','Tipo de treino',type,{'':'Todos',...Object.fromEntries(b.rides.map(r=>[r.plan.id,r.plan.name]))})}
