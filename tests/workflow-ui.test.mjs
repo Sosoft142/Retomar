@@ -146,6 +146,25 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       assert.match(section.textContent,/Envie um vídeo do celular ou computador/);
       await click('[data-action="home"]');
     });
+    await t.test('personalização local preserva as tarefas e mantém opções após trocar de página',async()=>{
+      const before=w.localStorage.getItem(DATA_KEY);
+      await click('[data-page="settings"][data-action="page"]');
+      const icons=[...w.document.querySelectorAll('.settings-category>summary .settings-icon')].map(el=>el.innerHTML);
+      assert.equal(new Set(icons).size,icons.length);
+      fill('#surface','solid');assert.ok(node('#blur').disabled);
+      fill('#density','relaxed');fill('#shortcuts','hide');fill('#addButton','full');
+      await click('[data-action="home"]');
+      assert.equal(w.document.documentElement.dataset.density,'relaxed');
+      assert.equal(JSON.parse(w.localStorage.getItem(UI_KEY)).shortcuts,'hide');
+      await click('[data-page="settings"][data-action="page"]');
+      assert.equal(node('#addButton').value,'full');
+      fill('#surface','glass');assert.equal(node('#blur').disabled,false);
+      fill('#density','compact');fill('#shortcuts','show');fill('#addButton','compact');
+      await click('[data-action="home"]');
+      assert.equal(w.localStorage.getItem(DATA_KEY),before);
+      assert.ok(node('[data-drag-item="b"] .add-only .add-subitem'));
+      assert.ok(node('[data-drag-item="p"] .subitems-progress'));
+    });
     await t.test('subitens aparecem abertos sob seu principal sem cópia independente',async()=>{
       assert.equal(node('[data-action="expand-item"][data-id="p"]').getAttribute('aria-expanded'),'true');assert.ok(node('[data-root-item][data-drag-item="p"] #subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);
       assert.deepEqual([...w.document.querySelectorAll('.compact-list > [data-drag-item]')].map(x=>x.dataset.dragItem),['p','b']);

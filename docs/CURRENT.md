@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.13.4**, cache offline **v68**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.14.0**, cache offline **v69**. Produção: https://sosoft142.github.io/Retomar/
+- Aparência local com densidade, títulos, tonalidade, transparência, desfoque, sombras, cantos, atalhos, abas e botão móvel configuráveis. A faixa de abas se fixa no topo ao rolar no celular.
 - Seleção pelo corpo das tarefas, avisos fora da barra de seleção, filtros compactos e opções da Academia alinhadas. Comparações da Bicicleta acompanham as sessões filtradas.
 - Revisão mobile em 320, 360 e 390 px. Busca com largura mínima para o rótulo, rodapé opaco na personalização da Academia, fundo opaco na prévia do arraste e título único nas seções de configurações.
 - Planejamento em lista compacta, edição rápida do título e área, gestão de áreas no novo item e arquivo no fim da lista. Na Bicicleta, o seletor reúne os treinos e o histórico inclui o progresso.
@@ -8,7 +9,7 @@
 - Durante o arraste, a prévia mantém a grade, a tipografia e a posição dos controles do card de origem.
 - Vídeo com seleção independente por página e seleção de todas. Aparência oferece intensidade intensa, suave e desativada, controles por efeito e paleta e ritmo do fundo.
 - No celular, o Planejamento reúne área, busca, filtros e organização em uma linha, mantém os filtros aplicados visíveis e reserva o resumo superior para lembretes.
-- No Planejamento, segurar um card por 300 ms ativa a reordenação e bloqueia a rolagem nativa até soltar. Deslizar imediatamente continua rolando a página. A rolagem automática nas bordas começa após mover o card.
+- No Planejamento, o mouse pode iniciar a reordenação pelo título ou pelos controles da tarefa. No toque, segurar um card por 300 ms ativa a reordenação e bloqueia a rolagem nativa até soltar. Deslizar imediatamente continua rolando a página. A rolagem automática nas bordas começa após mover o card.
 - **Finalizar sem salvar** fica junto ao cronômetro e no início do formulário de finalização. O descarte exige confirmação, preserva o histórico e devolve à agenda o treino iniciado por engano.
 - **Bicicleta (11/12/2026)** — A aba reúne cronômetro persistente, leituras manuais, registro retroativo, planos editáveis, agenda, histórico, gráficos, recordes e perfil local. A chave `entrelinhas-vida:bike:v1` tem backup próprio e fica fora do Gist e do JSON de Planejamento. Horários de treino seguem o aparelho. Lembretes e aviso opcional de inatividade usam o push existente, sem perfil ou leituras. A entrega no telefone e o bloqueio de suspensão em aparelho físico ainda precisam de confirmação.
 - As parciais por distância usam o tempo da leitura que confirmou o marco. As médias de RPM usam as amostras disponíveis se não houver média informada. As kcal ativas estimadas (19 a 59 anos) usam o [custo em MET por intensidade](https://pacompendium.com/bicycling/) menos o [repouso previsto por Harris–Benedict](https://pacompendium.com/corrected-mets/). Trata-se de uma aproximação. O valor digitado tem precedência.

@@ -9,6 +9,7 @@ export function updateMarkup(target,markup){
 
 export function updateFilterIndicator(button,count){
   if(!button)return;
+  if(button.dataset)button.dataset.count=String(count);
   button.classList.toggle('selected',count>0||button.getAttribute('aria-expanded')==='true');
   const label=button.querySelector('span');if(label)label.textContent='Filtros'+(count?' · '+count:'');
 }
