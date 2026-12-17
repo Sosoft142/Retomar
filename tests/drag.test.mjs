@@ -26,6 +26,14 @@ test('alças preservam rolagem, arraste por mouse/toque e alternativa por teclad
       pointer(card.querySelector('p'),'pointerdown','touch',10,500);hold();pointer(root,'pointermove','touch',20,260);pointer(root,'pointerup','touch',20,260);assert.equal(drops.pop().id,'c');
       pointer(card.querySelector('button'),'pointerdown','touch');assert.equal(scheduled.size,1);pointer(card.querySelector('button'),'pointerup','touch');card.dispatchEvent(new w.KeyboardEvent('keydown',{key:'ArrowDown',altKey:true,bubbles:true,cancelable:true}));assert.deepEqual(moves.at(-1),{type:'item',id:'c',delta:1});
     });
+    await t.test('arrastar com o mouse a partir de um botão da tarefa não exige uma alça',()=>{
+      const button=card.querySelector('button');
+      pointer(button,'pointerdown','mouse',10,500);pointer(button,'pointerup','mouse',10,500);
+      assert.equal(drops.length,0);
+      pointer(button,'pointerdown','mouse',10,500);pointer(root,'pointermove','mouse',20,260);
+      assert.ok(card.classList.contains('is-dragging'));
+      pointer(root,'pointerup','mouse',20,260);assert.equal(drops.pop().id,'c');
+    });
     await t.test('card de área inicia arraste por mouse e toque no corpo, e preserva toque curto nos botões internos',()=>{
       w.document.elementFromPoint=()=>areaB;pointer(areaA.querySelector('p'),'pointerdown','mouse',10,500);pointer(root,'pointermove','mouse',20,260);assert.equal(areaA.classList.contains('is-dragging'),true);pointer(root,'pointerup','mouse',20,260);assert.deepEqual(drops.pop(),{type:'area',id:'area-a',target:{node:areaB,type:'area',id:'area-b',position:'before'}});
       pointer(areaA.querySelector('p'),'pointerdown','touch',10,500);hold();pointer(root,'pointermove','touch',20,260);pointer(root,'pointerup','touch',20,260);assert.deepEqual(drops.pop(),{type:'area',id:'area-a',target:{node:areaB,type:'area',id:'area-b',position:'before'}});
