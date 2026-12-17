@@ -1,5 +1,10 @@
 # Histórico
 
+## 1.14.1 — 16/12/2026
+
+- Academia: cartões e seletor de treinos com acabamento coerente com as preferências de Aparência, progresso destacado e estado de conclusão mais nítido.
+- Bicicleta: abas internas, cartões, gráficos e cronômetro refinados; a ilustração acompanha o destaque e a pausa tem indicação visual própria. Cache v70.
+
 ## 1.13.1 — 11/12/2026
 
 - Bicicleta permite finalizar sem salvar desde o primeiro instante e também no formulário de finalização. O descarte pede confirmação e restaura o agendamento. Cache v57.

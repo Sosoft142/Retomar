@@ -14,11 +14,11 @@ const precision=v=>v==null?'':+v.toFixed(4);
 const labelPlan=p=>p.name+(duration(p)?' · '+fmt(duration(p)/60)+' min':'');
 const landscape=`<svg class="b-land" viewBox="0 0 340 200" aria-hidden="true">
 <circle cx="245" cy="58" r="38" fill="#ffdb93"/>
-<path fill="#9dd9cf" d="M0 183 95 77l22 19 52-68 68 76 47-40 56 45v91H0"/>
+<path fill="var(--hill-light,#9dd9cf)" d="M0 183 95 77l22 19 52-68 68 76 47-40 56 45v91H0"/>
 <path fill="#fff" d="m142 63 27-35 31 35-21-10-10 9-10-9Z"/>
-<path fill="#46b7a9" d="M0 157Q120 56 200 119T340 94v106H0"/>
-<path fill="#1d7378" d="M0 145Q94 178 195 132T340 126v74H0"/>
-<path fill="#124955" d="M0 165Q195 110 340 151v49H0"/>
+<path fill="var(--hill-middle,#46b7a9)" d="M0 157Q120 56 200 119T340 94v106H0"/>
+<path fill="var(--hill-dark,#1d7378)" d="M0 145Q94 178 195 132T340 126v74H0"/>
+<path fill="var(--hill-base,#124955)" d="M0 165Q195 110 340 151v49H0"/>
 <g fill="none" stroke="#f3fffa" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
 <circle cx="140" cy="135" r="29"/><circle cx="245" cy="135" r="29"/>
 <path stroke="#ffda83" d="m140 135 33-40 23 40h-56m56 0 29-43-52 3m23 40-31-54m80 54-24-55h17q9 3 0 12"/>
@@ -393,7 +393,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   }
   function live(){
     const r=b.live;
-    return `<section class="b-card b-live"><div class="b-row"><h2>${esc(r.plan.name)}</h2>${btn('goals','Metas')}</div>
+    return `<section class="b-card b-live" data-ride-state="${r.since?'active':'paused'}"><div class="b-row"><h2>${esc(r.plan.name)}</h2>${btn('goals','Metas')}</div>
       <div class="b-time"><span>${r.since?'Tempo ativo':'Em pausa'}</span><strong id="b-clock"></strong></div>
       <div id="b-phase" aria-live="polite"></div><strong id="b-clock-phase"></strong><div id="b-goal"></div>
       <div class="b-controls">${btn('pause',r.since?'Pausar':'Retomar','','primary')}${btn('finish','Finalizar')}${btn('sample','Anotar console')}</div>

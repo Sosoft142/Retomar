@@ -108,6 +108,13 @@ test('finalizar sem salvar preserva o histórico, permite cancelar e devolve o t
     globalThis.confirm=()=>true;
     ui.action('bike-discard',button.dataset);assert.deepEqual(data(),initial);
     ui.action('bike-start',{id:'free'});
+    assert.equal(document.querySelector('.b-live').dataset.rideState,'active');
+    assert.match(document.querySelector('.b-time').textContent,/Tempo ativo/);
+    ui.action('bike-pause',{});
+    assert.equal(document.querySelector('.b-live').dataset.rideState,'paused');
+    assert.match(document.querySelector('.b-time').textContent,/Em pausa/);
+    ui.action('bike-pause',{});
+    assert.equal(document.querySelector('.b-live').dataset.rideState,'active');
     const live=data();live.live.bank=60000;live.live.samples=[{at:35,rpm:80}];
     storage.setItem(BIKE_KEY,JSON.stringify(live));w.dispatchEvent(new w.StorageEvent('storage',{key:BIKE_KEY}));
     ui.action('bike-finish',{});

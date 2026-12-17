@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.14.0**, cache offline **v69**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.14.1**, cache offline **v70**. Produção: https://sosoft142.github.io/Retomar/
+- Academia e Bicicleta usam os cantos, sombras e superfícies da Aparência; seleção dos treinos, progresso, abas internas e cronômetro têm estados mais distintos. As cores personalizadas da Academia são preservadas e a ilustração da Bicicleta acompanha a cor de destaque.
 - Aparência local com densidade, títulos, tonalidade, transparência, desfoque, sombras, cantos, atalhos, abas e botão móvel configuráveis. A faixa de abas se fixa no topo ao rolar no celular.
 - Seleção pelo corpo das tarefas, avisos fora da barra de seleção, filtros compactos e opções da Academia alinhadas. Comparações da Bicicleta acompanham as sessões filtradas.
 - Revisão mobile em 320, 360 e 390 px. Busca com largura mínima para o rótulo, rodapé opaco na personalização da Academia, fundo opaco na prévia do arraste e título único nas seções de configurações.
