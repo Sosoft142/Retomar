@@ -121,3 +121,67 @@
 @media(max-width:540px){
  .retomar-sections .retomar-section{flex-direction:column;gap:3px;padding:5px 3px;line-height:1.2}
 }
+
+/* 1.14.1 — superfícies, navegação e leitura do painel da Bicicleta. */
+.tracker-shell[data-page=bike] .retomar-sections{margin-bottom:18px}
+.bike :is(.b-card,.b-hero){
+  border-radius:var(--panel-radius);box-shadow:var(--panel-shadow)
+}
+.bike .b-card{
+  -webkit-backdrop-filter:blur(var(--panel-blur));backdrop-filter:blur(var(--panel-blur))
+}
+.bike .b-hero{
+  --hill-light:color-mix(in srgb,var(--accent) 34%,white);
+  --hill-middle:color-mix(in srgb,var(--accent) 65%,white);
+  --hill-dark:color-mix(in srgb,var(--accent) 75%,#20343f);
+  --hill-base:color-mix(in srgb,var(--accent) 32%,#12313c);
+  color:var(--ink);
+  background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 9%,white),color-mix(in srgb,var(--accent-end) 22%,white))
+}
+.bike .b-hero .btn:not(.b-start):hover{background:var(--soft)}
+.bike .b-hero-copy>span{color:var(--accent);letter-spacing:.06em}
+.bike .b-tabs{
+  width:max-content;max-width:100%;gap:5px;padding:4px;
+  border:1px solid var(--glass-border);border-radius:var(--panel-radius);
+  background:var(--glass)
+}
+.bike .b-tabs button{
+  min-width:0;flex:1 1 auto;min-height:44px;padding:8px 14px;
+  border-radius:calc(var(--panel-radius) - 5px);line-height:1.3;white-space:normal
+}
+.bike .b-tabs button[aria-current=page]{
+  background:var(--glass-strong);color:var(--accent);box-shadow:var(--panel-shadow)
+}
+.bike .b-tabs button[aria-current=page]::after{
+  inset:auto 10px 2px;height:2px
+}
+.bike .b-count{letter-spacing:-.025em}
+.bike .b-chart{
+  border:1px solid var(--line);border-radius:var(--task-radius);background:var(--glass)
+}
+.bike .b-chart polyline{stroke-linecap:round;stroke-linejoin:round}
+.bike .b-time{
+  padding:16px 8px;background:var(--soft);border:1px solid var(--line);
+  border-radius:var(--task-radius)
+}
+.bike .b-time strong{color:var(--accent);font-family:var(--heading);font-variant-numeric:tabular-nums}
+.bike .b-live[data-ride-state=paused] .b-time{background:#fff4df;border-color:#ebd7ad}
+.bike .b-live[data-ride-state=paused] .b-time :is(span,strong){color:#795d27}
+.bike .b-metrics .b-stat,.bike :is(.b-phase,.b-notes,#b-phase){border-radius:var(--task-radius)}
+.bike .b-metrics .b-stat strong{overflow-wrap:anywhere}
+:root[data-motion]:not([data-motion=off])[data-fx-controls=true] .bike :is(.b-tabs button,.b-time){
+  transition:background-color .16s ease,border-color .16s ease
+}
+@media(max-width:700px){
+  .tracker-shell[data-page=bike] .retomar-sections{margin-bottom:14px}
+  .bike .b-tabs{width:100%}
+  .bike .b-tabs button{padding:7px 5px;font-size:clamp(12px,3.4vw,14px)}
+  .bike .b-hero-copy{max-width:60%}
+  .bike .b-hero-copy h2{letter-spacing:-.025em;overflow-wrap:anywhere}
+  .bike .b-land{width:54%;bottom:56px;right:0}
+  .bike .b-time{padding:12px 6px}
+}
+@media(forced-colors:active){
+  .bike .b-tabs button[aria-current=page]{outline:2px solid Highlight;outline-offset:-2px}
+  .bike .b-live[data-ride-state=paused] .b-time{border:2px solid CanvasText}
+}

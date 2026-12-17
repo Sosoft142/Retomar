@@ -1808,3 +1808,60 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
     background:var(--accent);color:#fff;font-size:11px;line-height:18px;width:18px;text-align:center
   }
 }
+
+/* 1.14.1 — acabamento da Academia com as preferências globais de aparência. */
+.tracker-shell[data-page=gym] .retomar-sections{margin-bottom:18px}
+.gym-page .gym-top-actions{margin-bottom:12px}
+.gym-page .gym-tabs{margin-bottom:16px}
+.gym-page :is(.gym-tab,.gym-overview,.gym-exercise,.gym-note){
+  border-radius:var(--panel-radius);box-shadow:var(--panel-shadow)
+}
+.gym-page .gym-tab{
+  position:relative;min-height:64px;padding:12px 16px
+}
+.gym-page .gym-tab.active{
+  background:color-mix(in srgb,var(--accent) 10%,var(--glass-strong));
+  border-color:var(--accent);color:var(--accent)
+}
+.gym-page .gym-tab.active::after{
+  content:"";position:absolute;left:14px;right:14px;bottom:0;
+  height:3px;background:var(--accent);border-radius:3px 3px 0 0
+}
+.gym-page .gym-tab strong{line-height:1.3;letter-spacing:-.01em}
+.gym-page .gym-tab span{font-size:13px;line-height:1.4}
+.gym-page .gym-overview{
+  padding:clamp(16px,2vw,22px);margin-bottom:20px;
+  -webkit-backdrop-filter:blur(var(--panel-blur));backdrop-filter:blur(var(--panel-blur))
+}
+.gym-page .gym-stages{margin:14px 0;padding:14px 0;gap:12px}
+.gym-page .gym-stages>div>.ui-icon{
+  flex:none;width:34px;height:34px;padding:8px;border-radius:9px;background:var(--soft)
+}
+.gym-page .gym-progress-head>span{font-weight:650;color:var(--accent)}
+.gym-page .gym-progress{height:9px}
+.gym-page .gym-progress::-webkit-progress-value{background:linear-gradient(90deg,var(--accent),var(--accent-end))}
+.gym-page .gym-progress::-moz-progress-bar{background:linear-gradient(90deg,var(--accent),var(--accent-end))}
+.gym-page .gym-exercise-title h3{font-size:17px;line-height:1.38}
+.gym-page .gym-prescription{gap:6px 12px;margin-top:6px}
+.gym-page .gym-exercise.gym-done{
+  background:color-mix(in srgb,var(--accent) 7%,var(--glass-strong));
+  border-color:var(--accent)
+}
+.gym-page .gym-video{border-radius:var(--task-radius)}
+.gym-page .gym-video-label{background:linear-gradient(transparent,#10252ded);padding-top:17px}
+.gym-page :is(.gym-tab,.gym-check input,.gym-video):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(hover:hover){.gym-page .gym-tab:not(.active):hover{background:var(--glass-strong);border-color:var(--accent)}}
+:root[data-motion]:not([data-motion=off])[data-fx-controls=true] .gym-page :is(.gym-tab,.gym-exercise){
+  transition:background-color .16s ease,border-color .16s ease
+}
+@media(max-width:700px){
+  .tracker-shell[data-page=gym] .retomar-sections{margin-bottom:14px}
+  .gym-page .gym-tab{padding:10px 12px;min-height:62px}
+  .gym-page .gym-stages{gap:10px}
+  .gym-page .gym-exercise-main{padding:14px}
+  .gym-page .gym-exercises{gap:12px}
+}
+@media(forced-colors:active){
+  .gym-page .gym-tab.active{outline:2px solid Highlight;outline-offset:-2px}
+  .gym-page .gym-tab.active::after{background:Highlight}
+}
