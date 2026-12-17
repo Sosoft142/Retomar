@@ -78,6 +78,10 @@ test('UI preserva rascunho em falha de gravação e salva retroativo com pausas 
   try{
     render();ui.action('bike-retro',{});
     const f=root.querySelector('form');
+    assert.equal(document.querySelector('.b-page-heading h1').textContent,'Bicicleta');
+    const actions=[...f.querySelectorAll('.b-form-actions > button')];
+    assert.deepEqual(actions.map(b=>b.type),['button','submit']);
+    assert.ok(actions[0].hasAttribute('data-cancel'));assert.ok(actions[1].classList.contains('primary'));
     f.elements.active.value=20;f.elements.pauses.value=5;f.elements.distance.value=7;
     const submit=()=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
     submit();assert.equal(storage.length,0);assert.match(f.textContent,/espaço disponível/);

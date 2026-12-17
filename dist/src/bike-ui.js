@@ -68,7 +68,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   });
   function form(title,html,submit,accept='Salvar'){
     const expected=raw;
-    const root=openModal(title,`<form class="bike b-form"><div class="formerror" role="alert"></div>${html}<div class="b-buttons"><button type="submit" class="btn primary">${accept}</button><button type="button" class="btn" data-cancel>Cancelar</button></div></form>`,{className:'bike-dialog'});
+    const root=openModal(title,`<form class="bike b-form"><div class="formerror" role="alert"></div>${html}<div class="dialogactions b-form-actions"><button type="button" class="btn secondary" data-cancel>Cancelar</button><button type="submit" class="btn primary">${accept}</button></div></form>`,{className:'bike-dialog'});
     const f=root.querySelector('form');
     f.querySelector('[data-cancel]').onclick=()=>closeModal();
     f.onsubmit=e=>{
@@ -386,7 +386,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     return `<div class="b-overview"><section class="b-hero">${landscape}<div class="b-hero-copy"><span>Treino de hoje</span><h2>${esc(chosen.name)}</h2><p>${duration(chosen)?labelPlan(chosen).split(' · ').at(-1)+' · '+chosen.phases.length+' fases':g.kind==='none'?'Sem meta':'Meta de '+goalText(g)}</p></div>
       <div class="b-buttons">${btn('start',icon('play')+' Iniciar pedal',chosen.id,'b-start')}${btn('choose','Escolher treino')}</div></section>
       ${panel('Esta semana',`<p class="b-count">${week.length} <span>de ${g.weekly} sessões</span></p>${bar(week.length,g.weekly)}`+grid(stat('Tempo ativo',clock(sum(week,r=>r.active)))+stat('Distância',week.some(r=>r.distance!=null)?distance(sum(week,r=>r.distance)):'—')),btn('goals','Metas'))}</div>
-      <div class="b-buttons">${btn('retro',icon('plus')+' Registrar sessão anterior')}${btn('schedule',icon('bell')+' Agendar treino',chosen.id)}</div>
+      <div class="b-buttons b-dashboard-actions">${btn('retro',icon('plus')+' Registrar sessão anterior')}${btn('schedule',icon('bell')+' Agendar treino',chosen.id)}</div>
       ${idle?hint('Já se passaram pelo menos '+b.profile.idle+' dias desde o último pedal.'):''}
       ${grid(panel('Último pedal',latest?row(latest):hint('Ao finalizar um pedal ou registrar uma sessão anterior, você verá o resumo aqui.'))+
       panel('Próximo treino',next?`<strong>${esc(next.plan.name)}</strong>${hint(date(next.at,true))}`:hint('Escolha um horário na agenda para receber um lembrete.')))}`;
@@ -466,7 +466,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     };
   }
   function page(){
-    return `<section class="bike b-stack" data-bike><div class="b-row"><h1>Bicicleta</h1>${error?'':btn('profile',icon('gear')+' Perfil e painel')}</div>
+    return `<section class="bike b-stack" data-bike><header class="page-heading b-page-heading"><h1>Bicicleta</h1>${error?'':btn('profile',icon('gear')+' Perfil e painel')}</header>
       ${error?hint(error):`<nav class="b-tabs" aria-label="Bicicleta">${Object.entries(tabs).map(([id,label])=>`<button type="button" data-action="bike-tab" data-id="${id}" ${tab===id?'aria-current="page"':''}>${label}</button>`).join('')}</nav>
       ${b.live&&tab!=='ride'?btn('tab','Voltar ao pedal em andamento','ride','primary'):''}
       ${({ride:()=>b.live?live():overview(),agenda,history:()=>history()+stats()})[tab]()}`}

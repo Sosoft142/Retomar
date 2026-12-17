@@ -185,3 +185,32 @@
   .bike .b-tabs button[aria-current=page]{outline:2px solid Highlight;outline-offset:-2px}
   .bike .b-live[data-ride-state=paused] .b-time{border:2px solid CanvasText}
 }
+
+/* 1.14.2 — cabeçalho, ações e cartões alinhados às demais abas. */
+.bike[data-bike]{gap:var(--section-gap)}
+.bike .b-page-heading{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin:0}
+.bike .b-page-heading h1{font-size:var(--section-title-size);line-height:1.22;letter-spacing:-.035em}
+.bike .b-page-heading>.btn{min-height:44px}
+.bike .b-overview,.bike .b-stack,.bike>.b-grid{gap:var(--section-gap)}
+.bike .b-card{padding:clamp(15px,1.9vw,22px)}
+.bike .b-card>.b-row:first-child{gap:8px;margin-bottom:12px}
+.bike .b-card h2{font-size:clamp(18px,1.8vw,21px);letter-spacing:-.025em}
+.bike .b-card h3{font-size:17px}
+.bike .b-card .b-hint,.bike .b-card .b-link span{font-size:13px;line-height:1.5}
+.bike .b-stat strong{line-height:1.25}
+.bike .b-card .b-link{width:100%;min-width:0;border-radius:var(--control-radius);padding:5px}
+.bike .b-card .b-link:is(:hover,:focus-visible){background:var(--soft)}
+.bike .b-dashboard-actions{gap:8px}
+.bike .b-dashboard-actions>.btn{min-height:44px;padding-inline:14px}
+.bike .b-tabs button[aria-current=page]{font-weight:700;outline:1px solid color-mix(in srgb,var(--accent) 25%,transparent);outline-offset:-1px}
+.bike .btn:not(.primary):not(.b-discard){border-radius:var(--control-radius)}
+.bike .b-backup{padding-block:4px}
+.bike .b-form-actions .btn.secondary{background:var(--glass-strong);color:var(--ink);border-color:var(--line)}
+@media(max-width:700px){
+  .bike .b-dashboard-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+  .bike .b-dashboard-actions>.btn{padding:8px;white-space:normal;line-height:1.3;min-height:46px}
+  .bike .b-dashboard-actions>.btn .ui-icon{width:16px;height:16px}
+}
+@media(forced-colors:active){
+  .bike .b-tabs button[aria-current=page]{outline:2px solid Highlight}
+}

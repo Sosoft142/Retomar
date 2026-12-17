@@ -1865,3 +1865,161 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
   .gym-page .gym-tab.active{outline:2px solid Highlight;outline-offset:-2px}
   .gym-page .gym-tab.active::after{background:Highlight}
 }
+
+/* 1.14.2 — hierarquia, superfícies e controles compartilhados. */
+:root{
+  --section-title-size:clamp(24px,2.3vw,30px);
+  --section-gap:14px;
+  --control-radius:clamp(6px,calc(var(--task-radius) - 1px),17px);
+  --dialog-radius:calc(var(--panel-radius) + 4px);
+  --dialog-surface:color-mix(in srgb,var(--surface) 97%,var(--accent) 3%);
+  --selected-wash:color-mix(in srgb,var(--accent) 8%,var(--glass-strong));
+}
+:root[data-density=relaxed]{--section-gap:20px}
+.tracker-shell:is([data-page=plan],[data-page=gym],[data-page=bike]) .retomar-sections{margin-bottom:var(--section-gap)}
+.page-heading h1{
+  font:700 var(--section-title-size)/1.22 var(--heading);letter-spacing:-.035em
+}
+.page-heading p{font-size:13px;line-height:1.5;color:var(--muted)}
+.page-heading{margin-bottom:var(--section-gap)}
+.tab-surface{border:1px solid color-mix(in srgb,var(--accent) 18%,var(--glass-border))}
+.retomar-section.active{font-weight:700}
+@media(min-width:701px){
+  .planning-overview:not(.is-archive) h1{
+    position:static;width:auto;height:auto;overflow:visible;
+    padding:0;margin:0;clip:auto;white-space:normal
+  }
+  .planning-overview:not(.is-archive) .page-heading{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .planning-overview{margin-bottom:var(--section-gap)}
+}
+
+/* Tarefas: área e prazo legíveis; a cor de andamento complementa o texto. */
+.results .task-content,.results .subitem-row.task-content,.reminder-card.reminder-content{
+  --task-wash:color-mix(in srgb,var(--task-background,#fff) var(--tint),transparent);
+  background:linear-gradient(120deg,var(--task-wash),transparent 68%),var(--glass-strong);
+  border-color:var(--glass-border);border-radius:var(--task-radius);box-shadow:var(--panel-shadow)
+}
+.results .task-content[data-status=doing]{--status-ink:#664298;--status-bg:#eee7fa}
+.results .task-content[data-status=done]{--status-ink:#186650;--status-bg:#daf4e9}
+.results .task-content[data-status=pending]{--status-ink:#46616e;--status-bg:#e8eff3}
+.results .task-content[data-status=canceled]{--status-ink:#75575b;--status-bg:#f4e9ea}
+.results .task-content .task-title{font-weight:650;letter-spacing:-.015em}
+.results .task-content .task-information .due-date{font-weight:650}
+.results .task-content .task-tags>.task-status-label>span,
+.results .task-content .task-tags>span.task-status-label:not(:has(>span)){
+  color:var(--status-ink,var(--muted));background:var(--status-bg,var(--soft));
+  padding:3px 7px;border-radius:var(--control-radius);font-size:12px;font-weight:600;line-height:1.4
+}
+.results .task-content[data-status=done] .taskcheck.done .checkbox{
+  background:var(--green);border-color:var(--green);color:white
+}
+.results .task-content.is-selected{
+  outline:2px solid var(--accent);outline-offset:-2px;
+  background:linear-gradient(120deg,var(--task-wash),transparent 68%),var(--selected-wash);
+  box-shadow:var(--panel-shadow)
+}
+.results .task-content.is-selected .selection-check .checkbox{border-color:var(--accent)}
+.results .task-content .quick-edit:is(:hover,:focus-visible){background:var(--soft);border-color:var(--line)}
+.results .task-content .quick-edit:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:root[data-surface=solid] .results .task-content{background-color:var(--surface)}
+:root[data-surface=solid] .results .task-content.is-selected{background-color:var(--selected-wash)}
+.results.layout-cards .card-list>.task{min-height:0;border-radius:var(--panel-radius)}
+.results.layout-cards .card-list{gap:var(--section-gap)}
+:root[data-density=relaxed] .compact-list{gap:10px}
+
+/* Mesma linguagem de edição, sem alterar a ancoragem ou o retorno dos diálogos. */
+.btn,.iconbtn,.filter-toggle,.filter-chip{
+  border-radius:var(--control-radius)
+}
+.btn{line-height:1.35;min-width:0}
+.btn.secondary{border-color:var(--line);background:var(--glass-strong);box-shadow:var(--panel-shadow)}
+.btn.secondary:not(:disabled):is(:hover,:focus-visible){border-color:var(--accent);color:var(--accent)}
+.btn.secondary[aria-pressed=true],.workflow-tools .textbtn.selected{
+  background:var(--selected-wash);color:var(--accent)
+}
+.workflow-tools .textbtn.selected{border-radius:var(--control-radius);padding-inline:8px}
+.btn:disabled{box-shadow:none;opacity:.55}
+:is(.btn,.iconbtn,.filter-toggle,.gym-tab,.b-tabs button):focus-visible{outline-offset:2px}
+.dialogbody :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea){
+  border-radius:var(--control-radius);background:var(--glass-strong)
+}
+.dialogbody .field>label{font-size:13px;line-height:1.4;font-weight:600}
+.dialogbody .field{margin-bottom:16px}
+dialog,.view-options-dialog,.item-editor[open]{
+  border-radius:var(--dialog-radius);background:var(--dialog-surface)
+}
+.dialoghead,.item-editor .dialoghead,.view-options-dialog .dialoghead{
+  border-bottom:1px solid var(--line);padding:14px 20px;gap:10px
+}
+.dialoghead{grid-template-columns:40px minmax(0,1fr) 40px}
+.view-options-dialog .dialoghead{grid-template-columns:minmax(0,1fr) 40px}
+.dialoghead h2,.view-options-dialog .dialoghead h2{font-size:20px;line-height:1.3;letter-spacing:-.025em}
+.dialoghead .iconbtn,.view-options-dialog .dialoghead .iconbtn{width:40px;height:40px}
+.dialogbody,.item-editor .dialogbody,.view-options-dialog .dialogbody{padding:16px 20px 20px}
+.dialogbody .dialogactions{
+  align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--line)
+}
+.dialogbody .dialogactions>.btn{min-height:46px;white-space:normal;overflow-wrap:anywhere}
+#item-form .dialogactions,#item-form .dialogactions:has(#delete-item),
+#gym-personalize-form .dialogactions,.quick-dialog .dialogactions,
+.bulk-dialog .dialogactions,.saved-views-dialog .dialogactions,
+.view-options-dialog .dialogactions,.dialogbody .b-form-actions{
+  background:var(--dialog-surface);box-shadow:0 -6px 10px var(--dialog-surface)
+}
+.dialogbody .b-form-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:sticky;bottom:0;z-index:2}
+.dialogbody .b-form-actions>.btn{width:100%}
+.dialogbody :is(.gym-preference-group,.gym-color-picker,.editor-deadline,.saved-view){
+  border-radius:var(--panel-radius)
+}
+.view-options-dialog .options-group legend{font-family:var(--heading);font-size:15px}
+.gym-preference-group legend,.gym-color-picker legend{font-size:15px;line-height:1.4}
+@media(max-width:650px){
+  dialog[open],.item-editor[open],.view-options-dialog,.quick-dialog[open],.bulk-dialog[open],.saved-views-dialog[open]{
+    border-radius:var(--dialog-radius) var(--dialog-radius) 0 0
+  }
+  .dialoghead,.item-editor .dialoghead,.view-options-dialog .dialoghead{padding:12px 14px}
+  .dialogbody,.item-editor .dialogbody,.view-options-dialog .dialogbody{padding:14px 16px max(16px,env(safe-area-inset-bottom))}
+  .dialogbody :is(input:not([type=checkbox],[type=radio],[type=range],[type=file]),select,textarea){font-size:16px}
+  .dialogbody .dialogactions>.btn{min-height:48px;font-size:14px}
+  .dialogbody .b-form-actions{padding-bottom:max(4px,env(safe-area-inset-bottom))}
+  #gym-personalize-form .dialogactions,.dialogbody form:has(>.dialogactions>#gym-cancel)>.dialogactions{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr))
+  }
+  .dialogbody .dialogactions>#gym-delete{grid-column:1/-1}
+}
+
+/* Academia: cabeçalho mais compacto, ações agrupadas e métricas destacadas. */
+.gym-header{display:grid;gap:10px;margin-bottom:var(--section-gap)}
+.gym-header .page-heading,.gym-header .gym-top-actions{margin:0}
+.gym-header .gym-top-actions{gap:10px}
+.gym-header .gym-section-actions{justify-content:flex-end}
+.gym-page .gym-tabs{gap:10px;margin-bottom:var(--section-gap)}
+.gym-page .gym-workout-heading{align-items:flex-start;gap:12px}
+.gym-page .gym-workout-heading>div{min-width:0;flex:1}
+.gym-page .gym-workout-heading h2{font-size:clamp(22px,2vw,26px);line-height:1.25;overflow-wrap:anywhere}
+.gym-page .gym-workout-heading>.btn{flex:none}
+.gym-page .gym-overview,.gym-page .gym-section-heading{margin-bottom:var(--section-gap)}
+.gym-page .gym-exercises{gap:var(--section-gap)}
+.gym-page .gym-exercise-title .gym-prescription>span{
+  display:inline-flex;align-items:baseline;gap:4px;min-width:0;
+  padding:3px 7px;background:var(--soft);border-radius:var(--control-radius)
+}
+.gym-page .gym-exercise .gym-description{margin-top:12px;padding-top:10px}
+.gym-page .gym-tab.active{outline:1px solid var(--accent);outline-offset:-1px}
+.gym-page .gym-done .gym-check input{accent-color:var(--green)}
+.gym-page .gym-backup{margin-top:var(--section-gap)}
+@media(min-width:701px){
+  .gym-header{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  .gym-header .gym-top-actions{flex-wrap:wrap;justify-content:flex-end}
+}
+@media(max-width:700px){
+  .gym-header .gym-top-actions{flex-wrap:wrap}
+  .gym-header .gym-section-actions{width:100%;gap:8px}
+  .gym-header .gym-section-actions>.btn{flex:1;min-height:44px;padding-inline:8px}
+  .gym-page .gym-workout-heading>.btn{max-width:46%;padding-inline:9px;min-height:44px;font-size:13px}
+  .gym-page .gym-workout-heading>.btn .ui-icon{width:16px;height:16px}
+}
+@media(forced-colors:active){
+  .results .task-content.is-selected,.gym-page .gym-tab.active{outline:2px solid Highlight}
+  .btn.secondary[aria-pressed=true],.workflow-tools .textbtn.selected{border:2px solid Highlight}
+}

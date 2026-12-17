@@ -1,5 +1,11 @@
 # Histórico
 
+## 1.14.2 — 17/12/2026
+
+- Padroniza cabeçalhos, cartões, estados de seleção, botões e formulários entre Planejamento, Academia e Bicicleta.
+- Aproveita melhor o cabeçalho da Academia e as ações da Bicicleta em telas estreitas; mantém o Planejamento compacto no celular.
+- Atualiza a hierarquia dos estados e dos controles respeitando as preferências de Aparência. Cache v71.
+
 ## 1.14.1 — 16/12/2026
 
 - Academia: cartões e seletor de treinos com acabamento coerente com as preferências de Aparência, progresso destacado e estado de conclusão mais nítido.
