@@ -220,7 +220,7 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
 
     await t.test('Academia edita roteiro, miniaturas, ordem e marcações sem alterar tarefas',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY),gymKey='entrelinhas-vida:gym:v1';w.confirm=()=>true;
-      await click('[data-action="page"][data-page="gym"]');assert.equal(w.document.title,'Academia · Retomar');assert.equal(w.document.querySelectorAll('.gym-tab').length,4);assert.equal(w.document.querySelectorAll('[data-gym-exercise]').length,4);
+      await click('[data-action="page"][data-page="gym"]');assert.equal(w.document.title,'Academia · Retomar');assert.equal(w.document.querySelectorAll('.gym-tab').length,4);assert.ok(node('.gym-header .page-heading h1'));assert.ok(node('.gym-header [data-action="gym-personalize"]'));assert.ok(node('.gym-header [data-action="gym-new-workout"]'));assert.equal(w.document.querySelectorAll('[data-gym-exercise]').length,4);
       await click('[data-action="gym-edit-exercise"][data-id="segunda-hip"]');fill('#gym-name','Elevação editada');fill('#gym-sets','3');fill('#gym-load','25 kg');fill('#gym-description','Orientação editada https://youtu.be/lltSvOW-wfI');await submit();
       assert.equal(JSON.parse(w.localStorage.getItem(gymKey)).workouts[0].exercises[0].name,'Elevação editada');assert.match(node('[data-gym-exercise="segunda-hip"]').textContent,/25 kg/);assert.ok(node('[data-gym-exercise="segunda-hip"] [data-gym-video]'));
       await click('[data-action="gym-order"]');await click('[data-action="gym-move-exercise"][data-id="segunda-hip"][data-delta="1"]');assert.equal(w.document.querySelector('[data-gym-exercise]').dataset.gymExercise,'segunda-abd');
