@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.14.2**, cache offline **v71**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.14.3**, cache offline **v72**. Produção: https://sosoft142.github.io/Retomar/
+- Configurações: Aplicativo no início, com convite quando disponível e orientações específicas para Android, iOS e computador; oculto na janela instalada. Aparência precede Vídeo no topo; Dados e sincronização reúne o backup já existente. Preservadas as regras de salvamento e a identidade PWA.
 - Hierarquia visual compartilhada: cabeçalhos de seção, ações, estados dos cartões e controles de diálogo; Planejamento mantém a barra compacta mobile. Academia agrupa ações no cabeçalho; Bicicleta usa o mesmo rodapé de confirmação/cancelamento e aproveita melhor a largura. As preferências de superfície, cantos, sombra, tonalidade e densidade continuam aplicadas.
 - Academia e Bicicleta usam os cantos, sombras e superfícies da Aparência; seleção dos treinos, progresso, abas internas e cronômetro têm estados mais distintos. As cores personalizadas da Academia são preservadas e a ilustração da Bicicleta acompanha a cor de destaque.
 - Aparência local com densidade, títulos, tonalidade, transparência, desfoque, sombras, cantos, atalhos, abas e botão móvel configuráveis. A faixa de abas se fixa no topo ao rolar no celular.

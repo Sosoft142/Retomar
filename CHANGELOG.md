@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.14.3 — 19/12/2026
+
+- Padroniza a apresentação de Configurações e o cartão de instalação com os demais aplicativos. Mantém a instalação nativa e o backup existentes. Cache v72.
+
 ## 1.14.2 — 17/12/2026
 
 - Padroniza cabeçalhos, cartões, estados de seleção, botões e formulários entre Planejamento, Academia e Bicicleta.
