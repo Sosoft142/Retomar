@@ -1,5 +1,10 @@
 # Histórico
 
+## 1.15.0 — 19/12/2026
+
+- Simplifica Bicicleta: duas abas, cronômetro direto, registro manual ou ao finalizar com tempo, distância e calorias do console; resumo por período, histórico editável e configurações compactas.
+- Preserva armazenamento, sessões antigas, treinos, agendamentos existentes e backup. Cache v73.
+
 ## 1.14.3 — 19/12/2026
 
 - Padroniza a apresentação de Configurações e o cartão de instalação com os demais aplicativos. Mantém a instalação nativa e o backup existentes. Cache v72.

@@ -82,12 +82,12 @@ test('UI preserva rascunho em falha de gravação e salva retroativo com pausas 
     const actions=[...f.querySelectorAll('.b-form-actions > button')];
     assert.deepEqual(actions.map(b=>b.type),['button','submit']);
     assert.ok(actions[0].hasAttribute('data-cancel'));assert.ok(actions[1].classList.contains('primary'));
-    f.elements.active.value=20;f.elements.pauses.value=5;f.elements.distance.value=7;
+    f.elements.active.value=20;f.elements.pauses.value=5;f.elements.distance.value=7;f.elements.kcal.value=125;
     const submit=()=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
     submit();assert.equal(storage.length,0);assert.match(f.textContent,/espaço disponível/);
     fail=false;submit();assert.equal(storage.length,1);
     const [r]=JSON.parse(storage.getItem(BIKE_KEY)).rides;
-    assert.equal(r.active,1200);assert.equal(r.total,1500);assert.equal(average(r),21);
+    assert.equal(r.active,1200);assert.equal(r.total,1500);assert.equal(average(r),21);assert.equal(r.distance,7);assert.equal(r.kcal,125);
     assert.match(document.querySelector('main').textContent,/00:20:00/);
   }finally{w.close();delete globalThis.document;delete globalThis.window}
 });
@@ -131,4 +131,62 @@ test('finalizar sem salvar preserva o histórico, permite cancelar e devolve o t
     globalThis.confirm=()=>true;discard.click();
     assert.equal(root.innerHTML,'');assert.deepEqual(data(),initial);
   }finally{w.close();delete globalThis.document;delete globalThis.window;delete globalThis.confirm}
+});
+
+test('Bicicleta simplificada permite registro manual, métricas vazias e edição sem apagar histórico legado',()=>{
+  const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
+  globalThis.window=w;globalThis.document=w.document;
+  const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
+  const legacy={...ride,estimate:100,met:'5',speedMax:25,load:3,rpm:80,kcal:50,effort:6,samples:[{at:300,distance:1,rpm:80}]};
+  initial.rides.push(legacy);initial.profile.kg=64;initial.profile.age=30;
+  initial.agenda.push({id:'antigo',at:now,plan:plans[1],notify:true});
+  storage.setItem(BIKE_KEY,JSON.stringify(initial));
+  const ui=createBikeUI({storage,render:()=>{document.querySelector('main').innerHTML=ui.page()},icon:()=>'',esc:x=>String(x??''),toast:()=>{},
+    closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
+  const data=()=>JSON.parse(storage.getItem(BIKE_KEY));
+  const submit=f=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
+  try{
+    document.querySelector('main').innerHTML=ui.page();
+    assert.deepEqual([...document.querySelectorAll('.b-tabs button')].map(b=>b.textContent),['Pedalar','Histórico']);
+    assert.ok(!document.querySelector('[data-action="bike-schedule"]'));
+    assert.ok(document.querySelector('[data-action="bike-cancel"][data-id="antigo"]'));
+    assert.equal(storage.getItem(BIKE_KEY),JSON.stringify(initial));
+    ui.action('bike-retro',{});let f=root.querySelector('form');
+    assert.deepEqual([...f.querySelectorAll('input[required]')].map(el=>el.name),['start','active']);
+    assert.equal(f.querySelector('details').open,false);
+    assert.equal(f.elements.namedItem('met'),null);
+    f.elements.active.value=15;f.elements.distance.value=0;f.elements.kcal.value=0;submit(f);
+    let recorded=data().rides[0];assert.equal(recorded.active,900);assert.equal(recorded.distance,0);assert.equal(recorded.kcal,0);
+    ui.action('bike-retro',{});f=root.querySelector('form');f.elements.active.value=12;submit(f);
+    assert.equal(data().rides[0].distance,null);assert.equal(data().rides[0].kcal,null);
+    ui.action('bike-detail',{id:'abc'});root.querySelector('[data-edit]').click();
+    f=root.querySelector('form');f.elements.distance.value=6;f.elements.kcal.value=120;submit(f);
+    const updated=data().rides.find(r=>r.id==='abc');assert.deepEqual(updated,{...legacy,distance:6,kcal:120});
+    ui.action('bike-profile',{});f=root.querySelector('form');assert.equal(f.elements.namedItem('kg'),null);
+    f.elements.target.value=25;f.elements.weekly.value=4;submit(f);
+    assert.equal(data().profile.kg,64);assert.equal(data().profile.age,30);assert.equal(data().goal.value,1500);
+    assert.deepEqual(data().agenda,initial.agenda);
+    assert.equal(data().goal.split,'off');
+  }finally{w.close();delete globalThis.document;delete globalThis.window}
+});
+test('pedal cronometrado salva distância e calorias com tempo ativo automático',()=>{
+  const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
+  globalThis.window=w;globalThis.document=w.document;
+  const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
+  initial.live={id:'ativo',start:Date.now()-1200000,since:null,bank:900000,plan:plans[0],goal:initial.goal,samples:[],met:''};
+  storage.setItem(BIKE_KEY,JSON.stringify(initial));
+  const ui=createBikeUI({storage,render:()=>{document.querySelector('main').innerHTML=ui.page()},icon:()=>'',esc:x=>String(x??''),toast:()=>{},
+    closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
+  try{
+    document.querySelector('main').innerHTML=ui.page();
+    assert.ok(!document.querySelector('[data-action="bike-sample"]'));
+    assert.ok(!document.querySelector('[data-action="bike-goals"]'));
+    ui.action('bike-finish',{});const f=root.querySelector('form');
+    assert.equal(f.elements.namedItem('active'),null);
+    f.elements.distance.value=4.5;f.elements.kcal.value=90;
+    f.dispatchEvent(new w.Event('submit',{cancelable:true}));
+    const b=JSON.parse(storage.getItem(BIKE_KEY));assert.equal(b.live,null);assert.equal(b.rides.length,1);
+    assert.equal(b.rides[0].active,900);assert.equal(b.rides[0].distance,4.5);assert.equal(b.rides[0].kcal,90);assert.equal(b.rides[0].estimate,null);
+    assert.match(document.querySelector('main').textContent,/90 kcal/);
+  }finally{w.close();delete globalThis.document;delete globalThis.window}
 });
