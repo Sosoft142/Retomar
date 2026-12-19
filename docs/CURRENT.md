@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.14.3**, cache offline **v72**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.0**, cache offline **v73**. Produção: https://sosoft142.github.io/Retomar/
+- Bicicleta simplificada: Pedalar e Histórico. Registro manual ou cronometrado de tempo, distância e kcal do console; as duas últimas são opcionais. Meta de tempo e frequência semanal; mantém treino livre, planos editáveis, pausa, descarte, histórico e backup. Removidas as interfaces de novas agendas, parciais, leituras durante o pedal, estimativa de kcal, comparações, recordes e sequências. Sessões e perfil antigos mantêm os campos; agendamentos existentes permanecem gerenciáveis e os lembretes já definidos são preservados. A estimativa legada aparece separada nos detalhes, sem entrar nos totais de calorias registradas.
 - Configurações: Aplicativo no início, com convite quando disponível e orientações específicas para Android, iOS e computador; oculto na janela instalada. Aparência precede Vídeo no topo; Dados e sincronização reúne o backup já existente. Preservadas as regras de salvamento e a identidade PWA.
 - Hierarquia visual compartilhada: cabeçalhos de seção, ações, estados dos cartões e controles de diálogo; Planejamento mantém a barra compacta mobile. Academia agrupa ações no cabeçalho; Bicicleta usa o mesmo rodapé de confirmação/cancelamento e aproveita melhor a largura. As preferências de superfície, cantos, sombra, tonalidade e densidade continuam aplicadas.
 - Academia e Bicicleta usam os cantos, sombras e superfícies da Aparência; seleção dos treinos, progresso, abas internas e cronômetro têm estados mais distintos. As cores personalizadas da Academia são preservadas e a ilustração da Bicicleta acompanha a cor de destaque.

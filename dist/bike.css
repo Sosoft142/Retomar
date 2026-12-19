@@ -67,7 +67,6 @@
 #b-clock-phase:not(:empty){display:block;text-align:center;font-size:24px;color:var(--accent);padding:6px}
 .b-controls{margin-block:18px}
 .bike .b-controls .btn{min-height:66px;font-size:20px}
-.bike .b-controls .btn:last-child{grid-column:1/-1;background:var(--soft);color:var(--accent)}
 .b-metrics .b-stat{padding:16px;background:var(--glass);border:1px solid var(--line);border-radius:14px}
 .b-metrics .b-stat strong{font-size:clamp(22px,4vw,34px)}
 @media(max-width:840px){
@@ -213,4 +212,21 @@
 }
 @media(forced-colors:active){
   .bike .b-tabs button[aria-current=page]{outline:2px solid Highlight}
+}
+
+/* 1.15 — registro e cronômetro simplificados. */
+.bike .b-controls .btn{min-height:58px;font-size:17px}
+.bike .b-dashboard-actions>.btn{flex:1;justify-content:center}
+.bike .b-periods{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bike .b-periods>.btn{min-width:0;justify-content:center;white-space:normal;padding-inline:8px}
+.bike .b-optional{border-top:1px solid var(--line);margin:12px 0 0}
+.bike .b-optional>summary{font-size:14px}
+.bike .b-week-trend{display:grid;gap:8px}
+.bike .b-week-trend .b-row{font-size:13px}
+.bike .b-week-trend progress{height:7px;margin:6px 0}
+.bike .b-card .b-stat strong{overflow-wrap:anywhere}
+.bike .b-live #b-wake:empty{display:none}
+@media(max-width:700px){
+  .bike .b-dashboard-actions{grid-template-columns:minmax(0,1fr)}
+  .bike .b-controls .btn{min-height:58px;font-size:16px}
 }
