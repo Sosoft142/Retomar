@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createInstallation} from '../dist/src/pwa.js';
+import {createInstallation,installationGuide} from '../dist/src/pwa.js';
 function fixture({standalone=false,iosStandalone=false}={}){
   const target=new EventTarget(),media=new EventTarget(),states=[];
   media.matches=standalone;target.navigator={standalone:iosStandalone};target.matchMedia=()=>media;
@@ -43,4 +43,14 @@ test('standalone inicial e navigator.standalone ocultam somente o cartão nesta 
 test('erro do convite não fica preso no estado de espera',async()=>{
   const f=fixture();f.offer(async()=>{throw Error('Falha fictícia');});await f.install.install();
   assert.equal(f.install.snapshot().phase,'error');assert.equal(f.install.snapshot().enabled,false);assert.equal(f.install.snapshot().hidden,false);f.install.dispose();
+});
+
+test('orientações de instalação adaptam-se à plataforma sem disparar instalação',()=>{
+  for(const [nav,label] of [[{userAgent:'Android'},'Android'],[{userAgent:'iPhone'},'iPhone ou iPad'],[{platform:'MacIntel',maxTouchPoints:5},'iPhone ou iPad'],[{userAgent:'Desktop'},'Computador']])assert.match(installationGuide(nav),new RegExp(label));
+});
+test('botão apresenta guia quando não há convite e convite quando disponível',async()=>{
+  const f=fixture();assert.equal(f.install.snapshot().label,'Como instalar');assert.equal(f.install.snapshot().guide,true);
+  f.offer(async()=>{});assert.equal(f.install.snapshot().label,'Instalar aplicativo');assert.equal(f.install.snapshot().guide,false);
+  await f.install.install();assert.equal(f.install.snapshot().label,'Como instalar');assert.equal(f.install.snapshot().guide,true);
+  f.install.dispose();
 });
