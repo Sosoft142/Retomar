@@ -190,3 +190,38 @@ test('pedal cronometrado salva distância e calorias com tempo ativo automático
     assert.match(document.querySelector('main').textContent,/90 kcal/);
   }finally{w.close();delete globalThis.document;delete globalThis.window}
 });
+
+test('somente pedal livre inicia novos registros, sem apagar planos nem treinos anteriores',()=>{
+  const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
+  globalThis.window=w;globalThis.document=w.document;
+  const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
+  initial.plans.push({id:'personalizado',name:'Antigo treino',phases:[{sec:60,title:'Fase',hint:'Fase anterior'}]});
+  initial.rides.push({...ride,plan:plans[1]});
+  initial.agenda.push({id:'antigo',at:now,plan:plans[1],notify:true});
+  storage.setItem(BIKE_KEY,JSON.stringify(initial));
+  const ui=createBikeUI({storage,render:()=>{document.querySelector('main').innerHTML=ui.page()},icon:()=>'',esc:x=>String(x??''),toast:()=>{},
+    closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
+  const data=()=>JSON.parse(storage.getItem(BIKE_KEY));
+  try{
+    document.querySelector('main').innerHTML=ui.page();
+    assert.equal(document.querySelector('.b-start-card h2').textContent,'Pedal livre');
+    assert.equal(document.querySelector('.b-land'),null);
+    assert.equal(document.querySelector('[data-action="bike-choose"]'),null);
+    assert.equal(storage.getItem(BIKE_KEY),JSON.stringify(initial));
+    ui.action('bike-retro',{});const f=root.querySelector('form');
+    assert.equal(f.elements.namedItem('plan'),null);
+    f.elements.active.value=20;f.dispatchEvent(new w.Event('submit',{cancelable:true}));
+    assert.equal(data().rides[0].plan.id,'free');
+    ui.action('bike-detail',{id:'abc'});root.querySelector('[data-edit]').click();
+    const edit=root.querySelector('form');assert.equal(edit.elements.namedItem('plan'),null);
+    edit.elements.distance.value=5;edit.dispatchEvent(new w.Event('submit',{cancelable:true}));
+    assert.deepEqual(data().rides.find(r=>r.id==='abc'),{...initial.rides[0],distance:5,kcal:null});
+    ui.action('bike-scheduled',{id:'antigo'});
+    assert.equal(data().live.plan.id,'free');assert.equal(data().live.appointment.plan.id,plans[1].id);
+    globalThis.confirm=()=>true;ui.action('bike-discard',{id:data().live.id});
+    assert.deepEqual(data().agenda,initial.agenda);
+    ui.action('bike-start',{id:'personalizado'});
+    assert.equal(data().live.plan.id,'free');
+    assert.deepEqual(data().plans,initial.plans);
+  }finally{w.close();delete globalThis.document;delete globalThis.window;delete globalThis.confirm}
+});
