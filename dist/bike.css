@@ -230,3 +230,10 @@
   .bike .b-dashboard-actions{grid-template-columns:minmax(0,1fr)}
   .bike .b-controls .btn{min-height:58px;font-size:16px}
 }
+
+/* Pedal livre: cartão compacto, sem ilustração e sem seleção de modelo. */
+.bike .b-overview{align-items:start}
+.bike .b-start-card{display:grid;gap:12px;align-content:start}
+.bike .b-start-card>.b-row:first-child{margin:0;align-items:center}
+.bike .b-start-card .b-start-goal{color:var(--muted);font-size:13px;line-height:1.35}
+.bike .b-start-card>.btn{width:100%;justify-content:center;min-height:48px}

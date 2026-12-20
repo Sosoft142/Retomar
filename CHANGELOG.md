@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.15.1 — 19/12/2026
+
+- Bicicleta: cartão compacto de pedal livre sem ilustração nem seleção de planos. Novos registros, inclusive por agendamento anterior, são de pedal livre; dados históricos, planos antigos e pedal em andamento são preservados. Cache v74.
+
 ## 1.15.0 — 19/12/2026
 
 - Simplifica Bicicleta: duas abas, cronômetro direto, registro manual ou ao finalizar com tempo, distância e calorias do console; resumo por período, histórico editável e configurações compactas.
