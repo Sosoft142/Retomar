@@ -225,3 +225,54 @@ test('somente pedal livre inicia novos registros, sem apagar planos nem treinos 
     assert.deepEqual(data().plans,initial.plans);
   }finally{w.close();delete globalThis.document;delete globalThis.window;delete globalThis.confirm}
 });
+
+test('meta por tempo, distância, calorias ou sem meta, preservando cada sessão',()=>{
+  const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
+  globalThis.window=w;globalThis.document=w.document;
+  const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
+  initial.rides.push(ride);storage.setItem(BIKE_KEY,JSON.stringify(initial));
+  const ui=createBikeUI({storage,render:()=>{document.querySelector('main').innerHTML=ui.page()},icon:()=>'',esc:x=>String(x??''),toast:()=>{},
+    closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
+  const data=()=>JSON.parse(storage.getItem(BIKE_KEY));
+  const submit=f=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
+  const change=(f,k,v)=>{f.elements[k].value=v;f.elements[k].dispatchEvent(new w.Event('change',{bubbles:true}))};
+  const openGoal=()=>{ui.action('bike-goal',{});return root.querySelector('form')};
+  const result=f=>f.querySelector('[data-goal-result]').textContent;
+  try{
+    document.querySelector('main').innerHTML=ui.page();
+    assert.match(document.querySelector('.b-start-goal').textContent,/20 min/);
+    let f=openGoal();
+    assert.deepEqual([...f.elements.kind.options].map(o=>o.value),['time','distance','kcal','none']);
+    change(f,'kind','distance');
+    assert.equal(f.elements.target.value,'');assert.match(f.querySelector('label[for="b-target"]').textContent,/km/);
+    submit(f);assert.equal(data().goal.kind,'time'); // sem valor, não salva
+    f.elements.target.value=4.5;submit(f);
+    assert.equal(data().goal.kind,'distance');assert.equal(data().goal.value,4.5);
+    assert.match(document.querySelector('.b-start-goal').textContent,/4,5 km/);
+    ui.action('bike-profile',{});f=root.querySelector('form');
+    change(f,'km','mi');assert.match(f.querySelector('label[for="b-target"]').textContent,/mi/);
+    submit(f);assert.equal(data().goal.value,4.5);assert.equal(data().profile.km,'mi');
+    ui.action('bike-profile',{});f=root.querySelector('form');change(f,'km','km');submit(f);
+    assert.equal(data().goal.value,4.5);
+    ui.action('bike-start',{});assert.equal(data().live.goal.kind,'distance');assert.equal(data().live.goal.value,4.5);
+    let current=data();current.live.since=null;current.live.bank=600000;current.live.start=Date.now()-600000;
+    storage.setItem(BIKE_KEY,JSON.stringify(current));w.dispatchEvent(new w.StorageEvent('storage',{key:BIKE_KEY}));
+    ui.action('bike-finish',{});f=root.querySelector('form');assert.match(result(f),/não informado/);
+    f.elements.distance.value=3;f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.match(result(f),/não atingida/);
+    f.elements.distance.value=5;f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.match(result(f),/ · atingida/);
+    submit(f);assert.equal(data().rides[0].goal.kind,'distance');assert.equal(data().rides[0].distance,5);
+    ui.action('bike-tab',{id:'ride'});f=openGoal();change(f,'kind','kcal');
+    assert.match(f.querySelector('label[for="b-target"]').textContent,/kcal/);
+    f.elements.target.value=50;submit(f);assert.equal(data().goal.kind,'kcal');assert.equal(data().goal.value,50);
+    ui.action('bike-retro',{});f=root.querySelector('form');
+    f.elements.active.value=10;assert.match(result(f),/não informado/);
+    f.elements.kcal.value=50;f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.match(result(f),/ · atingida/);
+    submit(f);assert.equal(data().rides[0].goal.kind,'kcal');assert.equal(data().rides[1].goal.kind,'distance');
+    ui.action('bike-tab',{id:'ride'});f=openGoal();change(f,'kind','none');
+    assert.equal(f.elements.target.disabled,true);assert.equal(f.elements.target.closest('.field').hidden,true);
+    submit(f);assert.equal(data().goal.kind,'none');assert.match(document.querySelector('.b-start-goal').textContent,/Sem meta/);
+    f=openGoal();change(f,'kind','time');f.elements.target.value=12.5;submit(f);
+    assert.equal(data().goal.value,750);assert.equal(data().goal.kind,'time');
+    assert.deepEqual(data().rides.find(r=>r.id==='abc').goal,initial.goal);
+  }finally{w.close();delete globalThis.document;delete globalThis.window}
+});

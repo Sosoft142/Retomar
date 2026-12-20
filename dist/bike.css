@@ -237,3 +237,9 @@
 .bike .b-start-card>.b-row:first-child{margin:0;align-items:center}
 .bike .b-start-card .b-start-goal{color:var(--muted);font-size:13px;line-height:1.35}
 .bike .b-start-card>.btn{width:100%;justify-content:center;min-height:48px}
+
+/* Meta editável no próprio cartão. */
+.bike .b-start-card .b-start-goal{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 9px;font-weight:600;color:var(--accent);max-width:100%;white-space:normal;text-align:left}
+.bike .b-start-card .b-start-goal .ui-icon{width:16px;height:16px;flex:none}
+.bike .b-goal-result{margin:10px 0;padding:10px 12px;border-radius:var(--control-radius);background:var(--soft);color:var(--ink)}
+.bike .b-form .field[hidden],.bike.b-form .field[hidden]{display:none}
