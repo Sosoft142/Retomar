@@ -66,31 +66,75 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   function backup(){
     return `<details class="b-card b-backup" ${error?'open':''}><summary>Dados e backup da bicicleta</summary>${hint('Sessões e configurações ficam neste navegador, fora do backup do Planejamento. O arquivo inclui dados pessoais. Guarde-o em local seguro.')}<div class="b-buttons">${btn('export','Baixar cópia')}<label class="btn">Restaurar cópia<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div></details>`;
   }
-  const timeGoal=g=>g.kind==='time'?g.value:g.kind==='none'?null:1200;
-  const goalText=g=>timeGoal(g)==null?'Sem meta':fmt(timeGoal(g)/60)+' min';
+  const goalText=g=>g.kind==='time'?fmt(g.value/60,2)+' min':g.kind==='distance'?distance(g.value):g.kind==='kcal'?fmt(g.value,2)+' kcal':'Sem meta';
+  const goalLabel=g=>g.kind==='none'?'Sem meta':'Meta de '+goalText(g);
+  const goalInput=(g,u=unit())=>g.kind==='none'?'':precision(g.kind==='time'?g.value/60:g.kind==='distance'?g.value/(u==='mi'?MILE:1):g.value);
+  const goalUnit=(kind,u)=>({time:'min',distance:u,kcal:'kcal',none:''})[kind];
+  const maxGoal=(kind,u)=>kind==='time'?1440:kind==='distance'?Math.floor(1e6/(u==='mi'?MILE:1)):1e6;
+  const goalFields=g=>grid(select('kind','Tipo de meta',g.kind,{time:'Tempo',distance:'Distância',kcal:'Calorias',none:'Sem meta'})+
+    metric('target','Quantidade',goalInput(g)===''?null:goalInput(g),.01,maxGoal(g.kind,unit())));
+  function bindGoalFields(f,g){
+    const kind=f.elements.kind,target=f.elements.target,unitSelect=f.elements.namedItem('km');
+    const label=f.querySelector('label[for="b-target"]'),field=target.closest('.field');
+    let previousKind=g.kind,previousUnit=unit();
+    const update=()=>{
+      const k=kind.value,u=unitSelect?.value??unit();
+      if(k!==previousKind)target.value=k===g.kind?goalInput(g,u):'';
+      else if(k==='distance'&&u!==previousUnit&&target.value!==''){
+        const n=Number(target.value);
+        target.value=Number.isFinite(n)?(g.kind==='distance'&&n===goalInput(g,previousUnit)?goalInput(g,u):precision(n*(previousUnit==='mi'?MILE:1)/(u==='mi'?MILE:1))):'';
+      }
+      previousKind=k;previousUnit=u;
+      target.disabled=k==='none';target.required=k!=='none';field.hidden=k==='none';
+      target.max=String(maxGoal(k,u));label.textContent=k==='none'?'Quantidade':'Quantidade ('+goalUnit(k,u)+')';
+    };
+    kind.onchange=update;if(unitSelect)unitSelect.onchange=update;update();
+  }
+  function readGoal(f,g){
+    const kind=value(f,'kind'),u=f.elements.namedItem('km')?.value??unit();
+    need(['time','distance','kcal','none'].includes(kind),'Escolha o tipo de meta.');
+    if(kind==='none')return {...g,kind,split:'off'};
+    const n=number(f,'target');
+    need(n!=null&&Number.isFinite(n)&&n>=.01&&n<=maxGoal(kind,u),'Informe uma quantidade válida para a meta.');
+    const amount=kind===g.kind&&goalInput(g,u)===n?g.value:kind==='time'?Math.round(n*60):kind==='distance'?n*(u==='mi'?MILE:1):n;
+    need(amount>=.01&&amount<=1e6,'Informe uma quantidade válida para a meta.');
+    return {...g,kind,value:amount,split:'off'};
+  }
+  function editGoal(){
+    const g=b.goal;
+    const f=form('Editar meta',goalFields(g)+hint('Distância e calorias são informadas manualmente a partir do console, ao finalizar. A meta vale para os próximos pedais.'),f=>{
+      const next=readGoal(f,g);save(x=>{x.goal=next});return 'Meta salva.';
+    });
+    bindGoalFields(f,g);
+  }
+  const goalActual=(g,active,d,k)=>g.kind==='time'?active:g.kind==='distance'?d:g.kind==='kcal'?k:null;
+  function goalResult(g,active,d,k){
+    if(g.kind==='none')return '';
+    const n=goalActual(g,active,d,k);
+    return goalLabel(g)+' · '+(n==null?'não informado':n>=g.value?'atingida':'não atingida');
+  }
   const kcal=r=>r.kcal==null?'—':fmt(r.kcal)+' kcal';
   const totals=xs=>grid(stat('Sessões',xs.length)+stat('Tempo ativo',clock(sum(xs,r=>r.active)))+
     stat('Distância',xs.some(r=>r.distance!=null)?distance(sum(xs,r=>r.distance)):'—')+
     stat('Calorias',xs.some(r=>r.kcal!=null)?fmt(sum(xs,r=>r.kcal))+' kcal':'—'));
   function profile(){
     const p=b.profile,g=b.goal;
-    form('Configurações da bicicleta',grid(metric('target','Meta de tempo (min)',timeGoal(g)==null?null:timeGoal(g)/60,.01,1440)+
-      field('weekly','Sessões por semana',g.weekly,'required min="1" max="99" step="1"'))+
-      hint('Deixe a meta de tempo em branco para pedalar sem limite.')+
+    const f=form('Configurações da bicicleta',goalFields(g)+
+      field('weekly','Sessões por semana',g.weekly,'required min="1" max="99" step="1"')+
+      hint('A meta vale para os próximos pedais. Distância e calorias são informadas pelo console ao finalizar.')+
       select('km','Unidade de distância',p.km,{km:'Quilômetros',mi:'Milhas'})+
       check('awake','Manter a tela ligada durante o pedal',p.awake)+
       select('idle','Aviso de inatividade',p.idle,{0:'Desativado',3:'Após 3 dias',5:'Após 5 dias',7:'Após 7 dias',14:'Após 14 dias'})+
       hint('Os avisos dependem das notificações deste aparelho.'),f=>{
-      const target=number(f,'target'),weekly=number(f,'weekly');
+      const next=readGoal(f,g),weekly=number(f,'weekly');
       need(Number.isInteger(weekly)&&weekly>=1&&weekly<=99,'Informe um número inteiro de sessões por semana.');
-      const sec=target==null?null:Math.round(target*60);
-      need(sec==null||(sec>=1&&sec<=86400),'Informe uma duração de até 24 horas.');
       save(x=>{
         x.profile={...x.profile,km:value(f,'km'),awake:f.elements.awake.checked,idle:number(f,'idle')};
-        x.goal={...x.goal,kind:sec==null?'none':'time',value:sec??x.goal.value,weekly,split:'off'};
+        x.goal={...next,weekly};
       });
       wakeError=false;return 'Configurações salvas.';
     });
+    bindGoalFields(f,g);
   }
   const liveSnapshot=()=>{
     const r=b.live,now=Date.now(),active=elapsed(r,now),total=Math.max(active,Math.floor((now-r.start)/1000));
@@ -121,6 +165,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         field('active','Tempo ativo (min)',r.active!=null?precision(r.active/60):'','required min="0.01" max="1440"'))+
       grid(metric('distance','Distância ('+unit()+')',dist(r.distance))+metric('kcal','Calorias (kcal)',r.kcal))+
       hint('Informe os valores do console, se disponíveis. Distância e calorias são opcionais.')+
+      (r.goal.kind==='none'?'':'<p class="b-hint b-goal-result" data-goal-result aria-live="polite"></p>')+
       '<details class="b-optional"><summary>Informações opcionais</summary>'+
       (finish?'':metric('pauses','Pausas (min)',r.active!=null?(r.total-r.active)/60:0,0,1440))+
       `<div class="field"><label for="b-notes">Observações</label><textarea name="notes" id="b-notes" maxlength="3000" rows="3" placeholder="Observações (opcional)">${esc(r.notes)}</textarea></div></details>`,f=>{
@@ -148,13 +193,20 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       return 'Sessão salva no histórico.';
     },'Salvar sessão');
     if(finish)f.querySelector('.b-discard').onclick=()=>discard(r.id,f);
+    const result=f.querySelector('[data-goal-result]');
+    if(result){
+      const update=()=>{
+        const active=finish?r.active:number(f,'active')==null?null:Math.round(number(f,'active')*60);
+        result.textContent=goalResult(r.goal,active,toKm(number(f,'distance'),r.distance),number(f,'kcal'));
+      };
+      f.addEventListener('input',update);update();
+    }
   }
   function start(appointment){
     need(!b.live,'Finalize o pedal em andamento antes de iniciar outro.');
     const now=Date.now();
     save(x=>{
-      const target=timeGoal(x.goal);
-      const goal={...x.goal,kind:target==null?'none':'time',value:target??x.goal.value,split:'off'};
+      const goal={...x.goal,split:'off'};
       x.live={id:uid(),start:now,since:now,bank:0,plan:freePlan,goal,samples:[],met:'',appointment};
       if(appointment)x.agenda=x.agenda.filter(a=>a.id!==appointment.id);
     });
@@ -181,6 +233,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     const root=openModal('Detalhes do pedal',`<div class="bike"><h2>${esc(r.plan.name)}</h2>${hint(date(r.start,true))}
       ${grid(stat('Tempo ativo',clock(r.active))+stat('Distância',r.distance==null?'—':distance(r.distance))+stat('Calorias',kcal(r))+
         (r.distance==null?'':stat('Vel. média',velocity(average(r)))))}
+      ${r.goal.kind==='none'?'':hint(goalResult(r.goal,r.active,r.distance,r.kcal))}
       ${r.notes?`<p class="b-notes">${esc(r.notes)}</p>`:''}
       ${legacyDetails(r)}
       <div class="b-buttons"><button class="btn" data-edit>Editar sessão</button><button class="btn" data-delete>Excluir</button></div></div>`,{className:'bike-dialog'});
@@ -209,7 +262,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   function overview(){
     const first=monday(day()),week=b.rides.filter(r=>day(r.start)>=first&&day(r.start)<=day()),g=b.goal;
     const idle=bikeAlerts(b).find(a=>a.id==='idle'&&a.at<=Date.now());
-    return `<div class="b-overview"><section class="b-card b-start-card"><div class="b-row"><h2>Pedal livre</h2><span class="b-start-goal">${timeGoal(g)==null?'Sem meta':'Meta de '+goalText(g)}</span></div>
+    return `<div class="b-overview"><section class="b-card b-start-card"><div class="b-row"><h2>Pedal livre</h2><button type="button" class="btn b-start-goal" data-action="bike-goal" aria-label="Editar meta: ${goalLabel(g)}">${goalLabel(g)}${icon('edit')}</button></div>
       ${btn('start',icon('play')+' Iniciar pedal','free','primary')}</section>
       ${panel('Esta semana',`<p class="b-count">${week.length} <span>de ${g.weekly} sessões</span></p>${bar(week.length,g.weekly)}`+
         grid(stat('Tempo ativo',clock(sum(week,r=>r.active)))+stat('Distância',week.some(r=>r.distance!=null)?distance(sum(week,r=>r.distance)):'—')+
@@ -238,7 +291,8 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     }
     put('b-clock-phase',phase?clock(phase.remaining):'');
     const goal=document.getElementById('b-goal');
-    const status=target==null?'':`<div class="b-row"><span>${r.active>=target?'Meta atingida':'Meta'} · ${fmt(target/60)} min</span><strong>${Math.min(100,Math.floor(r.active/target*100))}%</strong></div>${bar(r.active,target)}`;
+    const status=target!=null?`<div class="b-row"><span>${r.active>=target?'Meta atingida':'Meta'} · ${goalText(r.goal)}</span><strong>${Math.min(100,Math.floor(r.active/target*100))}%</strong></div>${bar(r.active,target)}`:
+      r.goal.kind==='none'?'':`<div class="b-row"><strong>${goalLabel(r.goal)}</strong></div>${hint('Confira o valor no console e informe ao finalizar.')}`;
     if(goal.dataset.status!==status){goal.innerHTML=status;goal.dataset.status=status}
     put('b-wake',!b.profile.awake?'':!r.since?'Tela liberada durante a pausa.':lock?'Tela ligada.':wakeError?'O navegador não permitiu manter a tela ligada.':'Solicitando tela ligada…');
   }
@@ -285,6 +339,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       switch(name.slice(5)){
         case 'tab':if(Object.hasOwn(tabs,id))tab=id;break;
         case 'profile':return profile();
+        case 'goal':return editGoal();
         case 'start':return start();
         case 'scheduled':{const a=b.agenda.find(a=>a.id===id);need(a,'Agendamento não encontrado.');return start(a)}
         case 'pause':save(x=>x.live=toggleRide(x.live));break;

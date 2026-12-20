@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.15.2 — 19/12/2026
+
+- Bicicleta: meta configurável por tempo, distância, calorias ou sem meta, no cartão de pedal livre e em Configurações. Progresso por tempo e resultado após registro manual das demais métricas. Cache v75.
+
 ## 1.15.1 — 19/12/2026
 
 - Bicicleta: cartão compacto de pedal livre sem ilustração nem seleção de planos. Novos registros, inclusive por agendamento anterior, são de pedal livre; dados históricos, planos antigos e pedal em andamento são preservados. Cache v74.
