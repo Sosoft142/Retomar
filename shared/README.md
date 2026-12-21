@@ -11,3 +11,9 @@ Distribuir `suite-ui.*` nos quatro outros projetos e `suite-sync.js` em Concurso
 A migração exige confirmar sincronização do aparelho, atualizar os demais dispositivos e reconectá-los ao backup protegido. Conteúdos históricos do Gist antigo continuam sem criptografia; remover o Gist antigo é uma decisão separada de quem o possui, após conferir todos os registros. Usar e guardar o token original para abrir a cópia protegida. Não armazenar tokens em arquivos ou testes reais.
 
 Conflitos simultâneos são detectados antes de enviar e após reler; não prometer transação atômica em Gists nem mesclar automaticamente esquemas distintos. Manter a recuperação e confirmação de substituição de cada app.
+
+## Etapa 2 — componentes de edição (1.1)
+
+Atributo opt-in `data-suite-components` no HTML: `estante`, `leituras`, `concursos` ou `silhuetta`. A mesma folha define medidas, foco, feedback de botões, campos, menus, títulos e superfícies de janelas e avisos breves. Ajustes seguem o Retomar 1.15.3 (46 px para ações principais, raio de 12 px e diálogo de 20 px). Os temas, controles compactos, posição original dos overlays, ações de desfazer, confirmações críticas e modelos de dados continuam locais. O Silhuetta preserva a distância do aviso à barra inferior. `RetomarSuite.notify` é somente para avisos transitórios sem ação, usado em Concursos após a confirmação da cópia pelo navegador.
+
+Não carregar a camada opt-in no Retomar: ele continua sendo a referência nativa.
