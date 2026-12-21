@@ -29,3 +29,15 @@ estante sem rolagem interna e anatomia do Silhuetta. Retomar continua nativo.
 ## Revisão da etapa 3 (1.3)
 
 Corrige alinhamento e contraste em Leituras, navegação Voltar em preferências salvas automaticamente, dimensões de instalação, estados duplicados e avisos. A busca de Gists percorre todas as páginas e recusa cópias ambíguas. Para trocar o token, use o novo token de acesso e informe a chave original separadamente. A chave fica local, nunca integra a cópia de segurança. Retomar mantém sua própria recuperação nativa. Se a chave original foi perdida, é necessário restaurar um backup local; não se cria uma nova cópia durante uma recuperação malsucedida.
+
+## Etapa 4 — foco, teclado e fechamento (1.4)
+
+O componente de interação reúne a ordem dos alvos de Tab, ciclos do foco,
+nome acessível da janela e devolução de foco ao controle equivalente após
+uma renderização. Respeita elementos desabilitados, ocultos, radiogrupos e
+`details` recolhidos. As janelas de sincronização começam no controle de
+fechar ou na própria janela, sem abrir o teclado automaticamente. Campos de
+credenciais em edição recebem confirmação antes do descarte; não são
+transferidos para o histórico. Cada aplicativo conserva seu coordenador de
+navegação, confirmações de dados, identidade PWA e formato de armazenamento.
+Retomar conserva sua implementação nativa de referência.
