@@ -17,3 +17,11 @@ Conflitos simultâneos são detectados antes de enviar e após reler; não prome
 Atributo opt-in `data-suite-components` no HTML: `estante`, `leituras`, `concursos` ou `silhuetta`. A mesma folha define medidas, foco, feedback de botões, campos, menus, títulos e superfícies de janelas e avisos breves. Ajustes seguem o Retomar 1.15.3 (46 px para ações principais, raio de 12 px e diálogo de 20 px). Os temas, controles compactos, posição original dos overlays, ações de desfazer, confirmações críticas e modelos de dados continuam locais. O Silhuetta preserva a distância do aviso à barra inferior. `RetomarSuite.notify` é somente para avisos transitórios sem ação, usado em Concursos após a confirmação da cópia pelo navegador.
 
 Não carregar a camada opt-in no Retomar: ele continua sendo a referência nativa.
+
+### Etapa 3 — superfícies e hierarquia (CSS 1.2.0)
+
+Painéis de 16 px, linhas/cartões de 13 px, espaçamento entre seções de 14 px e
+entre itens de 8 px, com sombra discreta derivada do tema. As configurações de
+aparência agrupam os controles existentes. O CSS não altera dados nem handlers;
+preserva tabelas no desktop, cores semânticas, fontes próprias, temas locais,
+estante sem rolagem interna e anatomia do Silhuetta. Retomar continua nativo.
