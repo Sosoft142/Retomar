@@ -41,3 +41,15 @@ credenciais em edição recebem confirmação antes do descarte; não são
 transferidos para o histórico. Cada aplicativo conserva seu coordenador de
 navegação, confirmações de dados, identidade PWA e formato de armazenamento.
 Retomar conserva sua implementação nativa de referência.
+
+## Etapa 5 — listas, pesquisas e filtros (1.5)
+
+Os controles optativos `suite-list-*` seguem as alturas de 44 px, os cantos
+de 12 px e a hierarquia de foco do Planejamento. Seleções mantêm as cores
+locais; filtros ativos mostram a contagem e uma ação de restauração.
+`normalizeSearch`, `resultCount` e `setResultCount` permitem a mesma
+comparação sem acentos e a mesma linguagem de contagem, sem modificar dados.
+O X limpa somente a pesquisa. Limpar filtros restaura a lista completa,
+mantendo a ordenação e as opções de apresentação. O histórico do Silhuetta
+mantém paginação, filtro de região e rascunhos, sem introduzir uma busca
+desnecessária. O Retomar conserva sua implementação nativa.
