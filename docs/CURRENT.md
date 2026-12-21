@@ -50,3 +50,5 @@
 - `npm run release:prepare -- --base REF`: pacote e integridade das alterações verificadas.
 - CI obrigatório antes de integrar; Pages publica somente alterações de `dist/`.
 - Histórico técnico: [até 0.8.2](history/README-0.8.2.md), [ações e visualizações](reports/2026-11-10-acoes-e-visualizacoes.md), [paridade PC/celular](reports/2026-11-13-paridade-pc-celular.md).
+
+- Componentes compartilhados dos outros aplicativos documentados em `shared/`; Retomar permanece a referência, sem alterar versão, banco, instalação ou deploy.
