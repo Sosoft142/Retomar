@@ -25,3 +25,7 @@ entre itens de 8 px, com sombra discreta derivada do tema. As configurações de
 aparência agrupam os controles existentes. O CSS não altera dados nem handlers;
 preserva tabelas no desktop, cores semânticas, fontes próprias, temas locais,
 estante sem rolagem interna e anatomia do Silhuetta. Retomar continua nativo.
+
+## Revisão da etapa 3 (1.3)
+
+Corrige alinhamento e contraste em Leituras, navegação Voltar em preferências salvas automaticamente, dimensões de instalação, estados duplicados e avisos. A busca de Gists percorre todas as páginas e recusa cópias ambíguas. Para trocar o token, use o novo token de acesso e informe a chave original separadamente. A chave fica local, nunca integra a cópia de segurança. Retomar mantém sua própria recuperação nativa. Se a chave original foi perdida, é necessário restaurar um backup local; não se cria uma nova cópia durante uma recuperação malsucedida.
