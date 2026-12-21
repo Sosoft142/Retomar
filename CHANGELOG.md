@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.15.3 — 21/12/2026
+
+- Planejamento: alinhamento dos contadores de subitens e organização dos prazos atrasados, mantendo data e hora agrupadas e legíveis em telas estreitas. Cache v76.
+
 ## 1.15.2 — 19/12/2026
 
 - Bicicleta: meta configurável por tempo, distância, calorias ou sem meta, no cartão de pedal livre e em Configurações. Progresso por tempo e resultado após registro manual das demais métricas. Cache v75.

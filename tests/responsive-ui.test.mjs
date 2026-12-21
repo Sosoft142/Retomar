@@ -26,7 +26,7 @@ test('paridade de uso entre PC, celular, lista e cartões',async t=>{
   globalThis.setTimeout=(...args)=>{const h=nativeTimeout(...args);h.unref();timers.add(h);return h;};
   globalThis.setInterval=(...args)=>{const h=nativeInterval(...args);h.unref();intervals.add(h);return h;};
   const fixture=initialState(),areaId=activeAreas(fixture)[0].id;
-  for(const [id,parentId] of [['p',''],['c','p'],['b','']])updateItem(fixture,id,{title:id==='c'?'Etapa independente':'Tarefa '+id+' '+('texto longo ').repeat(12),notes:'Observação '+id,areaId,parentId,date:'2200-11-12',time:id==='c'?'00:00':'14:35',priority:'normal',status:'pending'},'fixture');
+  for(const [id,parentId] of [['p',''],['c','p'],['b','']])updateItem(fixture,id,{title:id==='c'?'Etapa independente':'Tarefa '+id+' '+('texto longo ').repeat(12),notes:'Observação '+id,areaId,parentId,date:id==='b'?'2000-01-01':'2200-11-12',time:id==='c'?'00:00':'14:35',priority:'normal',status:'pending'},'fixture');
   w.localStorage.setItem(DATA_KEY,JSON.stringify(fixture));
   const settle=async()=>{await new Promise(resolve=>setImmediate(resolve));await new Promise(resolve=>nativeTimeout(resolve,12));};
   const node=selector=>{const el=w.document.querySelector(selector);assert.ok(el,'Elemento ausente: '+selector);return el;};
@@ -39,6 +39,25 @@ test('paridade de uso entre PC, celular, lista e cartões',async t=>{
   const format=async(group='none')=>{await click('[data-action="ordering"]');assert.equal(w.document.querySelector('#view-layout'),null);fill('#group-by',group);fill('#sort-filter','manual');await submit();};
   try{
     await import('../dist/src/app.js');await settle();
+    await t.test('prazos e contagens têm grupos estáveis para alinhamento em qualquer largura',async()=>{
+      const late=rootTask('b').querySelector('time.due-date');
+      assert.ok(late.classList.contains('late'));
+      assert.equal(late.querySelector('.due-status').textContent,'Atrasado');
+      assert.equal(late.querySelector('.due-values .due-day').textContent,'01/01/2000');
+      assert.equal(late.querySelector('.due-values .due-clock').textContent,'14:35');
+      assert.equal(late.dateTime,'2000-01-01T14:35');
+      const future=rootTask('p').querySelector('time.due-date');
+      assert.equal(future.querySelector('.due-status'),null);
+      assert.equal(future.querySelector('.due-clock').textContent,'14:35');
+      const toggle=rootTask('p').querySelector('.subitems-toggle');
+      assert.equal(toggle.querySelector('span:not(.subitems-progress)').textContent,'1 subitem');
+      assert.equal(toggle.querySelector('.subitems-progress').textContent,'0/1');
+      assert.equal(toggle.querySelector('.subitems-progress').style.getPropertyValue('--progress'),'0%');
+      await click('[data-action="workflow-mode"]');
+      try{
+        assert.equal(rootTask('b').querySelector(':scope > .task-information > time.due-date .due-status').textContent,'Atrasado');
+      }finally{await click('[data-action="workflow-mode"]')}
+    });
     await t.test('seleção mantém rótulo de andamento e oculta Adicionar nas duas interfaces',async()=>{
       await click('[data-action="workflow-mode"]');
       try{
