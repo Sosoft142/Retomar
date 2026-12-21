@@ -18,7 +18,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.15.2';
+const VERSION='1.15.3';
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
 let syncUI,planningUI,navigation,workflowUI,bikeUI,gymUI,topVideo,lastUndo=null,undoBusy=false;
@@ -281,7 +281,7 @@ function compactDue(t){
   if(!t.date)return '<span class="no-date">Sem data</span>';
   const {overdue,invalidTime}=deadlines.forItem(t),sameYear=t.date.slice(0,4)===today().slice(0,4);
   const label=t.date===today()?'Hoje':dateLabel(t.date,{day:'2-digit',month:'2-digit',...(sameYear?{}:{year:'numeric'})});
-  return `<time class="due-date ${overdue?'late':''}" datetime="${t.date}${t.time?'T'+t.time:''}" title="${esc(t.date+(t.time?' '+t.time:''))}">${overdue?'Atrasado · ':''}${icon('calendar')}${label}${t.time?` <span>${icon('clock')}${esc(t.time)}</span>`:''}${invalidTime?'<small>Confira o fuso</small>':''}</time>`;
+  return `<time class="due-date ${overdue?'late':''}" datetime="${t.date}${t.time?'T'+t.time:''}" title="${esc(t.date+(t.time?' '+t.time:''))}">${overdue?'<span class="due-status">Atrasado</span>':''}<span class="due-values"><span class="due-day">${icon('calendar')}${label}</span>${t.time?`<span class="due-clock">${icon('clock')}${esc(t.time)}</span>`:''}</span>${invalidTime?'<small>Confira o fuso</small>':''}</time>`;
 }
 function itemAttributes(t){const draggable=page==='plan'&&!archiveMode&&!workflowUI?.selecting;return `data-drag-item="${esc(t.id)}" data-parent-id="${esc(t.parentId)}" ${t.parentId?'':'data-root-item'} data-drag-label="${esc(t.title)}" ${draggable?`data-drag-surface tabindex="0" aria-label="Tarefa: ${esc(t.title)}. Segure e arraste para reordenar; use Alt e as setas do teclado."`:''} ${taskAppearance(t,state.areas)}`}
 function parentContext(t){return !t.parentId&&archiveMode&&!isArchived(state,t)?'<p class="parent-link">Item principal ativo · subitens arquivados abaixo</p>':'';}

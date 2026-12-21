@@ -1172,7 +1172,14 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .priority-mark{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-style:normal;font-size:16px;font-weight:800;color:var(--priority-ink);background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(255,255,255,.6));border-radius:50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.85)}
 .task-information .due-date{display:flex;flex-wrap:wrap;gap:4px 7px;align-items:center;font-size:15px;font-weight:700}
 .task-information .due-date .ui-icon{display:inline-block;width:16px;height:16px}
-.due-date>span{display:inline-flex;align-items:center;gap:5px;padding-left:8px;border-left:1px solid #81919f66}
+/* Mantém data e hora como grupos indivisíveis e o aviso em sua própria linha. */
+.task-information time.due-date{display:grid;gap:2px;min-width:0;max-width:100%;line-height:1.35;align-content:center}
+.due-date .due-status{display:block;font-size:.92em;line-height:1.3}
+.due-date .due-values{display:flex;align-items:center;flex-wrap:wrap;gap:3px 8px;min-width:0}
+.due-date :is(.due-day,.due-clock){display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.due-date :is(.due-day,.due-clock)>.ui-icon{flex:none}
+.task-information>.quick-edit.due-date{min-width:0}
+.due-date>small{line-height:1.3}
 .results .compact-task.task-content{padding:7px 10px;border-radius:9px}
 .compact-list{gap:6px}
 .results .compact-task .task-title{font-size:16px;line-height:1.4;padding:5px 0}
@@ -1751,8 +1758,12 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
 .results .compact-task .add-subitem{background:transparent;border:0;box-shadow:none;width:44px;height:44px;padding:6px}
 .results .compact-task .add-subitem .ui-icon{background:var(--soft);border-radius:9px;width:32px;height:32px;padding:7px}
 .results .compact-task .add-subitem:is(:hover,:focus-visible) .ui-icon{outline:1px solid var(--accent)}
-.subitems-bar .subitems-progress{display:inline-grid;gap:2px;font-size:12px}
-.subitems-progress::after{content:"";height:3px;min-width:32px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--progress),var(--line) var(--progress))}
+/* Contagem na mesma linha dos demais elementos; barra abaixo sem alterar o alinhamento. */
+.subitems-bar .subitems-toggle{align-items:center}
+.subitems-toggle>.ui-icon{flex:none}
+.subitems-toggle>span{line-height:1.4}
+.subitems-bar .subitems-progress{display:inline-block;position:relative;min-width:32px;text-align:center;font-size:inherit;white-space:nowrap}
+.subitems-progress::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:3px;border-radius:4px;background:linear-gradient(to right,var(--accent) var(--progress),var(--line) var(--progress))}
 .compact-task[data-status=doing]{--status-ink:#664298;--status-bg:#eee7fa}
 .compact-task[data-status=done]{--status-ink:#186650;--status-bg:#daf4e9}
 .compact-task[data-status=pending]{--status-ink:#46616e;--status-bg:#e8eff3}
