@@ -53,3 +53,17 @@ O X limpa somente a pesquisa. Limpar filtros restaura a lista completa,
 mantendo a ordenação e as opções de apresentação. O histórico do Silhuetta
 mantém paginação, filtro de região e rascunhos, sem introduzir uma busca
 desnecessária. O Retomar conserva sua implementação nativa.
+
+## Etapas 6–8 — formulários, navegação e acabamento (1.6)
+
+Erros de edição ficam vinculados ao campo (rótulo, mensagem, foco e correção),
+sem substituir as validações de negócio. A confirmação de descarte dos
+editores de Leituras usa uma fotografia apenas em memória dos campos e
+seleções; Voltar, Escape, X, Cancelar e fundo consultam o mesmo estado.
+Configurações salvas automaticamente mantêm seu comportamento.
+As setas/Home/End percorrem os seletores de visão de Estante e Leituras.
+Concursos e Silhuetta conservam seus gestos existentes, protegendo controles,
+rolagens horizontais, seleção de texto e cancelamentos. A transição breve
+de Leituras é exclusiva da troca de visão e respeita movimento reduzido.
+Cantos, foco, hierarquia de formulário e dimensões se aproximam da
+referência Retomar sem trocar cores, fontes, ícones de marca ou dados.
