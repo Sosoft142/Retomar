@@ -6,7 +6,7 @@ import {defaults} from '../dist/src/planning.js';
 import {pushSchedule} from '../dist/src/push.js';
 import {createBikeUI} from '../dist/src/bike-ui.js';
 import {BIKE_ITEM,BIKE_KEY,initialBike,elapsed,toggleRide,phaseAt,plans,duration,splits,goalValue,
-  activeCalories,average,sampleStats,records,streak,bikeAlerts,validateBike,readAlerts} from '../dist/src/bike.js';
+  activeCalories,average,sampleStats,records,streak,bikeAlerts,validateBike,readAlerts,rideTitles} from '../dist/src/bike.js';
 
 const now=Date.parse('2026-12-11T12:00:00Z');
 const ride={id:'abc',start:now,active:900,total:1100,plan:plans[0],goal:initialBike().goal,distance:4,notes:'privado',mood:'Bem',samples:[]};
@@ -205,7 +205,7 @@ test('somente pedal livre inicia novos registros, sem apagar planos nem treinos 
   const data=()=>JSON.parse(storage.getItem(BIKE_KEY));
   try{
     document.querySelector('main').innerHTML=ui.page();
-    assert.equal(document.querySelector('.b-start-card h2').textContent,'Pedal livre');
+    assert.equal(document.querySelector('.b-start-card h2').textContent,'Nova sessão');
     assert.equal(document.querySelector('.b-land'),null);
     assert.equal(document.querySelector('[data-action="bike-choose"]'),null);
     assert.equal(storage.getItem(BIKE_KEY),JSON.stringify(initial));
@@ -275,5 +275,47 @@ test('meta por tempo, distância, calorias ou sem meta, preservando cada sessão
     f=openGoal();change(f,'kind','time');f.elements.target.value=12.5;submit(f);
     assert.equal(data().goal.value,750);assert.equal(data().goal.kind,'time');
     assert.deepEqual(data().rides.find(r=>r.id==='abc').goal,initial.goal);
+  }finally{w.close();delete globalThis.document;delete globalThis.window}
+});
+
+test('títulos usam data local, turno e ordem cronológica estável, sem alterar registros',()=>{
+  const make=(id,time)=>({...ride,id,start:+new Date(time)});
+  const rides=[
+    make('late','2026-12-22T23:59:00'),make('tie-b','2026-12-22T18:00:00'),
+    make('tie-a','2026-12-22T18:00:00'),make('dawn','2026-12-22T05:59:00'),
+    make('morning','2026-12-22T06:00:00'),make('afternoon','2026-12-22T12:00:00'),
+    make('tomorrow','2026-12-23T18:00:00'),make('year','2027-12-22T18:00:00')
+  ];
+  const before=structuredClone(rides),titles=rideTitles(rides);
+  assert.equal(titles.get('dawn'),'22/12 · Terça-feira · Madrugada');
+  assert.equal(titles.get('morning'),'22/12 · Terça-feira · Manhã');
+  assert.equal(titles.get('afternoon'),'22/12 · Terça-feira · Tarde');
+  assert.equal(titles.get('tie-a'),'22/12 · Terça-feira · Noite');
+  assert.equal(titles.get('tie-b'),'22/12 · Terça-feira · Noite (2)');
+  assert.equal(titles.get('late'),'22/12 · Terça-feira · Noite (3)');
+  assert.equal(titles.get('tomorrow'),'23/12 · Quarta-feira · Noite');
+  assert.equal(titles.get('year'),'22/12 · Quarta-feira · Noite');
+  assert.deepEqual(rideTitles([...rides].reverse()),titles);
+  assert.deepEqual(rides,before);
+});
+test('histórico e detalhes mostram títulos de sessões antigas sem migrar nem regravar dados',()=>{
+  const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
+  globalThis.window=w;globalThis.document=w.document;
+  const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
+  initial.rides=[
+    {...ride,id:'b',start:+new Date('2026-12-21T21:00:00'),plan:{...plans[0],name:'Pedal livre'},kcal:100},
+    {...ride,id:'a',start:+new Date('2026-12-21T18:00:00'),plan:plans[1]}
+  ];
+  const raw=JSON.stringify(initial);storage.setItem(BIKE_KEY,raw);
+  const ui=createBikeUI({storage,render:()=>{document.querySelector('main').innerHTML=ui.page()},icon:()=>'',esc:x=>String(x??''),toast:()=>{},
+    closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
+  try{
+    ui.action('bike-tab',{id:'history'});ui.action('bike-period',{id:'all'});
+    const rows=[...document.querySelectorAll('.b-link')];
+    assert.deepEqual(rows.map(r=>r.querySelector('strong').textContent),['21/12 · Segunda-feira · Noite (2)','21/12 · Segunda-feira · Noite']);
+    assert.match(rows[0].textContent,/21:00 · 00:15:00 · 4 km · 100 kcal/);
+    ui.action('bike-detail',{id:'b'});
+    assert.equal(root.querySelector('h2').textContent,'21/12 · Segunda-feira · Noite (2)');
+    assert.equal(storage.getItem(BIKE_KEY),raw);
   }finally{w.close();delete globalThis.document;delete globalThis.window}
 });

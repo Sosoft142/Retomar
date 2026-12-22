@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.15.5 — 22/12/2026
+
+- Bicicleta: títulos automáticos no histórico, detalhes e cronômetro por data, dia da semana e turno, com numeração cronológica quando repetidos. Sessões antigas são exibidas no novo padrão sem regravar os dados. Cartão Nova sessão. Cache v78.
+
 ## 1.15.4 — 22/12/2026
 
 - Histórico da bicicleta sincronizado com o mesmo Gist criptografado: união de registros locais, revisão de edições, exclusões e confirmação por releitura. Cronômetro, agenda e preferências permanecem locais. Botão de engrenagem compacto integrado ao seletor.

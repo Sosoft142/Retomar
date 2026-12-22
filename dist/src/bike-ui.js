@@ -1,8 +1,9 @@
-import {BIKE_KEY,MILE,plans,initialBike,validateBike,day,local,shift,monday,clock,elapsed,toggleRide,phaseAt,duration,sampleStats,average,bikeAlerts} from './bike.js';
+import {BIKE_KEY,MILE,plans,initialBike,validateBike,day,rideTitles,local,shift,monday,clock,elapsed,toggleRide,phaseAt,duration,sampleStats,average,bikeAlerts} from './bike.js';
 import {checkForm} from './forms.js';
 import {noteRideChanges} from './sync/bike-history.js';
 const tabs={ride:'Pedalar',history:'Histórico'};
 const fmt=(v,d=1)=>v==null?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:d});
+const time=ms=>new Date(ms).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const date=(ms,time=false)=>new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',...(time?{timeStyle:'short'}:{})});
 const uid=()=>crypto.randomUUID();
 const sum=(xs,fn)=>xs.reduce((s,x)=>s+(fn(x)??0),0);
@@ -11,7 +12,7 @@ const number=(f,k)=>value(f,k)===''?null:Number(value(f,k));
 const sorted=xs=>[...xs].sort((a,b)=>b.start-a.start);
 const need=(ok,msg)=>{if(!ok)throw Error(msg)};
 const precision=v=>v==null?'':+v.toFixed(4);
-const labelPlan=p=>p.name+(duration(p)?' · '+fmt(duration(p)/60)+' min':'');
+const labelPlan=p=>(p.id==='free'?'Nova sessão':p.name)+(duration(p)?' · '+fmt(duration(p)/60)+' min':'');
 export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render,download,deviceId='local',onChanged=()=>{}}){
   let b=initialBike(),raw,error='',tab='ride',timer,lock,asking=false,wakeError=false;
   let period='month',lastPhase;
@@ -218,7 +219,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   function legacyAgenda(){
     if(!b.agenda.length)return '';
     const xs=[...b.agenda].sort((a,b)=>a.at-b.at);
-    return `<details class="b-card b-backup"><summary>Agendamentos anteriores (${xs.length})</summary>${hint('Os horários e lembretes anteriores foram preservados. Iniciar abre um pedal livre.')}${xs.map(a=>`<article class="b-line"><div><strong>${esc(labelPlan(a.plan))}</strong>${hint(date(a.at,true)+(a.at<Date.now()?' · Horário passado':a.notify?' · Com lembrete':''))}</div><div class="b-buttons">${b.live?'':btn('scheduled','Iniciar',a.id,'primary')}${btn('cancel','Remover',a.id)}</div></article>`).join('')}</details>`;
+    return `<details class="b-card b-backup"><summary>Agendamentos anteriores (${xs.length})</summary>${hint('Os horários e lembretes anteriores foram preservados. Iniciar abre uma nova sessão.')}${xs.map(a=>`<article class="b-line"><div><strong>${esc(labelPlan(a.plan))}</strong>${hint(date(a.at,true)+(a.at<Date.now()?' · Horário passado':a.notify?' · Com lembrete':''))}</div><div class="b-buttons">${b.live?'':btn('scheduled','Iniciar',a.id,'primary')}${btn('cancel','Remover',a.id)}</div></article>`).join('')}</details>`;
   }
   function legacyDetails(r){
     const values=[
@@ -232,7 +233,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       ${r.samples.length?'<h3>Leituras do console</h3>'+r.samples.map(t=>hint([clock(t.at),distance(t.distance),velocity(t.speed),fmt(t.rpm)+' RPM','Carga '+fmt(t.load),fmt(t.kcal)+' kcal'].join(' · '))).join(''):''}</details>`;
   }
   function details(r){
-    const root=openModal('Detalhes do pedal',`<div class="bike"><h2>${esc(r.plan.name)}</h2>${hint(date(r.start,true))}
+    const root=openModal('Detalhes do pedal',`<div class="bike"><h2>${esc(rideTitles(b.rides).get(r.id))}</h2>${hint(date(r.start,true))}
       ${grid(stat('Tempo ativo',clock(r.active))+stat('Distância',r.distance==null?'—':distance(r.distance))+stat('Calorias',kcal(r))+
         (r.distance==null?'':stat('Vel. média',velocity(average(r)))))}
       ${r.goal.kind==='none'?'':hint(goalResult(r.goal,r.active,r.distance,r.kcal))}
@@ -246,7 +247,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       try{save(x=>x.rides=x.rides.filter(a=>a.id!==r.id),expected);closeModal(true);render()}catch(e){toast(e.message)}
     };
   }
-  const row=r=>`<article class="b-line"><button type="button" class="b-link" data-action="bike-detail" data-id="${r.id}"><strong>${esc(r.plan.name)}</strong><span>${date(r.start,true)} · ${clock(r.active)}${r.distance!=null?' · '+distance(r.distance):''}${r.kcal!=null?' · '+kcal(r):''}</span></button></article>`;
+  const row=(r,title)=>`<article class="b-line"><button type="button" class="b-link" data-action="bike-detail" data-id="${r.id}"><strong>${esc(title)}</strong><span>${time(r.start)} · ${clock(r.active)}${r.distance!=null?' · '+distance(r.distance):''}${r.kcal!=null?' · '+kcal(r):''}</span></button></article>`;
   function weeklyTrend(){
     const first=monday(day()),weeks=Array.from({length:4},(_,i)=>{
       const begin=shift(first,-7*(3-i)),end=shift(begin,6);
@@ -257,14 +258,15 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   }
   function history(){
     const today=day(),start=period==='week'?monday(today):period==='month'?today.slice(0,7)+'-01':null;
+    const titles=rideTitles(b.rides);
     const xs=sorted(b.rides).filter(r=>!start||(day(r.start)>=start&&day(r.start)<=today));
     return panel('Resumo',`<div class="b-buttons b-periods">${Object.entries({week:'Semana',month:'Mês',all:'Todos'}).map(([k,v])=>btn('period',v,k,period===k?'primary':'')).join('')}</div>`+totals(xs)+weeklyTrend())+
-      panel('Sessões',xs.length?xs.map(row).join(''):hint(b.rides.length?'Nenhuma sessão neste período.':'Seu primeiro pedal salvo aparecerá aqui.'),btn('retro',icon('plus')+' Registrar sessão','','primary'));
+      panel('Sessões',xs.length?xs.map(r=>row(r,titles.get(r.id))).join(''):hint(b.rides.length?'Nenhuma sessão neste período.':'Seu primeiro pedal salvo aparecerá aqui.'),btn('retro',icon('plus')+' Registrar sessão','','primary'));
   }
   function overview(){
     const first=monday(day()),week=b.rides.filter(r=>day(r.start)>=first&&day(r.start)<=day()),g=b.goal;
     const idle=bikeAlerts(b).find(a=>a.id==='idle'&&a.at<=Date.now());
-    return `<div class="b-overview"><section class="b-card b-start-card"><div class="b-row"><h2>Pedal livre</h2><button type="button" class="btn b-start-goal" data-action="bike-goal" aria-label="Editar meta: ${goalLabel(g)}">${goalLabel(g)}${icon('edit')}</button></div>
+    return `<div class="b-overview"><section class="b-card b-start-card"><div class="b-row"><h2>Nova sessão</h2><button type="button" class="btn b-start-goal" data-action="bike-goal" aria-label="Editar meta: ${goalLabel(g)}">${goalLabel(g)}${icon('edit')}</button></div>
       ${btn('start',icon('play')+' Iniciar pedal','free','primary')}</section>
       ${panel('Esta semana',`<p class="b-count">${week.length} <span>de ${g.weekly} sessões</span></p>${bar(week.length,g.weekly)}`+
         grid(stat('Tempo ativo',clock(sum(week,r=>r.active)))+stat('Distância',week.some(r=>r.distance!=null)?distance(sum(week,r=>r.distance)):'—')+
@@ -274,7 +276,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   }
   function live(){
     const r=b.live;
-    return `<section class="b-card b-live" data-ride-state="${r.since?'active':'paused'}"><div class="b-row"><h2>${esc(r.plan.name)}</h2></div>
+    return `<section class="b-card b-live" data-ride-state="${r.since?'active':'paused'}"><div class="b-row"><h2>${esc(rideTitles([...b.rides,r]).get(r.id))}</h2></div>
       <div class="b-time"><span>${r.since?'Tempo ativo':'Em pausa'}</span><strong id="b-clock"></strong></div>
       <div id="b-phase" aria-live="polite"></div><strong id="b-clock-phase"></strong><div id="b-goal"></div>
       <div class="b-controls">${btn('pause',r.since?'Pausar':'Retomar')}${btn('finish','Finalizar','','primary')}</div>

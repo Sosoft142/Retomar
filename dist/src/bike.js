@@ -7,7 +7,7 @@ const warm=[5,'Aquecimento','Comece devagar e encontre um ritmo confortável.'];
 const cool=[5,'Desaquecimento','Diminua a carga e desacelere aos poucos.'];
 const plan=(id,name,phases)=>({id,name,phases:phases.map(([min,title,hint])=>({sec:min*60,title,hint}))});
 export const plans=[
-  plan('free','Pedal livre',[]),
+  plan('free','Nova sessão',[]),
   plan('start','Iniciante',[warm,[5,'Ritmo leve','Mantenha um giro confortável, sem se apressar.'],cool]),
   plan('steady','Condicionamento',[warm,[15,'Ritmo contínuo','Pedale em ritmo estável, mantendo a respiração confortável.'],cool]),
   plan('long','Emagrecimento',[warm,[20,'Pedal contínuo','Escolha uma carga que permita conversar. Faça pausas quando precisar.'],cool]),
@@ -22,6 +22,19 @@ const pad=n=>String(n).padStart(2,'0');
 export function day(ms=Date.now()){
   const d=new Date(ms);
   return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+}
+// Session labels are derived from the full history, not persisted plan names.
+const weekdays=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
+export function rideTitles(rides){
+  const counts=new Map(),titles=new Map();
+  for(const r of [...rides].sort((a,b)=>a.start-b.start||(a.id<b.id?-1:a.id>b.id?1:0))){
+    const d=new Date(r.start),hour=d.getHours();
+    const turn=hour<6?'Madrugada':hour<12?'Manhã':hour<18?'Tarde':'Noite';
+    const key=day(r.start)+'|'+turn,n=(counts.get(key)||0)+1;
+    counts.set(key,n);
+    titles.set(r.id,pad(d.getDate())+'/'+pad(d.getMonth()+1)+' · '+weekdays[d.getDay()]+' · '+turn+(n>1?' ('+n+')':''));
+  }
+  return titles;
 }
 export function local(ms=Date.now()){
   const d=new Date(ms);
