@@ -52,3 +52,10 @@ test('tarefas sem área e cor própria conservam conteúdo em backup e sincroniz
  const corrupt=structuredClone(merged);corrupt.items['without-area'].color='url(bad)';
  assert.throws(()=>validateState(corrupt));
 });
+test('a confirmação global aguarda o histórico auxiliar e fica pendente se houver conflito',async()=>{
+ const h=await harness();let confirmed=0,calls=0;
+ h.engine.onConfirmed=()=>confirmed++;
+ h.engine.syncExtra=async()=>{calls++;return calls>1;};
+ await h.engine.run();assert.equal(h.engine.status.kind,'pending');assert.equal(confirmed,0);
+ await h.engine.run({manual:true});assert.equal(h.engine.status.kind,'confirmed');assert.equal(confirmed,1);h.engine.stop();
+});

@@ -8,5 +8,5 @@ export async function prepareConnection({repo,adapter,token,preferredId='',legac
   if(gistId){try{content=await adapter.read(gistId,signal)}catch(e){if(e.status!==404)throw e;gistId=''}}
   if(!gistId){const candidates=await adapter.discover(signal);candidates.sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt))||a.id.localeCompare(b.id));gistId=candidates[0]?.id||'';if(gistId)content=await adapter.read(gistId,signal)}
   if(!gistId){const encrypted=await sealState(repo.load(),token);if(signal?.aborted)throw new DOMException('Cancelado','AbortError');gistId=await adapter.create(encrypted,signal);return {gistId,legacySecret:'',created:true}}
-  const opened=await openWithKeys(content,token,legacySecret);return {gistId,legacySecret:opened.legacy?legacySecret:'',created:false};
+  const opened=await openWithKeys(content,token,legacySecret);return {gistId,legacySecret:legacySecret&&legacySecret!==token?legacySecret:'',created:false};
 }

@@ -1,7 +1,7 @@
 import {comparable,mergeStates,mergeLocal} from './merge.js';
 import {sealState,unsealState} from './crypto.js';
 export class SyncEngine{
-  constructor({repo,adapter,secret,gistId,isEditing=()=>false,isOnline=()=>true,onState=()=>{},onApply=()=>{},onConfirmed=()=>{},seal=sealState,unseal=unsealState,lock=null,rewriteRemote=false,verifyUnseal=null}){Object.assign(this,{repo,adapter,secret,gistId,isEditing,isOnline,onState,onApply,onConfirmed,seal,unseal,lock,rewriteRemote,verifyUnseal});this.active=true;this.busy=false;this.queued=false;this.timer=null;this.failures=0;this.halted=false;this.controller=new AbortController();this.status={kind:'pending',message:'Aguardando a primeira conferência.'}}
+  constructor({repo,adapter,secret,gistId,isEditing=()=>false,isOnline=()=>true,onState=()=>{},onApply=()=>{},onConfirmed=()=>{},seal=sealState,unseal=unsealState,lock=null,rewriteRemote=false,verifyUnseal=null,syncExtra=null}){Object.assign(this,{repo,adapter,secret,gistId,isEditing,isOnline,onState,onApply,onConfirmed,seal,unseal,lock,rewriteRemote,verifyUnseal,syncExtra});this.active=true;this.busy=false;this.queued=false;this.timer=null;this.failures=0;this.halted=false;this.controller=new AbortController();this.status={kind:'pending',message:'Aguardando a primeira conferência.'}}
   emit(kind,message){if(!this.active)return;this.status={kind,message};this.onState(this.status)}
   stop(){this.active=false;clearTimeout(this.timer);this.controller.abort();this.secret='';this.adapter.token=''}
   changed(){this.queued=true;if(this.halted)return;if(!this.busy)this.emit('pending','Alterações salvas neste aparelho; envio pendente.');this.schedule(1400)}
@@ -43,6 +43,14 @@ export class SyncEngine{
       const saved=await this.repo.commit(s=>{this.ensure();if(this.isEditing()){deferred=true;throw Error('edição em andamento')}const next=mergeLocal(s,verified);if(comparable(s)!==comparable(next)){Object.assign(s,next);applied=true}},{skipUnchanged:true}).catch(e=>{if(deferred)return null;throw e});
       this.ensure();if(deferred){this.defer();return}if(applied)this.onApply(saved);
       if(comparable(saved)!==comparable(verified)){this.emit('pending','Há uma nova alteração local aguardando envio.');this.queued=true;return}
+      if(this.syncExtra){
+        if(this.defer())return;
+        const ready=await this.syncExtra({adapter:this.adapter,gistId:this.gistId,secret:this.secret,signal:this.controller.signal,ensure:()=>this.ensure(),isEditing:this.isEditing});
+        this.ensure();if(this.defer())return;
+        if(!ready||comparable(this.repo.load())!==comparable(verified)){
+          this.emit('pending','Há alterações aguardando nova conferência.');this.queued=true;return;
+        }
+      }
       this.queued=false;this.rewriteRemote=false;const confirmedAt=new Date().toISOString();this.onConfirmed({gistId:this.gistId,confirmedAt});this.emit('confirmed','A cópia deste aparelho foi conferida no GitHub.');return;
     }
     this.emit('pending','Foram encontradas alterações durante a conferência. Uma nova rodada será feita.');this.queued=true;
