@@ -10,10 +10,10 @@ export function syncHeader(status,{icon,esc}){
   const {kind,message=''}=status;
   return `<button type="button" class="sync-trigger sync-indicator" data-action="sync" data-sync-indicator data-sync-state="${kind}" aria-label="${esc(labels[kind]+'. '+message+' Abrir sincronização.')}" aria-busy="${kind==='syncing'}" aria-haspopup="dialog" aria-controls="retomar-sync-modal">${icon('cloud')}</button>`;
 }
-export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,onExport,isBlocked,onMediaReady=()=>{},storage=browserStorage()}){
+export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,onExport,isBlocked,onMediaReady=()=>{},syncExtra=null,storage=browserStorage()}){
   const saved=loadSync(storage);
   let config=saved.config,credentials=saved.credentials,engine=null,connecting=false,connectionController=null,connectionEpoch=0,localError='';
-  let status={kind:config.gistId?'pending':'local',message:config.gistId?'Conecte com o mesmo token para conferir seus dados.':'Conecte para usar o mesmo planejamento nos seus aparelhos.'};
+  let status={kind:config.gistId?'pending':'local',message:config.gistId?'Conecte com o mesmo token para conferir seus dados.':'Conecte para sincronizar o planejamento e o histórico da bicicleta.'};
   const currentStatus=()=>localError?{kind:'error',message:localError}:status;
   const dateText=()=>config.confirmedAt&&Number.isFinite(Date.parse(config.confirmedAt))?'Última confirmação neste aparelho: '+new Date(config.confirmedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Ainda sem confirmação neste aparelho';
   function refresh(){
@@ -29,6 +29,7 @@ export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,o
     let mediaReady=false;const token=credentials.token;let legacyKey=credentials.secret!==token?credentials.secret:'';
     engine=new SyncEngine({repo,adapter:new GistAdapter(token),secret:token,gistId:config.gistId,rewriteRemote:!!legacyKey,verifyUnseal:unsealState,unseal:async text=>(await openWithKeys(text,token,legacyKey)).state,
       isEditing:()=>!!localError||isBlocked()||document.activeElement?.matches('input,textarea,select')||!!document.querySelector('dialog[open]')||document.documentElement.classList.contains('drag-active'),
+      syncExtra:syncExtra?args=>syncExtra({...args,legacySecret:legacyKey}):null,
       isOnline:()=>navigator.onLine!==false,onState:setStatus,onApply,onConfirmed:({confirmedAt})=>{
         if(!mediaReady){mediaReady=true;queueMicrotask(()=>onMediaReady())}
         legacyKey='';config={...config,confirmedAt,mode:'token'};credentials={...credentials,secret:token};

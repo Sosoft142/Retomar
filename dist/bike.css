@@ -243,3 +243,13 @@
 .bike .b-start-card .b-start-goal .ui-icon{width:16px;height:16px;flex:none}
 .bike .b-goal-result{margin:10px 0;padding:10px 12px;border-radius:var(--control-radius);background:var(--soft);color:var(--ink)}
 .bike .b-form .field[hidden],.bike.b-form .field[hidden]{display:none}
+
+/* Settings are a compact, accessible icon integrated into the section selector. */
+.bike .b-tabs .b-settings-icon{
+  flex:0 0 44px;width:44px;min-width:44px;min-height:44px;padding:0;
+  display:grid;place-items:center;color:var(--accent);background:var(--soft);
+  border:1px solid color-mix(in srgb,var(--accent) 24%,transparent);
+}
+.bike .b-tabs .b-settings-icon .ui-icon{width:20px;height:20px;flex:none}
+.bike .b-tabs .b-settings-icon:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 13%,var(--glass-strong));color:var(--accent)}
+@media(forced-colors:active){.bike .b-tabs .b-settings-icon{color:ButtonText;border-color:ButtonText}}

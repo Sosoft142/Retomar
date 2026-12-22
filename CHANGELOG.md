@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.15.4 — 22/12/2026
+
+- Histórico da bicicleta sincronizado com o mesmo Gist criptografado: união de registros locais, revisão de edições, exclusões e confirmação por releitura. Cronômetro, agenda e preferências permanecem locais. Botão de engrenagem compacto integrado ao seletor.
+
 ## 1.15.3 — 21/12/2026
 
 - Planejamento: alinhamento dos contadores de subitens e organização dos prazos atrasados, mantendo data e hora agrupadas e legíveis em telas estreitas. Cache v76.

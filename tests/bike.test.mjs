@@ -79,6 +79,7 @@ test('UI preserva rascunho em falha de gravação e salva retroativo com pausas 
     render();ui.action('bike-retro',{});
     const f=root.querySelector('form');
     assert.equal(document.querySelector('.b-page-heading h1').textContent,'Bicicleta');
+    const settings=document.querySelector('.b-tabs [data-action=bike-profile]');assert.equal(settings.getAttribute('aria-label'),'Configurações da bicicleta');assert.equal(settings.textContent.trim(),'');assert.match(document.querySelector('.b-backup').textContent,/histórico das sessões é sincronizado/);
     const actions=[...f.querySelectorAll('.b-form-actions > button')];
     assert.deepEqual(actions.map(b=>b.type),['button','submit']);
     assert.ok(actions[0].hasAttribute('data-cancel'));assert.ok(actions[1].classList.contains('primary'));
@@ -147,7 +148,7 @@ test('Bicicleta simplificada permite registro manual, métricas vazias e ediçã
   const submit=f=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
   try{
     document.querySelector('main').innerHTML=ui.page();
-    assert.deepEqual([...document.querySelectorAll('.b-tabs button')].map(b=>b.textContent),['Pedalar','Histórico']);
+    assert.deepEqual([...document.querySelectorAll('.b-tabs [data-action=bike-tab]')].map(b=>b.textContent),['Pedalar','Histórico']);
     assert.ok(!document.querySelector('[data-action="bike-schedule"]'));
     assert.ok(document.querySelector('[data-action="bike-cancel"][data-id="antigo"]'));
     assert.equal(storage.getItem(BIKE_KEY),JSON.stringify(initial));

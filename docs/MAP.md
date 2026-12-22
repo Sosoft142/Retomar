@@ -21,7 +21,7 @@ Lista de melhorias acordadas e próximas etapas: [IMPROVEMENTS.md](IMPROVEMENTS.
 | Lembretes internos e fuso | `dist/src/planning.js`, `planning-ui.js` | `planning`, `planning-ui` |
 | Preferências e ajustes push | `dist/src/push.js`, `push-ui.js` | `push`, `push-customization` |
 | Envio e implantação push — endpoint publicado | `server/`, `server/deployment.mjs` | `push`, `push-customization`, `push-deployment` |
-| Gist, criptografia, combinação e conexão | `dist/src/sync/` | `sync`, `connection`, `transport`, `sync-ui` |
+| Gist, criptografia, combinação e conexão (inclui histórico da bicicleta em `sync/bike-history.js`) | `dist/src/sync/` | `sync`, `connection`, `transport`, `sync-ui` |
 | Instalação e cache offline | `dist/src/pwa.js`, `dist/service-worker.js`, manifest | `pwa`, `service-worker`; verificar instalação quando alterada |
 | Ferramentas de desenvolvimento | `scripts/`, `.github/workflows/pages.yml` | `workflow-tools`; `npm run verify` |
 
