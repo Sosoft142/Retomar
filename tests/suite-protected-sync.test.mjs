@@ -48,3 +48,23 @@ test('legacy remains compatible; a concurrent remote change blocks upload',async
  assert.equal(writes.length,0);assert.equal(JSON.parse(map.get('old').files[file].content).updatedAt,'remote');
  await t.request('/gists/old');await t.request('/gists/old',{method:'PATCH',body:{files:{[file]:{content:JSON.stringify(payload('local'))}}}});assert.ok(map.get('old').files[file]);assert.ok(!map.get('old').files[encrypted]);
 });
+
+test('a resposta atrasada de uma conexão antiga não é aceita',async()=>{
+ let current=token,release;
+ const wait=new Promise(r=>{release=r;});
+ const t=createProtectedTransport({legacyFile:file,getToken:()=>current,validate:p=>Array.isArray(p.data),raw:async()=>{await wait;return {id:'old',files:{[file]:{content:JSON.stringify(payload())}}};}});
+ const operation=t.request('/gists/old');
+ current='renewed-token-12345';release();
+ await assert.rejects(operation,/conexão mudou/);
+});
+test('leitura de backup legado inválido falha antes de permitir substituição',async()=>{
+ const t=createProtectedTransport({legacyFile:file,getToken:()=>token,validate:p=>Array.isArray(p.data),raw:async()=>({id:'old',files:{[file]:{content:'{"bad":true}'}}})});
+ await assert.rejects(t.request('/gists/old'),/incompleta ou incompatível/);
+});
+test('troca de chave durante busca de backups bloqueia a seleção atrasada',async()=>{
+ let secret=token,release;
+ const wait=new Promise(r=>{release=r;});
+ const t=createProtectedTransport({legacyFile:file,getToken:()=>token,getSecret:()=>secret,raw:async()=>{await wait;return [{id:'old',files:{[file]:{}}}];}});
+ const operation=t.findExisting();secret='different-key-12345';release();
+ await assert.rejects(operation,/conexão mudou/);
+});

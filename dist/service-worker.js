@@ -1,17 +1,17 @@
-const CACHE='entrelinhas-vida-shell-v82';
+const CACHE='entrelinhas-vida-shell-v83';
 const SHELL=['./','./index.html','./retomar.css','./fonts/inter-latin.woff','./fonts/manrope-latin.woff','./fonts/space-grotesk-latin.woff','./icon.svg','./silhuetta.svg','./leituras.svg','./estante.svg','./concursos.svg','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./manifest.webmanifest','./src/app.js','./src/bike.js','./src/bike-ui.js','./bike.css','./src/swipe.js','./src/top-video.js','./src/top-video-ui.js','./src/gym.js','./src/gym-data.js','./src/gym-ui.js','./src/gym-media.js','./src/retired-preferences.js','./src/workflows.js','./src/workflow-ui.js','./src/rendering.js','./src/navigation.js','./src/domain.js','./src/repository.js','./src/drag.js','./src/forms.js','./src/collections.js','./src/pwa.js','./src/planning.js','./src/planning-ui.js','./src/push.js','./src/push-ui.js','./src/push-config.js','./src/sync/bike-history.js','./src/sync/connect.js','./src/sync/merge.js','./src/sync/crypto.js','./src/sync/gist.js','./src/sync/engine.js','./src/sync/preferences.js','./src/sync/ui.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(path=>new Request(new URL(path,self.registration.scope).href,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('entrelinhas-vida-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 const shellURLs=new Set(SHELL.map(path=>new URL(path,self.registration.scope).href));
 self.addEventListener('fetch',e=>{
-  const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||e.request.headers.has('authorization'))return;
+  const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==self.location.origin||!u.href.startsWith(self.registration.scope)||e.request.headers.has('authorization'))return;
   const key=new URL(u);key.search='';key.hash='';const shell=shellURLs.has(key.href);
   e.respondWith(fetch(e.request,shell?{cache:'no-cache'}:undefined).then(r=>{
     if(shell&&r.ok&&r.type==='basic'){const clone=r.clone();e.waitUntil(caches.open(CACHE).then(c=>c.put(key.href,clone)).catch(()=>{}))}
     return r;
   }).catch(async()=>{
-    const cached=await caches.match(e.request)||(shell?await caches.match(key.href):null);if(cached)return cached;
-    if(e.request.mode==='navigate'){const page=await caches.match(new URL('./index.html',self.registration.scope).href);if(page)return page}
+    const cache=await caches.open(CACHE);const cached=shell?await cache.match(key.href):null;if(cached)return cached;
+    if(e.request.mode==='navigate'){const page=await cache.match(new URL('./index.html',self.registration.scope).href);if(page)return page}
     return Response.error();
   }));
 });

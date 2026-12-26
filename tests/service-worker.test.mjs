@@ -5,7 +5,7 @@ import vm from 'node:vm';
 const source=readFileSync(new URL('../dist/service-worker.js',import.meta.url),'utf8'),scope='https://example.test/Retomar/';
 function fixture({offline=false,quota=false,entries=new Map(),showNotification=async()=>{}}={}){
  const handlers={},writes=[],waits=[],requests=[],installs=[],response={ok:true,type:'basic',clone(){return this}};
- const cache={put:async(key,value)=>{if(quota)throw Error('quota');writes.push(key);entries.set(key,value)},addAll:async values=>{installs.push(...values)}};
+ const cache={match:async request=>entries.get(typeof request==='string'?request:request.url),put:async(key,value)=>{if(quota)throw Error('quota');writes.push(key);entries.set(key,value)},addAll:async values=>{installs.push(...values)}};
  const caches={open:async()=>cache,match:async request=>entries.get(typeof request==='string'?request:request.url),keys:async()=>[],delete:async()=>true};
  vm.runInNewContext(source,{URL,Request,Response,caches,fetch:async(request,options)=>{requests.push({url:request.url,cache:options?.cache});if(offline)throw Error('offline');return response},self:{registration:{scope,showNotification},location:{origin:new URL(scope).origin},addEventListener:(name,fn)=>handlers[name]=fn,skipWaiting(){}}});
  async function get(path,extra={}){let result;const event={request:{url:new URL(path,scope).href,method:'GET',mode:'cors',headers:{has:()=>false},...extra},respondWith:p=>result=p,waitUntil:p=>waits.push(p)};handlers.fetch(event);const value=await result;await Promise.all(waits);return value}
@@ -55,3 +55,5 @@ test('entrada HTML aponta para a versão atual e preserva o caminho offline',()=
  const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8'),pkg=JSON.parse(readFileSync(new URL('../package.json',import.meta.url),'utf8'));
  const entry=html.match(/src="\.\/src\/app\.js\?v=([^"]+)"/);assert.ok(entry);assert.equal(entry[1],pkg.version);assert.ok(source.includes("'./src/app.js'"));
 });
+
+test('offline ignora outro aplicativo e não usa arquivos de caches globais',async()=>{const f=fixture({offline:true,entries:new Map([[scope+'secret.json',{body:'other cache'}]])});assert.equal(await f.get('https://example.test/Estante/'),undefined);assert.equal((await f.get('secret.json')).type,'error');});
