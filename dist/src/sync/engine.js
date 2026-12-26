@@ -34,6 +34,13 @@ export class SyncEngine{
         const encrypted=await this.seal(merged,this.secret);this.ensure();if(this.defer())return;
         // Criptografar é assíncrono: uma edição feita nesse intervalo exige nova combinação.
         if(comparable(this.repo.load())!==localBefore){carry=merged;continue}
+        // O Gist não oferece uma gravação condicional garantida. Releia o
+        // destino imediatamente antes do PATCH para reduzir a janela de corrida.
+        const latest=await this.unseal(await this.adapter.read(this.gistId,this.controller.signal),this.secret);this.ensure();
+        if(this.defer())return;
+        if(comparable(latest)!==comparable(remote)||comparable(this.repo.load())!==localBefore){
+          carry=mergeStates(merged,latest);continue;
+        }
         await this.adapter.write(this.gistId,encrypted,this.controller.signal);this.ensure();
       }
       const verified=await (this.verifyUnseal||this.unseal)(await this.adapter.read(this.gistId,this.controller.signal),this.secret);this.ensure();carry=mergeStates(merged,verified);

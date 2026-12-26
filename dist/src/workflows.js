@@ -1,24 +1,25 @@
-import {uid,hasVisibleText,validateState,stamp,updateItem,setArchived} from './domain.js';
+import {uid,hasVisibleText,validateState,stamp,updateItem,setArchived,stampItemChanges,itemRevisionKey} from './domain.js';
+import {canonical} from './sync/merge.js';
 
 // Retém somente os registros alterados. Revisões antigas nunca são reaplicadas.
 export function captureChange(state,operation){
   const before={};
-  for(const kind of ['areas','items'])before[kind]=new Map(Object.entries(state[kind]).map(([id,value])=>[id,JSON.stringify(value)]));
+  for(const kind of ['areas','items'])before[kind]=new Map(Object.entries(state[kind]).map(([id,value])=>[id,canonical(value)]));
   operation(state);
   const changes=[];
   for(const kind of ['areas','items'])for(const [id,value] of Object.entries(state[kind])){
-    const after=JSON.stringify(value),previous=before[kind].get(id);
+    const after=canonical(value),previous=before[kind].get(id);
     if(previous!==after)changes.push({kind,id,before:previous?JSON.parse(previous):null,after});
   }
   return changes;
 }
 export function undoChange(state,changes,deviceId){
   if(!Array.isArray(changes)||!changes.length)throw Error('Não há alteração para desfazer.');
-  for(const c of changes)if(JSON.stringify(state[c.kind]?.[c.id])!==c.after)throw Error('Uma tarefa ou área desta alteração mudou depois. Confira a versão atual antes de tentar novamente.');
+  for(const c of changes)if(!state[c.kind]?.[c.id]||canonical(state[c.kind][c.id])!==c.after)throw Error('Uma tarefa ou área desta alteração mudou depois. Confira a versão atual antes de tentar novamente.');
   const next=structuredClone(state),now=new Date().toISOString();
   for(const c of changes){
     const record=c.before?structuredClone(c.before):{...next[c.kind][c.id],deleted:true};
-    record.revision=stamp(next,deviceId);if(c.kind==='items')record.updatedAt=now;
+    if(c.kind==='items')stampItemChanges(record,next.items[c.id],stamp(next,deviceId),now);else record.revision=stamp(next,deviceId);
     next[c.kind][c.id]=record;
   }
   // Uma tarefa nova pode ter recebido subitens depois da criação.
@@ -26,13 +27,13 @@ export function undoChange(state,changes,deviceId){
   Object.assign(state,next);
 }
 export function batchTargets(state,ids){
-  return [...new Set(ids)].map(id=>{const t=state.items[id];if(!t||t.deleted)throw Error('Uma tarefa selecionada não está mais disponível.');return {id,revision:JSON.stringify(t.revision)};});
+  return [...new Set(ids)].map(id=>{const t=state.items[id];if(!t||t.deleted)throw Error('Uma tarefa selecionada não está mais disponível.');return {id,revision:itemRevisionKey(t)};});
 }
 export function bulkChange(state,targets,change,deviceId){
   if(!Array.isArray(targets)||!targets.length)throw Error('Selecione pelo menos uma tarefa.');
   const ids=new Set(targets.map(t=>t.id));
   if(ids.size!==targets.length)throw Error('A seleção contém tarefas repetidas.');
-  for(const target of targets){const t=state.items[target.id];if(!t||t.deleted||JSON.stringify(t.revision)!==target.revision)throw Error('Uma tarefa selecionada mudou em outra janela. Confira a seleção e tente novamente.');}
+  for(const target of targets){const t=state.items[target.id];if(!t||t.deleted||itemRevisionKey(t)!==target.revision)throw Error('Uma tarefa selecionada mudou em outra janela. Confira a seleção e tente novamente.');}
   const next=structuredClone(state),tasks=targets.map(t=>next.items[t.id]).sort((a,b)=>Number(!!a.parentId)-Number(!!b.parentId));
   if(!['deadline','area','priority','status','archive'].includes(change.kind))throw Error('Escolha uma alteração válida.');
   if(change.kind==='area')for(const t of tasks)if(t.parentId&&!ids.has(t.parentId)&&change.areaId!==t.areaId)throw Error('Para transferir um subitem de área, selecione também a tarefa principal.');

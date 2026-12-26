@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.15.11 — 26/12/2026
+- Sincronização do planejamento por campo/grupo: alterações offline independentes na mesma tarefa são combinadas, preservando exclusões e vínculos. Conflitos no mesmo campo usam revisão lógica e desempate determinístico.
+- Migração compatível com backups dos esquemas 1–4, proteção de formulários desatualizados e releitura antes do envio ao Gist. Atualize todos os dispositivos antes de sincronizar.
+
 ## 1.15.10 — 26/12/2026
 - Cache offline isolado ao shell atual e ao escopo do Retomar; proteção reforçada no transporte compartilhado.
 

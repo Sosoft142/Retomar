@@ -6,7 +6,7 @@ import {Repository,DATA_KEY} from '../dist/src/repository.js';
 import {mergeStates} from '../dist/src/sync/merge.js';
 const memory=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};};
 function fixture(){const s=initialState(),[a,b]=activeAreas(s);for(const [id,parentId] of [['p',''],['c','p'],['b','']])updateItem(s,id,{title:id,notes:'Preservar',areaId:a.id,parentId,date:'2026-11-12',time:id==='c'?'00:00':'14:35',priority:'normal',status:'pending'},'qa');return {s,a,b};}
-const withoutRevision=t=>{const {revision,updatedAt,...fields}=t;return fields;};
+const withoutRevision=t=>{const {revision,updatedAt,fieldRevisions,...fields}=t;return fields;};
 test('desfazer prazo e prioridade restaura conteúdo com revisão nova, sem voltar o relógio',()=>{
  const {s}=fixture(),before=structuredClone(s.items.p),changes=captureChange(s,s=>updateItem(s,'p',{date:'2026-12-01',priority:'urgent'},'qa')),clock=s.clock;
  undoChange(s,changes,'qa');assert.deepEqual(withoutRevision(s.items.p),withoutRevision(before));assert.ok(s.clock>clock);assert.ok(s.items.p.revision.counter>clock);validateState(s);
