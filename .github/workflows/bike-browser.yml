@@ -1,0 +1,29 @@
+name: Bicicleta — revisão de interface
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/src/bike-ui.js'
+      - 'dist/src/bike.js'
+      - 'dist/src/app.js'
+      - 'dist/bike.css'
+      - 'qa/bike-browser.mjs'
+      - '.github/workflows/bike-browser.yml'
+permissions:
+  contents: read
+jobs:
+  bike-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: node qa/bike-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bike-browser-screenshots
+          path: qa/bike-browser-output/
+          if-no-files-found: ignore

@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
 - Versão **1.15.6**, cache offline **v79**. Produção: https://sosoft142.github.io/Retomar/
+- Bicicleta: início/fim selecionáveis; fim e duração total calculam início automaticamente, preservando pausas, tempo ativo e segundos originais quando não editados. Histórico com cinco indicadores compactos (horário, duração, distância, calorias, meta), resultado verde/vermelho e neutro se sem meta ou sem leitura. Sem mudança de esquema: fim derivado de início e duração.
 - Bicicleta: ordem superior Planejamento, Bicicleta, Academia, inclusive nos gestos. Campos decimais exibem vírgula e aceitam ponto na digitação; meta padrão ou personalizada por sessão, inclusive durante o pedal, finalização e edição histórica. A escolha é copiada ao iniciar/salvar sem alterar a meta geral.
 - Bicicleta: títulos automáticos de todas as sessões por data, dia da semana e turno, com numeração cronológica no mesmo período. Dados antigos preservados; cartão Nova sessão.
 - Planejamento: contagem dos subitens alinhada ao rótulo e à seta, mantendo a barra abaixo; prazos atrasados com alerta em linha própria e data e hora agrupadas sem separador órfão.
