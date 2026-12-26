@@ -10,7 +10,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 await mkdir('qa/bike-browser-output',{recursive:true});
 try{
- for(const width of [320,360,768,981,1440]){
+ for(const width of [320,360,768,981,1485]){
   const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block',locale:'pt-BR',timezoneId:'America/Sao_Paulo',reducedMotion:'reduce'});
   await context.route('**/*',r=>r.request().url().startsWith(origin)||r.request().url().startsWith('data:')?r.continue():r.abort());
   const b=initialBike(),start=Date.now()-172800000;
@@ -21,7 +21,21 @@ try{
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin,{waitUntil:'domcontentloaded'});
   await page.locator('.retomar-sections [data-page="bike"]').click();
   assert.deepEqual(await page.locator('.retomar-sections [data-page]').evaluateAll(els=>els.map(e=>e.dataset.page)),['plan','bike','gym']);
-  await page.locator('[data-action="bike-tab"][data-id="history"]').click();await page.locator('[data-action="bike-period"][data-id="all"]').click();
+  assert.equal(await page.locator('.b-tabs').count(),0);
+  assert.equal(await page.locator('.b-start-card [data-action="bike-retro"]').count(),1);
+  assert.equal(await page.locator('.b-summary-stats').count(),1);
+  assert.equal(await page.locator('.b-weekly-goal').count(),1);
+  assert.equal(await page.locator('[data-action="bike-period"][data-id="week"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#bike-import').count(),0);
+  const cardGeometry=await page.locator('.b-start-card, .b-start-card + .b-card').evaluateAll(els=>els.map(el=>({x:el.getBoundingClientRect().x,width:el.getBoundingClientRect().width})));
+  assert(cardGeometry.length===2&&Math.abs(cardGeometry[0].width-cardGeometry[1].width)<=1,JSON.stringify(cardGeometry));
+  await page.locator('[data-action="bike-profile"]').click();
+  await page.locator('dialog .b-backup summary').click();
+  assert(await page.locator('dialog #bike-import').count());
+  await page.screenshot({path:'qa/bike-browser-output/settings-'+width+'.png'});
+  await page.locator('#close-modal').click();
+  await page.locator('[data-action="bike-period"][data-id="all"]').click();
+  await page.screenshot({path:'qa/bike-browser-output/dashboard-'+width+'.png',fullPage:true});
   const row=page.locator('[data-action="bike-detail"][data-id="good"]');
   assert.equal(await row.locator('.b-session-blob').count(),5);
   assert.equal(await page.locator('.b-blob-goal.is-reached').count(),1);

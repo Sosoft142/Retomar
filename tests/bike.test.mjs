@@ -79,7 +79,7 @@ test('UI preserva rascunho em falha de gravação e salva retroativo com pausas 
     render();ui.action('bike-retro',{});
     const f=root.querySelector('form');
     assert.equal(document.querySelector('.b-page-heading h1').textContent,'Bicicleta');
-    const settings=document.querySelector('.b-tabs [data-action=bike-profile]');assert.equal(settings.getAttribute('aria-label'),'Configurações da bicicleta');assert.equal(settings.textContent.trim(),'');assert.match(document.querySelector('.b-backup').textContent,/histórico das sessões é sincronizado/);
+    const settings=document.querySelector('.b-page-heading [data-action=bike-profile]');assert.equal(settings.getAttribute('aria-label'),'Configurações da bicicleta');assert.equal(settings.textContent.trim(),'');assert.equal(document.querySelector('main #bike-import'),null);
     const actions=[...f.querySelectorAll('.b-form-actions > button')];
     assert.deepEqual(actions.map(b=>b.type),['button','submit']);
     assert.ok(actions[0].hasAttribute('data-cancel'));assert.ok(actions[1].classList.contains('primary'));
@@ -148,7 +148,12 @@ test('Bicicleta simplificada permite registro manual, métricas vazias e ediçã
   const submit=f=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
   try{
     document.querySelector('main').innerHTML=ui.page();
-    assert.deepEqual([...document.querySelectorAll('.b-tabs [data-action=bike-tab]')].map(b=>b.textContent),['Pedalar','Histórico']);
+    assert.equal(document.querySelector('.b-tabs'),null);
+    assert.equal(document.querySelector('.b-start-card [data-action="bike-retro"]').textContent.trim(),'Registrar sessão anterior');
+    assert.equal(document.querySelectorAll('main [data-action="bike-retro"]').length,1);
+    assert.ok(document.querySelector('.b-summary-stats'));
+    assert.match(document.querySelector('.b-weekly-goal').textContent,/Meta semanal/);
+    assert.match(document.querySelector('main').textContent,/Histórico de sessões/);
     assert.ok(!document.querySelector('[data-action="bike-schedule"]'));
     assert.ok(document.querySelector('[data-action="bike-cancel"][data-id="antigo"]'));
     assert.equal(storage.getItem(BIKE_KEY),JSON.stringify(initial));
@@ -164,6 +169,8 @@ test('Bicicleta simplificada permite registro manual, métricas vazias e ediçã
     f=root.querySelector('form');f.elements.distance.value=6;f.elements.kcal.value=120;submit(f);
     const updated=data().rides.find(r=>r.id==='abc');assert.deepEqual(updated,{...legacy,distance:6,kcal:120});
     ui.action('bike-profile',{});f=root.querySelector('form');assert.equal(f.elements.namedItem('kg'),null);
+    assert.match(f.querySelector('.b-backup').textContent,/histórico das sessões é sincronizado/);
+    assert.ok(f.querySelector('#bike-import').onchange);assert.ok(f.querySelector('[data-action="bike-export"]').onclick);
     f.elements.target.value=25;f.elements.weekly.value=4;submit(f);
     assert.equal(data().profile.kg,64);assert.equal(data().profile.age,30);assert.equal(data().goal.value,1500);
     assert.deepEqual(data().agenda,initial.agenda);
@@ -262,14 +269,14 @@ test('meta por tempo, distância, calorias ou sem meta, preservando cada sessão
     f.elements.distance.value=3;f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.match(result(f),/não atingida/);
     f.elements.distance.value=5;f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.match(result(f),/ · atingida/);
     submit(f);assert.equal(data().rides[0].goal.kind,'distance');assert.equal(data().rides[0].distance,5);
-    ui.action('bike-tab',{id:'ride'});f=openGoal();change(f,'kind','kcal');
+    f=openGoal();change(f,'kind','kcal');
     assert.match(f.querySelector('label[for="b-target"]').textContent,/kcal/);
     f.elements.target.value=50;submit(f);assert.equal(data().goal.kind,'kcal');assert.equal(data().goal.value,50);
     ui.action('bike-retro',{});f=root.querySelector('form');
     f.elements.total.value=10;assert.match(result(f),/não informado/);
     f.elements.kcal.value=50;f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.match(result(f),/ · atingida/);
     submit(f);assert.equal(data().rides[0].goal.kind,'kcal');assert.equal(data().rides[1].goal.kind,'distance');
-    ui.action('bike-tab',{id:'ride'});f=openGoal();change(f,'kind','none');
+    f=openGoal();change(f,'kind','none');
     assert.equal(f.elements.target.disabled,true);assert.equal(f.elements.target.closest('.field').hidden,true);
     submit(f);assert.equal(data().goal.kind,'none');assert.match(document.querySelector('.b-start-goal').textContent,/Sem meta/);
     f=openGoal();change(f,'kind','time');f.elements.target.value=12.5;submit(f);
@@ -310,7 +317,7 @@ test('histórico e detalhes mostram títulos de sessões antigas sem migrar nem 
   const ui=createBikeUI({storage,render:()=>{document.querySelector('main').innerHTML=ui.page()},icon:()=>'',esc:x=>String(x??''),toast:()=>{},
     closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
   try{
-    ui.action('bike-tab',{id:'history'});ui.action('bike-period',{id:'all'});
+    ui.action('bike-period',{id:'all'});
     const rows=[...document.querySelectorAll('.b-link')];
     assert.deepEqual(rows.map(r=>r.querySelector('strong').textContent),['21/12 · Segunda-feira · Noite (2)','21/12 · Segunda-feira · Noite']);
     assert.deepEqual([...rows[0].querySelectorAll('.b-blob-label')].map(x=>x.textContent),['Horário','Duração','Distância','Calorias','Meta']);assert.match(rows[0].querySelector('.b-blob-time').textContent,/21:00 – 21:18/);assert.match(rows[0].querySelector('.b-blob-duration').textContent,/00:18:20/);assert.match(rows[0].querySelector('.b-blob-goal').className,/is-missed/);
@@ -350,7 +357,7 @@ test('vírgula decimal e metas individuais em sessão nova, pedal ativo e histó
     f.elements.distance.value='2,3';f.elements.kcal.value='-1';submit(f);assert.equal(data().rides.length,2);
     f.elements.kcal.value='0,5';change(f,'goalMode','custom');change(f,'kind','none');submit(f);
     assert.equal(data().rides[0].active,750);assert.equal(data().rides[0].distance,2.3);assert.equal(data().rides[0].goal.kind,'none');assert.deepEqual(data().goal,initial.goal);
-    ui.action('bike-tab',{id:'ride'});assert.match(document.querySelector('.b-start-card').textContent,/Usando a meta padrão/);
+    assert.match(document.querySelector('.b-start-card').textContent,/Usando a meta padrão/);
   }finally{w.close();delete globalThis.document;delete globalThis.window}
 });
 

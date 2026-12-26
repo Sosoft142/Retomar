@@ -274,3 +274,28 @@
  .bike .b-session-blobs :is(.b-blob-time,.b-blob-duration){grid-column:span 3}
  .bike .b-session-times{grid-template-columns:minmax(0,1fr);gap:0}
 }
+
+/* Painel único: ações, resumo e histórico na mesma página. */
+.bike .b-page-heading .b-settings-icon{
+ display:grid;place-items:center;width:44px;min-height:44px;border-radius:var(--control-radius);
+ background:var(--soft);color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 24%,transparent)
+}
+.bike .b-page-heading .b-settings-icon .ui-icon{width:20px;height:20px}
+.bike .b-page-heading .b-settings-icon:is(:hover,:focus-visible){background:color-mix(in srgb,var(--accent) 13%,var(--glass-strong))}
+.bike .b-start-card{gap:5px;padding-block:12px}
+.bike .b-start-card>.b-hint{margin:0 0 3px}
+.bike .b-start-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bike .b-start-actions>.btn{min-width:0;justify-content:center;white-space:normal;min-height:44px}
+.bike .b-summary-stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px}
+.bike .b-weekly-goal{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;font-size:13px;color:var(--muted)}
+.bike .b-weekly-goal strong{color:var(--ink)}
+.bike .b-weekly-goal progress{height:7px;margin:6px 0 0}
+.bike .b-live{max-width:none}
+.bike .b-live-retro{grid-template-columns:minmax(0,1fr)}
+.bike.b-form .b-backup{background:transparent;padding:0;margin-top:10px}
+@media(max-width:650px){
+ .bike .b-summary-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bike .b-start-actions>.btn{padding:8px 5px}
+}
+@media(max-width:360px){.bike .b-start-actions>.btn .ui-icon{display:none}}
+@media(forced-colors:active){.bike .b-page-heading .b-settings-icon{border-color:ButtonText;color:ButtonText}}

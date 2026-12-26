@@ -1,7 +1,6 @@
 import {BIKE_KEY,MILE,plans,initialBike,validateBike,day,rideTitles,local,shift,monday,clock,elapsed,toggleRide,phaseAt,duration,sampleStats,average,bikeAlerts} from './bike.js';
 import {checkForm} from './forms.js';
 import {noteRideChanges} from './sync/bike-history.js';
-const tabs={ride:'Pedalar',history:'Histórico'};
 const fmt=(v,d=1)=>v==null?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:d});
 const time=ms=>new Date(ms).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const date=(ms,time=false)=>new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',...(time?{timeStyle:'short'}:{})});
@@ -16,8 +15,8 @@ const need=(ok,msg)=>{if(!ok)throw Error(msg)};
 const precision=v=>v==null?'':+v.toFixed(4);
 const labelPlan=p=>(p.id==='free'?'Nova sessão':p.name)+(duration(p)?' · '+fmt(duration(p)/60)+' min':'');
 export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render,download,deviceId='local',onChanged=()=>{}}){
-  let b=initialBike(),raw,error='',tab='ride',timer,lock,asking=false,wakeError=false;
-  let period='month',lastPhase,nextGoal=null;
+  let b=initialBike(),raw,error='',timer,lock,asking=false,wakeError=false;
+  let period='week',lastPhase,nextGoal=null;
   const freePlan=plans.find(p=>p.id==='free'),unit=()=>b.profile.km,factor=()=>unit()==='mi'?MILE:1;
   const dist=x=>x==null?null:x/factor(),distance=x=>fmt(dist(x),2)+' '+unit(),velocity=x=>fmt(dist(x))+' '+unit()+'/h';
   const toKm=(x,original)=>x==null?null:precision(dist(original))===x?original:x*factor();
@@ -78,13 +77,13 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       try{
         f.syncTiming?.();validateDecimals();if(!checkForm(f))return;
         need(expected===raw,'Dados alterados em outra janela. Reabra o formulário.');
-        const previous=tab,msg=submit(f);closeModal(true);render();if(tab!==previous)document.querySelector('.b-tabs')?.scrollIntoView?.({block:'start'});if(msg)toast(msg);
+        const msg=submit(f);closeModal(true);render();if(msg)toast(msg);
       }catch(e){const el=f.querySelector('.formerror');el.textContent=e.message;el.scrollIntoView?.({block:'nearest'})}
     };
     return f;
   }
   function backup(){
-    return `<details class="b-card b-backup" ${error?'open':''}><summary>Dados e backup da bicicleta</summary>${hint('O histórico das sessões é sincronizado com o mesmo GitHub do Retomar, com criptografia. Sem conexão, as sessões ficam neste aparelho até a próxima sincronização. O cronômetro em andamento e as configurações da bicicleta são locais. O JSON do Planejamento não inclui a bicicleta; esta cópia inclui os seus dados pessoais. Guarde-a em local seguro.')}<div class="b-buttons">${btn('export','Baixar cópia')}<label class="btn">Restaurar cópia<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div></details>`;
+    return `<details class="b-optional b-backup" ${error?'open':''}><summary>Dados e backup da bicicleta</summary>${hint('O histórico das sessões é sincronizado com o mesmo GitHub do Retomar, com criptografia. Sem conexão, as sessões ficam neste aparelho até a próxima sincronização. O cronômetro em andamento e as configurações da bicicleta são locais. O JSON do Planejamento não inclui a bicicleta; esta cópia inclui os seus dados pessoais. Guarde-a em local seguro.')}<div class="b-buttons">${btn('export','Baixar cópia')}<label class="btn">Restaurar cópia<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div></details>`;
   }
   const goalText=g=>g.kind==='time'?fmt(g.value/60,2)+' min':g.kind==='distance'?distance(g.value):g.kind==='kcal'?fmt(g.value,2)+' kcal':'Sem meta';
   const goalLabel=g=>g.kind==='none'?'Sem meta':'Meta de '+goalText(g);
@@ -161,9 +160,9 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     return goalLabel(g)+' · '+(n==null?'não informado':n>=g.value?'atingida':'não atingida');
   }
   const kcal=r=>r.kcal==null?'—':fmt(r.kcal)+' kcal';
-  const totals=xs=>grid(stat('Sessões',xs.length)+stat('Tempo ativo',clock(sum(xs,r=>r.active)))+
+  const totals=xs=>`<div class="b-grid b-summary-stats">`+stat('Sessões',xs.length)+stat('Tempo ativo',clock(sum(xs,r=>r.active)))+
     stat('Distância',xs.some(r=>r.distance!=null)?distance(sum(xs,r=>r.distance)):'—')+
-    stat('Calorias',xs.some(r=>r.kcal!=null)?fmt(sum(xs,r=>r.kcal))+' kcal':'—'));
+    stat('Calorias',xs.some(r=>r.kcal!=null)?fmt(sum(xs,r=>r.kcal))+' kcal':'—')+'</div>';
   function profile(){
     const p=b.profile,g=b.goal;
     const f=form('Configurações da bicicleta',goalFields(g)+
@@ -172,7 +171,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       select('km','Unidade de distância',p.km,{km:'Quilômetros',mi:'Milhas'})+
       check('awake','Manter a tela ligada durante o pedal',p.awake)+
       select('idle','Aviso de inatividade',p.idle,{0:'Desativado',3:'Após 3 dias',5:'Após 5 dias',7:'Após 7 dias',14:'Após 14 dias'})+
-      hint('Os avisos dependem das notificações deste aparelho.'),f=>{
+      hint('Os avisos dependem das notificações deste aparelho.')+backup(),f=>{
       const next=readGoal(f,g),weekly=number(f,'weekly');
       need(Number.isInteger(weekly)&&weekly>=1&&weekly<=99,'Informe um número inteiro de sessões por semana.');
       save(x=>{
@@ -181,7 +180,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       });
       wakeError=false;return 'Configurações salvas.';
     });
-    bindGoalFields(f,g);
+    bindGoalFields(f,g);bindBackup(f);
   }
   const liveSnapshot=()=>{
     const r=b.live,now=Date.now(),active=elapsed(r,now),total=Math.max(active,Math.floor((now-r.start)/1000));
@@ -273,7 +272,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         if(editing)x.rides[x.rides.findIndex(t=>t.id===ride.id)]=ride;
         else x.rides.unshift(ride);
       });
-      if(!editing){period='all';tab='history'}
+      if(!editing)period='all';
       return 'Sessão salva no histórico.';
     },'Salvar sessão');
     const readTiming=bindTiming(f,r,existing);
@@ -297,7 +296,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       if(appointment)x.agenda=x.agenda.filter(a=>a.id!==appointment.id);
     });
     if(!appointment)nextGoal=null;
-    tab='ride';lastPhase=null;render();
+    lastPhase=null;render();
     document.querySelector('.b-live')?.scrollIntoView?.({block:'start'});
   }
   function legacyAgenda(){
@@ -350,23 +349,19 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     return `<details class="b-optional"><summary>Evolução das últimas 4 semanas</summary><div class="b-week-trend">${weeks.map(w=>`<div><div class="b-row"><span>${date(Date.parse(w.begin+'T12:00'))}</span><strong>${fmt(w.total/60)} min</strong></div><progress aria-label="Tempo da semana de ${date(Date.parse(w.begin+'T12:00'))}: ${fmt(w.total/60)} minutos" max="${max}" value="${w.total}"></progress></div>`).join('')}</div></details>`;
   }
   function history(){
-    const today=day(),start=period==='week'?monday(today):period==='month'?today.slice(0,7)+'-01':null;
-    const titles=rideTitles(b.rides);
+    const today=day(),first=monday(today),start=period==='week'?first:period==='month'?today.slice(0,7)+'-01':null;
+    const titles=rideTitles(b.rides),week=b.rides.filter(r=>day(r.start)>=first&&day(r.start)<=today);
     const xs=sorted(b.rides).filter(r=>!start||(day(r.start)>=start&&day(r.start)<=today));
-    return panel('Resumo',`<div class="b-buttons b-periods">${Object.entries({week:'Semana',month:'Mês',all:'Todos'}).map(([k,v])=>btn('period',v,k,period===k?'primary':'')).join('')}</div>`+totals(xs)+weeklyTrend())+
-      panel('Sessões',xs.length?xs.map(r=>row(r,titles.get(r.id))).join(''):hint(b.rides.length?'Nenhuma sessão neste período.':'Seu primeiro pedal salvo aparecerá aqui.'),btn('retro',icon('plus')+' Registrar sessão','','primary'));
+    const weekly=`<div class="b-weekly-goal"><div class="b-row"><span>Meta semanal</span><strong>${week.length} de ${b.goal.weekly} sessões</strong></div>${bar(week.length,b.goal.weekly)}</div>`;
+    return panel('Resumo',`<div class="b-buttons b-periods">${Object.entries({week:'Semana',month:'Mês',all:'Todos'}).map(([k,v])=>btn('period',v,k,period===k?'primary':'')).join('')}</div>`+totals(xs)+weekly+weeklyTrend())+
+      panel('Histórico de sessões',xs.length?xs.map(r=>row(r,titles.get(r.id))).join(''):hint(b.rides.length?'Nenhuma sessão neste período.':'Seu primeiro pedal salvo aparecerá aqui.'));
   }
   function overview(){
-    const first=monday(day()),week=b.rides.filter(r=>day(r.start)>=first&&day(r.start)<=day()),g=b.goal;
-    const selected=nextGoal??g;
+    const selected=nextGoal??b.goal;
     const idle=bikeAlerts(b).find(a=>a.id==='idle'&&a.at<=Date.now());
-    return `<div class="b-overview"><section class="b-card b-start-card"><div class="b-row"><h2>Nova sessão</h2><button type="button" class="btn b-start-goal" data-action="bike-session-goal" aria-label="Editar meta da próxima sessão: ${goalLabel(selected)}">${goalLabel(selected)}${icon('edit')}</button></div>
-      ${hint(nextGoal?'Meta personalizada para este pedal.':'Usando a meta padrão.')}${btn('start',icon('play')+' Iniciar pedal','free','primary')}</section>
-      ${panel('Esta semana',`<p class="b-count">${week.length} <span>de ${g.weekly} sessões</span></p>${bar(week.length,g.weekly)}`+
-        grid(stat('Tempo ativo',clock(sum(week,r=>r.active)))+stat('Distância',week.some(r=>r.distance!=null)?distance(sum(week,r=>r.distance)):'—')+
-        stat('Calorias',week.some(r=>r.kcal!=null)?fmt(sum(week,r=>r.kcal))+' kcal':'—')))}</div>
-      <div class="b-buttons b-dashboard-actions">${btn('retro',icon('plus')+' Registrar sessão anterior','','primary')}</div>
-      ${idle?hint('Já se passaram pelo menos '+b.profile.idle+' dias desde o último pedal.'):''}${legacyAgenda()}`;
+    return `<section class="b-card b-start-card"><div class="b-row"><h2>Nova sessão</h2><button type="button" class="btn b-start-goal" data-action="bike-session-goal" aria-label="Editar meta da próxima sessão: ${goalLabel(selected)}">${goalLabel(selected)}${icon('edit')}</button></div>
+      ${hint(nextGoal?'Meta personalizada para este pedal.':'Usando a meta padrão.')}<div class="b-start-actions">${btn('start',icon('play')+' Iniciar pedal','free','primary')}${btn('retro',icon('plus')+' Registrar sessão anterior','','secondary')}</div></section>
+      ${idle?hint('Já se passaram pelo menos '+b.profile.idle+' dias desde o último pedal.'):''}`;
   }
   function live(){
     const r=b.live;
@@ -375,6 +370,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       <div id="b-phase" aria-live="polite"></div><strong id="b-clock-phase"></strong><div id="b-goal"></div>
       <div class="b-controls">${btn('pause',r.since?'Pausar':'Retomar')}${btn('finish','Finalizar','','primary')}</div>
       ${btn('discard','Finalizar sem salvar',r.id,'b-discard')}
+      <div class="b-start-actions b-live-retro">${btn('retro',icon('plus')+' Registrar sessão anterior','','secondary')}</div>
       <small id="b-wake"></small></section>`;
   }
   function tick(){
@@ -413,7 +409,11 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     if(document.querySelector('#b-clock')){
       lastPhase=null;tick();timer=setInterval(tick,500);
     }
-    const input=document.querySelector('#bike-import');
+  }
+  function bindBackup(root){
+    const exportButton=root.querySelector('[data-action="bike-export"]');
+    if(exportButton)exportButton.onclick=()=>action('bike-export',{});
+    const input=root.querySelector('#bike-import');
     if(input)input.onchange=async()=>{
       const file=input.files[0],expected=raw;input.value='';if(!file)return;
       try{
@@ -421,21 +421,17 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         const data=validateBike(JSON.parse(await file.text()));
         if(!input.isConnected||!confirm('Substituir todos os dados da bicicleta, inclusive o pedal em andamento, por esta cópia com '+data.rides.length+' sessões? As mudanças no histórico serão sincronizadas quando você estiver conectado.'))return;
         save(x=>{for(const k of Object.keys(x))delete x[k];Object.assign(x,data)},expected);
-        tab='ride';render();toast('Cópia restaurada.');
+        period='all';nextGoal=null;closeModal(true);render();toast('Cópia restaurada.');
       }catch(e){toast(e.message)}
     };
   }
   function page(){
-    return `<section class="bike b-stack" data-bike><header class="page-heading b-page-heading"><h1>Bicicleta</h1></header>
-      ${error?hint(error):`<nav class="b-tabs" aria-label="Bicicleta">${Object.entries(tabs).map(([id,label])=>`<button type="button" data-action="bike-tab" data-id="${id}" ${tab===id?'aria-current="page"':''}>${label}</button>`).join('')}<button type="button" class="b-settings-icon" data-action="bike-profile" aria-label="Configurações da bicicleta" title="Configurações da bicicleta">${icon('gear')}</button></nav>
-      ${b.live&&tab!=='ride'?btn('tab','Voltar ao pedal em andamento','ride','primary'):''}
-      ${({ride:()=>b.live?live():overview(),history})[tab]()}`}
-      ${backup()}</section>`;
+    return `<section class="bike b-stack" data-bike><header class="page-heading b-page-heading"><h1>Bicicleta</h1><button type="button" class="b-settings-icon" data-action="bike-profile" aria-label="Configurações da bicicleta" title="Configurações da bicicleta">${icon('gear')}</button></header>
+      ${error?hint(error):(b.live?live():overview())+history()+legacyAgenda()}</section>`;
   }
   function action(name,{id}){
     try{
       switch(name.slice(5)){
-        case 'tab':if(Object.hasOwn(tabs,id))tab=id;break;
         case 'profile':return profile();
         case 'goal':return editGoal();
         case 'session-goal':return editSessionGoal();
@@ -458,5 +454,5 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       render();
     }catch(e){toast(e.message)}
   }
-  return {page,bind,action,reload:()=>{load();if(document.querySelector('.bike[data-bike]'))render()},hasLive:()=>!!b.live&&!error,refresh:()=>{if(!document.querySelector('dialog[open]')&&!document.querySelector('.bike :focus')&&tab!=='history'&&!b.live)render()}};
+  return {page,bind,action,reload:()=>{load();if(document.querySelector('.bike[data-bike]'))render()},hasLive:()=>!!b.live&&!error,refresh:()=>{if(!document.querySelector('dialog[open]')&&!document.querySelector('.bike :focus')&&!b.live)render()}};
 }
