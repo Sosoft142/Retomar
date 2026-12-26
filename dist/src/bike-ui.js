@@ -8,14 +8,16 @@ const date=(ms,time=false)=>new Date(ms).toLocaleString('pt-BR',{dateStyle:'shor
 const uid=()=>crypto.randomUUID();
 const sum=(xs,fn)=>xs.reduce((s,x)=>s+(fn(x)??0),0);
 const value=(f,k)=>f.elements.namedItem(k).value;
-const number=(f,k)=>value(f,k)===''?null:Number(value(f,k));
+const parseDecimal=v=>v.trim()===''?null:/^\d+(?:[,.]\d+)?$/.test(v.trim())?Number(v.trim().replace(',','.')):NaN;
+const number=(f,k)=>parseDecimal(value(f,k));
+const decimalText=v=>v==null||v===''?'':String(v).replace('.',',');
 const sorted=xs=>[...xs].sort((a,b)=>b.start-a.start);
 const need=(ok,msg)=>{if(!ok)throw Error(msg)};
 const precision=v=>v==null?'':+v.toFixed(4);
 const labelPlan=p=>(p.id==='free'?'Nova sessão':p.name)+(duration(p)?' · '+fmt(duration(p)/60)+' min':'');
 export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render,download,deviceId='local',onChanged=()=>{}}){
   let b=initialBike(),raw,error='',tab='ride',timer,lock,asking=false,wakeError=false;
-  let period='month',lastPhase;
+  let period='month',lastPhase,nextGoal=null;
   const freePlan=plans.find(p=>p.id==='free'),unit=()=>b.profile.km,factor=()=>unit()==='mi'?MILE:1;
   const dist=x=>x==null?null:x/factor(),distance=x=>fmt(dist(x),2)+' '+unit(),velocity=x=>fmt(dist(x))+' '+unit()+'/h';
   const toKm=(x,original)=>x==null?null:precision(dist(original))===x?original:x*factor();
@@ -24,7 +26,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   const panel=(title,body,action='')=>`<section class="b-card"><div class="b-row"><h2>${title}</h2>${action}</div>${body}</section>`;
   const hint=text=>`<p class="b-hint">${text}</p>`;
   const field=(name,label,v='',attr='',type='number')=>`<div class="field"><label for="b-${name}">${label}</label><input id="b-${name}" name="${name}" type="${type}" value="${esc(v)}" ${type==='number'?'inputmode="decimal" step="any"':''} ${attr}></div>`;
-  const metric=(k,label,v,min=0,max=99999)=>field(k,label,precision(v),`min="${min}" max="${max}"`);
+  const metric=(k,label,v,min=0,max=99999,required=false)=>field(k,label,decimalText(precision(v)),`inputmode="decimal" data-decimal data-min="${min}" data-max="${max}" ${required?'required':''}`,'text');
   const select=(name,label,current,choices)=>`<div class="field"><label for="b-${name}">${label}</label><select id="b-${name}" name="${name}">${Object.entries(choices).map(([v,t])=>`<option value="${esc(v)}" ${String(current)===v?'selected':''}>${esc(t)}</option>`).join('')}</select></div>`;
   const check=(name,label,yes)=>`<label class="b-check"><input type="checkbox" name="${name}" ${yes?'checked':''}>${label}</label>`;
   const grid=body=>`<div class="b-grid">${body}</div>`;
@@ -56,10 +58,25 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     const root=openModal(title,`<form class="bike b-form"><div class="formerror" role="alert"></div>${html}<div class="dialogactions b-form-actions"><button type="button" class="btn secondary" data-cancel>Cancelar</button><button type="submit" class="btn primary">${accept}</button></div></form>`,{className:'bike-dialog'});
     const f=root.querySelector('form');
     f.querySelector('[data-cancel]').onclick=()=>closeModal();
+    const decimals=[...f.querySelectorAll('[data-decimal]')];
+    for(const el of decimals)el.addEventListener('input',()=>{
+      if(el.value.includes('.')){const pos=el.selectionStart;el.value=el.value.replaceAll('.',',');if(pos!=null)el.setSelectionRange(pos,pos)}
+      el.setCustomValidity('');
+    });
+    function validateDecimals(){
+      for(const el of decimals){
+        el.setCustomValidity('');
+        if(el.disabled)continue;
+        const n=parseDecimal(el.value);
+        if(n!==null&&(!Number.isFinite(n)||n<Number(el.dataset.min)||n>Number(el.dataset.max))){
+          el.setCustomValidity('Informe um número válido entre '+decimalText(el.dataset.min)+' e '+decimalText(el.dataset.max)+'.');
+        }
+      }
+    }
     f.onsubmit=e=>{
       e.preventDefault();
       try{
-        if(!checkForm(f))return;
+        validateDecimals();if(!checkForm(f))return;
         need(expected===raw,'Dados alterados em outra janela. Reabra o formulário.');
         const previous=tab,msg=submit(f);closeModal(true);render();if(tab!==previous)document.querySelector('.b-tabs')?.scrollIntoView?.({block:'start'});if(msg)toast(msg);
       }catch(e){const el=f.querySelector('.formerror');el.textContent=e.message;el.scrollIntoView?.({block:'nearest'})}
@@ -76,22 +93,22 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   const maxGoal=(kind,u)=>kind==='time'?1440:kind==='distance'?Math.floor(1e6/(u==='mi'?MILE:1)):1e6;
   const goalFields=g=>grid(select('kind','Tipo de meta',g.kind,{time:'Tempo',distance:'Distância',kcal:'Calorias',none:'Sem meta'})+
     metric('target','Quantidade',goalInput(g)===''?null:goalInput(g),.01,maxGoal(g.kind,unit())));
-  function bindGoalFields(f,g){
+  function bindGoalFields(f,g,enabled=()=>true){
     const kind=f.elements.kind,target=f.elements.target,unitSelect=f.elements.namedItem('km');
     const label=f.querySelector('label[for="b-target"]'),field=target.closest('.field');
     let previousKind=g.kind,previousUnit=unit();
     const update=()=>{
       const k=kind.value,u=unitSelect?.value??unit();
-      if(k!==previousKind)target.value=k===g.kind?goalInput(g,u):'';
+      if(k!==previousKind)target.value=k===g.kind?decimalText(goalInput(g,u)):'';
       else if(k==='distance'&&u!==previousUnit&&target.value!==''){
-        const n=Number(target.value);
-        target.value=Number.isFinite(n)?(g.kind==='distance'&&n===goalInput(g,previousUnit)?goalInput(g,u):precision(n*(previousUnit==='mi'?MILE:1)/(u==='mi'?MILE:1))):'';
+        const n=parseDecimal(target.value);
+        target.value=Number.isFinite(n)?decimalText(g.kind==='distance'&&n===goalInput(g,previousUnit)?goalInput(g,u):precision(n*(previousUnit==='mi'?MILE:1)/(u==='mi'?MILE:1))):'';
       }
       previousKind=k;previousUnit=u;
-      target.disabled=k==='none';target.required=k!=='none';field.hidden=k==='none';
-      target.max=String(maxGoal(k,u));label.textContent=k==='none'?'Quantidade':'Quantidade ('+goalUnit(k,u)+')';
+      target.disabled=!enabled()||k==='none';target.required=enabled()&&k!=='none';field.hidden=k==='none';target.setCustomValidity('');
+      target.dataset.max=String(maxGoal(k,u));label.textContent=k==='none'?'Quantidade':'Quantidade ('+goalUnit(k,u)+')';
     };
-    kind.onchange=update;if(unitSelect)unitSelect.onchange=update;update();
+    kind.onchange=update;if(unitSelect)unitSelect.onchange=update;update();return update;
   }
   function readGoal(f,g){
     const kind=value(f,'kind'),u=f.elements.namedItem('km')?.value??unit();
@@ -109,6 +126,33 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       const next=readGoal(f,g);save(x=>{x.goal=next});return 'Meta salva.';
     });
     bindGoalFields(f,g);
+  }
+  const defaultGoal=()=>({...b.goal,split:'off'});
+  function sessionGoalFields(g,existing=false,mode=existing?'keep':'default'){
+    return select('goalMode','Meta da sessão',mode,{...(existing?{keep:'Manter meta da sessão · '+goalText(g)}:{}),default:'Usar meta padrão · '+goalText(b.goal),custom:'Personalizar esta sessão'})+
+      '<div data-session-goal>'+goalFields(g)+'</div>';
+  }
+  function bindSessionGoal(f,g){
+    const mode=f.elements.goalMode,custom=()=>mode.value==='custom',box=f.querySelector('[data-session-goal]');
+    const updateFields=bindGoalFields(f,g,custom);
+    const update=()=>{box.hidden=!custom();f.elements.kind.disabled=!custom();updateFields()};
+    mode.addEventListener('change',update);update();
+  }
+  function readSessionGoal(f,g){
+    const mode=value(f,'goalMode');
+    return mode==='keep'?g:mode==='default'?defaultGoal():readGoal(f,g);
+  }
+  function editSessionGoal(liveRide=false){
+    const g=liveRide?b.live.goal:nextGoal??defaultGoal();
+    const f=form(liveRide?'Meta do pedal em andamento':'Meta da próxima sessão',
+      sessionGoalFields(g,liveRide,liveRide?'keep':nextGoal?'custom':'default')+
+      hint('Esta escolha não altera a meta padrão nas configurações.'),f=>{
+        const goal=readSessionGoal(f,g);
+        if(liveRide)save(x=>{x.live.goal=goal});
+        else nextGoal=value(f,'goalMode')==='default'?null:goal;
+        return liveRide?'Meta da sessão atualizada.':'Meta da próxima sessão definida.';
+      });
+    bindSessionGoal(f,g);
   }
   const goalActual=(g,active,d,k)=>g.kind==='time'?active:g.kind==='distance'?d:g.kind==='kcal'?k:null;
   function goalResult(g,active,d,k){
@@ -160,15 +204,15 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     }
   }
   function session(r,finish=false){
-    const editing=!!r&&!finish;
-    r=r||{start:Date.now(),plan:freePlan,samples:[],goal:{...b.goal,split:'off'},met:''};
+    const editing=!!r&&!finish,existing=!!r;
+    r=r||{start:Date.now(),plan:freePlan,samples:[],goal:defaultGoal(),met:''};
     const f=form(finish?'Finalizar pedal':editing?'Editar sessão':'Registrar sessão',
       (finish?grid(stat('Tempo ativo',clock(r.active))+stat('Tempo total',clock(r.total)))+'<button type="button" class="btn b-discard">Finalizar sem salvar</button>':
         field('start','Data e hora',local(r.start),'required max="'+local()+'" min="1970-01-02T00:00"','datetime-local')+
-        field('active','Tempo ativo (min)',r.active!=null?precision(r.active/60):'','required min="0.01" max="1440"'))+
+        metric('active','Tempo ativo (min)',r.active!=null?r.active/60:null,.01,1440,true))+
       grid(metric('distance','Distância ('+unit()+')',dist(r.distance))+metric('kcal','Calorias (kcal)',r.kcal))+
       hint('Informe os valores do console, se disponíveis. Distância e calorias são opcionais.')+
-      (r.goal.kind==='none'?'':'<p class="b-hint b-goal-result" data-goal-result aria-live="polite"></p>')+
+      sessionGoalFields(r.goal,existing)+'<p class="b-hint b-goal-result" data-goal-result aria-live="polite"></p>'+
       '<details class="b-optional"><summary>Informações opcionais</summary>'+
       (finish?'':metric('pauses','Pausas (min)',r.active!=null?(r.total-r.active)/60:0,0,1440))+
       `<div class="field"><label for="b-notes">Observações</label><textarea name="notes" id="b-notes" maxlength="3000" rows="3" placeholder="Observações (opcional)">${esc(r.notes)}</textarea></div></details>`,f=>{
@@ -186,7 +230,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       const preserved=editing?r:{
         load:r.load??null,rpm:finish?(rpm.avg??r.rpm??null):r.rpm??null,rpmMax:r.rpmMax??rpm.max,speedMax:r.speedMax??vel.max,
         speedAvg:r.speedAvg??null,met:r.met||'',estimate:r.estimate??null,effort:r.effort??null,mood:r.mood??''};
-      const ride={...preserved,id:r.id||uid(),start,active,total,plan,goal:r.goal,samples:r.samples,distance:d,kcal,notes:value(f,'notes')};
+      const ride={...preserved,id:r.id||uid(),start,active,total,plan,goal:readSessionGoal(f,r.goal),samples:r.samples,distance:d,kcal,notes:value(f,'notes')};
       save(x=>{
         if(finish)x.live=null;
         if(editing)x.rides[x.rides.findIndex(t=>t.id===ride.id)]=ride;
@@ -195,24 +239,26 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       if(!editing){period='all';tab='history'}
       return 'Sessão salva no histórico.';
     },'Salvar sessão');
+    bindSessionGoal(f,r.goal);
     if(finish)f.querySelector('.b-discard').onclick=()=>discard(r.id,f);
     const result=f.querySelector('[data-goal-result]');
     if(result){
       const update=()=>{
         const active=finish?r.active:number(f,'active')==null?null:Math.round(number(f,'active')*60);
-        result.textContent=goalResult(r.goal,active,toKm(number(f,'distance'),r.distance),number(f,'kcal'));
+        try{const g=readSessionGoal(f,r.goal),d=toKm(number(f,'distance'),r.distance),k=number(f,'kcal');result.textContent=[active,d,k].some(Number.isNaN)?'':goalResult(g,active,d,k)}catch{result.textContent=''}
       };
-      f.addEventListener('input',update);update();
+      f.addEventListener('input',update);f.addEventListener('change',update);update();
     }
   }
   function start(appointment){
     need(!b.live,'Finalize o pedal em andamento antes de iniciar outro.');
     const now=Date.now();
     save(x=>{
-      const goal={...x.goal,split:'off'};
+      const goal=appointment?{...x.goal,split:'off'}:nextGoal??{...x.goal,split:'off'};
       x.live={id:uid(),start:now,since:now,bank:0,plan:freePlan,goal,samples:[],met:'',appointment};
       if(appointment)x.agenda=x.agenda.filter(a=>a.id!==appointment.id);
     });
+    if(!appointment)nextGoal=null;
     tab='ride';lastPhase=null;render();
     document.querySelector('.b-live')?.scrollIntoView?.({block:'start'});
   }
@@ -265,9 +311,10 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   }
   function overview(){
     const first=monday(day()),week=b.rides.filter(r=>day(r.start)>=first&&day(r.start)<=day()),g=b.goal;
+    const selected=nextGoal??g;
     const idle=bikeAlerts(b).find(a=>a.id==='idle'&&a.at<=Date.now());
-    return `<div class="b-overview"><section class="b-card b-start-card"><div class="b-row"><h2>Nova sessão</h2><button type="button" class="btn b-start-goal" data-action="bike-goal" aria-label="Editar meta: ${goalLabel(g)}">${goalLabel(g)}${icon('edit')}</button></div>
-      ${btn('start',icon('play')+' Iniciar pedal','free','primary')}</section>
+    return `<div class="b-overview"><section class="b-card b-start-card"><div class="b-row"><h2>Nova sessão</h2><button type="button" class="btn b-start-goal" data-action="bike-session-goal" aria-label="Editar meta da próxima sessão: ${goalLabel(selected)}">${goalLabel(selected)}${icon('edit')}</button></div>
+      ${hint(nextGoal?'Meta personalizada para este pedal.':'Usando a meta padrão.')}${btn('start',icon('play')+' Iniciar pedal','free','primary')}</section>
       ${panel('Esta semana',`<p class="b-count">${week.length} <span>de ${g.weekly} sessões</span></p>${bar(week.length,g.weekly)}`+
         grid(stat('Tempo ativo',clock(sum(week,r=>r.active)))+stat('Distância',week.some(r=>r.distance!=null)?distance(sum(week,r=>r.distance)):'—')+
         stat('Calorias',week.some(r=>r.kcal!=null)?fmt(sum(week,r=>r.kcal))+' kcal':'—')))}</div>
@@ -276,7 +323,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   }
   function live(){
     const r=b.live;
-    return `<section class="b-card b-live" data-ride-state="${r.since?'active':'paused'}"><div class="b-row"><h2>${esc(rideTitles([...b.rides,r]).get(r.id))}</h2></div>
+    return `<section class="b-card b-live" data-ride-state="${r.since?'active':'paused'}"><div class="b-row"><h2>${esc(rideTitles([...b.rides,r]).get(r.id))}</h2>${btn('live-goal',icon('edit')+' Meta')}</div>
       <div class="b-time"><span>${r.since?'Tempo ativo':'Em pausa'}</span><strong id="b-clock"></strong></div>
       <div id="b-phase" aria-live="polite"></div><strong id="b-clock-phase"></strong><div id="b-goal"></div>
       <div class="b-controls">${btn('pause',r.since?'Pausar':'Retomar')}${btn('finish','Finalizar','','primary')}</div>
@@ -344,6 +391,8 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         case 'tab':if(Object.hasOwn(tabs,id))tab=id;break;
         case 'profile':return profile();
         case 'goal':return editGoal();
+        case 'session-goal':return editSessionGoal();
+        case 'live-goal':return editSessionGoal(true);
         case 'start':return start();
         case 'scheduled':{const a=b.agenda.find(a=>a.id===id);need(a,'Agendamento não encontrado.');return start(a)}
         case 'pause':save(x=>x.live=toggleRide(x.live));break;
