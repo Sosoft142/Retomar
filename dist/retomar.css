@@ -2053,3 +2053,9 @@ dialog,.view-options-dialog,.item-editor[open]{
 .pwa-install .pwa-install-guide p{font-size:12px;margin:8px 0 0;line-height:1.4;color:inherit}
 .settings-stack>.pwa-install{margin-bottom:0}
 .settings-category>summary{font-size:15px;font-weight:600;line-height:1.35}
+
+/* Ações de organização juntas; área de destino visível sem expandir subitens. */
+.results-caption[hidden]{display:none}
+.workflow-tools [data-action$="-subitems"]{color:var(--accent)}
+.subitems-bar[data-drop-parent]{border-radius:var(--control-radius)}
+.subitems-bar[data-drop-parent].drop-zone-active{outline-width:2px;outline-offset:1px}

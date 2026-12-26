@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.15.8**, cache offline **v81**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.9**, cache offline **v82**. Produção: https://sosoft142.github.io/Retomar/
+- Planejamento: Expandir/Recolher todos os subitens junto a Selecionar; barra de subitens aceita arrastar para aninhar mesmo recolhida, mantendo o estado de expansão. Cabeçalho sem subtítulo.
 - Bicicleta: página única, sem abas Pedalar/Histórico. Nova sessão ocupa toda a largura, com registro anterior no mesmo cartão; Resumo reúne filtros, totais e meta semanal (progresso da semana atual permanece visível nos demais períodos). Histórico abaixo e backup nas configurações da bicicleta. Cronômetro, metas, edição, dados anteriores e sincronização preservados.
 - Bicicleta: histórico com espaçamento vertical reduzido nos cinco indicadores e nas linhas de sessão; fontes e estados de meta preservados.
 - Bicicleta: início/fim selecionáveis; fim e duração total calculam início automaticamente, preservando pausas, tempo ativo e segundos originais quando não editados. Histórico com cinco indicadores compactos (horário, duração, distância, calorias, meta), resultado verde/vermelho e neutro se sem meta ou sem leitura. Sem mudança de esquema: fim derivado de início e duração.
