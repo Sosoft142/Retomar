@@ -60,8 +60,8 @@ try{
   await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).items.leaf.parentId==='',DATA_KEY);
   await page.locator('.settings-trigger').click();
   const appearance=page.locator('.settings-category[data-category="Aparência"]'),sync=page.locator('.settings-category[data-category="Dados e sincronização"]');
-  await appearance.locator('summary').click();assert(await appearance.locator('#accent').isVisible());
-  await sync.locator('summary').click();assert(await sync.locator('[data-sync-label]').isVisible());
+  await appearance.locator(':scope > summary').click();assert(await appearance.locator('#accent').isVisible());
+  await sync.locator(':scope > summary').click();assert(await sync.locator('[data-sync-label]').isVisible());
   assert(await sync.locator('[data-action="export"]').isVisible());assert(await sync.locator('[data-action="import"]').isVisible());
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.screenshot({path:'qa/planning-drag-output/settings-'+width+'.png',fullPage:true});
