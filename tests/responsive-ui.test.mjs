@@ -113,6 +113,14 @@ test('paridade de uso entre PC, celular, lista e cartões',async t=>{
       await click('[data-action="workflow-undo"]');assert.equal(state().items.c.date,beforeChild.date);assert.equal(state().items.c.time,'00:00');await format();
 
     });
+    await t.test('configurações preservam categorias e dados ao sair e voltar',async()=>{
+      const before=raw();await click('.settings-trigger');
+      const cat=node('.settings-category[data-category="Aparência"]');cat.open=true;
+      assert.ok(cat.querySelector('#accent'));assert.ok(node('.settings-category[data-category="Dados e sincronização"] [data-sync-label]'));
+      assert.ok(node('.version').textContent.includes('Retomar · Versão'));
+      await click('.retomar-section[data-page="plan"]');await click('.settings-trigger');
+      assert.equal(node('.settings-category[data-category="Aparência"]').open,true);assert.equal(raw(),before);
+    });
   }finally{
     dom.window.close();for(const h of timers)clearTimeout(h);for(const h of intervals)clearInterval(h);globalThis.setTimeout=nativeTimeout;globalThis.setInterval=nativeInterval;
     for(const [key,descriptor] of originals){if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete globalThis[key];}

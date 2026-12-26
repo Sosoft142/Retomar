@@ -19,7 +19,8 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.15.11';
+const VERSION='1.15.12';
+const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
 let syncUI,planningUI,navigation,workflowUI,bikeUI,gymUI,topVideo,lastUndo=null,undoBusy=false;
@@ -152,6 +153,10 @@ function slideTab(previous){
   ],{duration:ui.motion==='strong'?350:210,easing:'cubic-bezier(.2,.75,.25,1)'});
 }
 function render(){
+  if(document.querySelector('.tracker-shell[data-page="settings"]')){
+    openSettingsCategories.clear();
+    document.querySelectorAll('.settings-category[open][data-category]').forEach(el=>openSettingsCategories.add(el.dataset.category));
+  }
   const oldTab=document.querySelector('.retomar-section.active');
   const previous=oldTab&&oldTab.dataset.page!==page&&effectEnabled('pages')?
     {left:oldTab.offsetLeft,width:oldTab.offsetWidth}:null;
@@ -321,6 +326,8 @@ function bindApp(){
     const titleElement=card.querySelector('h2'),title=titleElement?.textContent;if(!title)return;
     const details=document.createElement('details'),summary=document.createElement('summary');
     details.className='settings-category';
+    details.dataset.category=title;
+    details.open=openSettingsCategories.has(title);
     const glyph=card.querySelector('#top-video-form')?'video':card.querySelector('#accent')?'appearance':
       card.classList.contains('install-section')?'download':card.querySelector('#push-status-label')?'device':
       card.classList.contains('sync-card')?'cloud':card.querySelector('.settings-details')?'help':null;
@@ -336,6 +343,8 @@ function bindApp(){
     const status=heading?.querySelector('[role="status"]');
     if(status){status.classList.add('settings-status');details.append(status)}
     const indicator=heading?.querySelector('[data-sync-indicator]');if(indicator)summary.append(indicator);
+    const description=heading?.querySelector('p');
+    if(description){description.classList.add('field-help','settings-description');details.append(description)}
     (heading||titleElement).remove();
     while(card.firstChild)details.append(card.firstChild);card.append(details);
   });
