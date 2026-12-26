@@ -260,9 +260,9 @@
 .bike .b-session-row .b-link>strong{font-size:14px;font-weight:700}
 .bike .b-session-blobs{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr)) minmax(0,1.2fr);gap:6px;width:100%;min-width:0;margin:0}
 .bike .b-session-blobs .b-session-blob{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;min-width:0;padding:6px 8px;border:1px solid var(--line);border-radius:var(--control-radius);background:var(--glass);line-height:1.22;overflow-wrap:anywhere}
-.bike .b-session-blobs .b-blob-label{font-size:10px;line-height:1.25;color:var(--muted);font-weight:600}
-.bike .b-session-blobs .b-blob-value{font-size:12px;line-height:1.25;color:var(--ink);font-weight:700}
-.bike .b-session-blobs .b-blob-status{font-size:10px;line-height:1.25;color:inherit;font-weight:650}
+.bike .b-session-blobs .b-session-blob .b-blob-label{font-size:11px;line-height:1.25;color:var(--muted);font-weight:600}
+.bike .b-session-blobs .b-session-blob .b-blob-value{font-size:12px;line-height:1.25;color:var(--ink);font-weight:700}
+.bike .b-session-blobs .b-session-blob .b-blob-status{font-size:11px;line-height:1.25;color:inherit;font-weight:650}
 .bike .b-session-blobs .b-blob-goal.is-reached{background:#e4f4e9;border-color:#b7dfc4;color:#23643b}
 .bike .b-session-blobs .b-blob-goal.is-missed{background:#fbe9e9;border-color:#e8c2c5;color:#a0323c}
 .bike .b-session-blobs .is-reached :is(.b-blob-value,.b-blob-label),.bike .b-session-blobs .is-missed :is(.b-blob-value,.b-blob-label){color:inherit}

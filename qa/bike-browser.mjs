@@ -32,6 +32,9 @@ try{
   assert(layout.every(b=>b.x>=0&&b.right<=width+1&&b.width>0&&b.scroll<=b.client+1),JSON.stringify(layout));
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.screenshot({path:'qa/bike-browser-output/history-'+width+'.png'});
+  const labels=await row.locator('.b-blob-label').evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).fontSize)));assert(labels.every(n=>n===11));
+  await page.locator('[data-action="bike-detail"][data-id="missed"]').scrollIntoViewIfNeeded();
+  await page.screenshot({path:'qa/bike-browser-output/history-status-'+width+'.png'});
   await page.locator('[data-action="bike-retro"]').click();
   await page.locator('#b-end').fill('2026-12-10T00:20');
   await page.locator('#b-total').fill('25,5');assert.equal(await page.locator('#b-start').inputValue(),'2026-12-09T23:54');
