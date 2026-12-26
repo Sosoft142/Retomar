@@ -10,7 +10,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 await mkdir('qa/bike-browser-output',{recursive:true});
 try{
- for(const width of [320,360,768,1440]){
+ for(const width of [320,360,768,981,1440]){
   const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block',locale:'pt-BR',timezoneId:'America/Sao_Paulo',reducedMotion:'reduce'});
   await context.route('**/*',r=>r.request().url().startsWith(origin)||r.request().url().startsWith('data:')?r.continue():r.abort());
   const b=initialBike(),start=Date.now()-172800000;
@@ -33,6 +33,8 @@ try{
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.screenshot({path:'qa/bike-browser-output/history-'+width+'.png'});
   const labels=await row.locator('.b-blob-label').evaluateAll(els=>els.map(el=>parseFloat(getComputedStyle(el).fontSize)));assert(labels.every(n=>n===11));
+  const heights=await row.locator('.b-session-blob').evaluateAll(els=>els.map(el=>el.getBoundingClientRect().height));
+  assert(heights.every(h=>h<=54),JSON.stringify({width,heights}));
   await page.locator('[data-action="bike-detail"][data-id="missed"]').scrollIntoViewIfNeeded();
   await page.screenshot({path:'qa/bike-browser-output/history-status-'+width+'.png'});
   await page.locator('[data-action="bike-retro"]').click();
