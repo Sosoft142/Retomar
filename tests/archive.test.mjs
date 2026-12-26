@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,activeAreas,updateItem,validateState,migrateState,visibleItems,archivedItems,setArchived,completedToArchive,removeArea,deleteItem,undoDelete} from '../dist/src/domain.js';
+import {initialState,activeAreas,updateItem,validateState,migrateState,visibleItems,archivedItems,setArchived,completedToArchive,removeArea,deleteItem,undoDelete,itemRevisionKey,SCHEMA_VERSION} from '../dist/src/domain.js';
 import {Repository,DATA_KEY} from '../dist/src/repository.js';
 import {mergeStates,comparable} from '../dist/src/sync/merge.js';
 import {sealState,unsealState} from '../dist/src/sync/crypto.js';
@@ -9,7 +9,7 @@ import {dueReminders,defaults} from '../dist/src/planning.js';
 const clone=structuredClone;
 function fixture(){const s=initialState(),areaId=activeAreas(s)[0].id;for(const [id,fields] of [['parent',{}],['child',{parentId:'parent'}],['done',{status:'done'}],['canceled',{status:'canceled'}]])updateItem(s,id,{title:id,notes:'Preservar',areaId,date:'2026-11-05',time:'14:00',priority:'normal',status:'pending',...fields},'qa');return s;}
 test('migração v3 preserva identidade, revisões, conteúdo e vínculos sem modificar a origem',()=>{
- const s=fixture();s.schemaVersion=3;for(const t of Object.values(s.items))delete t.archived;const before=clone(s),next=migrateState(s);assert.deepEqual(s,before);assert.equal(next.schemaVersion,4);
+ const s=fixture();s.schemaVersion=3;for(const t of Object.values(s.items)){delete t.archived;delete t.fieldRevisions;}const before=clone(s),next=migrateState(s);assert.deepEqual(s,before);assert.equal(next.schemaVersion,SCHEMA_VERSION);
  for(const id in s.items){const {archived,...rest}=next.items[id];assert.equal(archived,false);assert.deepEqual(rest,s.items[id]);}validateState(next);
 });
 test('qualquer status pode ser arquivado e restaurado sem mudar conteúdo ou status',()=>{
@@ -25,7 +25,7 @@ test('arquivados e filhos de pai arquivado saem dos lembretes',()=>{
  const s=fixture(),prefs=defaults();prefs.timeZone='America/Sao_Paulo';const now=new Date('2026-11-05T13:00:00Z');assert.ok(dueReminders(s,prefs,now).some(t=>t.item.id==='child'));setArchived(s,'parent',true,'qa');assert.equal(dueReminders(s,prefs,now).some(t=>['parent','child'].includes(t.item.id)),false);
 });
 test('edição concorrente não é sobrescrita por comando de arquivar antigo',()=>{
- const s=fixture(),revision=JSON.stringify(s.items.done.revision);updateItem(s,'done',{notes:'Outra aba'},'other');assert.throws(()=>setArchived(s,'done',true,'qa',revision),/mudou/);assert.equal(s.items.done.archived,false);
+ const s=fixture(),revision=itemRevisionKey(s.items.done);updateItem(s,'done',{notes:'Outra aba'},'other');assert.throws(()=>setArchived(s,'done',true,'qa',revision),/mudou/);assert.equal(s.items.done.archived,false);
 });
 test('arquivo e edição offline convergem sem perder filho ou ressuscitar pai',()=>{
  const s=fixture(),a=clone(s),b=clone(s);setArchived(a,'parent',true,'a');updateItem(b,'child',{notes:'Offline'},'b');const merged=mergeStates(a,b);assert.equal(merged.items.child.notes,'Offline');assert.equal(visibleItems(merged).some(t=>t.id==='child'),false);assert.equal(comparable(merged),comparable(mergeStates(b,a)));assert.equal(comparable(merged),comparable(mergeStates(merged,merged)));

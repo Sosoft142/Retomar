@@ -1,5 +1,5 @@
 export const APP_ID='entrelinhas-vida';
-export const SCHEMA_VERSION=4;
+export const SCHEMA_VERSION=5;
 export const LEGACY_COLORS=['#687c61','#9a7456','#787194','#a16162','#587e91','#a28a45'];
 export const PALETTE=[['#14b8a6','Turquesa'],['#3b82f6','Azul vivo'],['#8b5cf6','Violeta'],['#ec4899','Rosa'],['#f97316','Laranja'],['#eab308','Amarelo'],['#22c55e','Verde'],['#06b6d4','Ciano'],['#6366f1','Índigo'],['#d946ef','Fúcsia'],['#ef4444','Vermelho'],['#84cc16','Lima'],['#0d9488','Petróleo'],['#2563eb','Cobalto'],['#a855f7','Ametista'],['#f43f5e','Coral']];
 export const COLORS=PALETTE.map(([c])=>c);
@@ -18,6 +18,46 @@ const ROOT_KEYS=['appId','schemaVersion','datasetId','clock','updatedAt','areas'
 const AREA_KEYS=['id','name','color','order','deleted','revision'];
 const ITEM_KEYS=['id','title','notes','areaId','parentId','date','time','status','priority','order','createdAt','updatedAt','deleted','archived','revision'];
 const rev=r=>shape(r,['counter','deviceId'])&&Number.isSafeInteger(r.counter)&&r.counter>=0&&str(r.deviceId,100)&&hasVisibleText(r.deviceId);
+// Unidades de conflito: prazo e posicionamento são indivisíveis para preservar invariantes.
+export const ITEM_GROUPS=Object.freeze({
+  title:['title'],notes:['notes'],schedule:['date','time'],status:['status'],
+  priority:['priority'],placement:['parentId','areaId','order'],archived:['archived'],
+  color:['color'],lifecycle:['deleted']
+});
+export function compareRevision(a,b){return a.counter-b.counter||(a.deviceId<b.deviceId?-1:a.deviceId>b.deviceId?1:0)}
+export const fieldRevision=(item,group)=>item.fieldRevisions?.overrides[group]??item.fieldRevisions?.base??item.revision;
+function validFieldRevisions(t){
+  if(!Object.hasOwn(t,'fieldRevisions'))return true;
+  const f=t.fieldRevisions;
+  return shape(f,['base','overrides'])&&rev(f.base)&&compareRevision(f.base,t.revision)<=0&&record(f.overrides)&&
+    Object.entries(f.overrides).every(([group,r])=>Object.hasOwn(ITEM_GROUPS,group)&&rev(r)&&compareRevision(r,t.revision)<=0);
+}
+// Codificação esparsa e determinística: uma revisão de base + apenas as exceções.
+export function setFieldRevisions(item,clocks){
+  const counts=new Map();
+  for(const group of Object.keys(ITEM_GROUPS)){
+    const r=clocks[group],key=JSON.stringify([r.counter,r.deviceId]),entry=counts.get(key);
+    if(entry)entry.count++;else counts.set(key,{r,count:1});
+  }
+  const base=[...counts.values()].sort((a,b)=>b.count-a.count||compareRevision(b.r,a.r))[0].r;
+  const overrides=Object.fromEntries(Object.keys(ITEM_GROUPS).filter(g=>compareRevision(clocks[g],base)!==0).map(g=>[g,clocks[g]]));
+  if(!Object.keys(overrides).length&&compareRevision(base,item.revision)===0)delete item.fieldRevisions;
+  else item.fieldRevisions={base,overrides};
+  return item;
+}
+// O token inclui todos os relógios, inclusive alterações combinadas que não
+// aumentam a revisão agregada, e os valores efetivos (inclusive a área herdada).
+// O token fica em memória nas ações/formulários, nunca é persistido.
+export const itemRevisionKey=t=>t?JSON.stringify([t.revision.counter,t.revision.deviceId,...Object.keys(ITEM_GROUPS).map(g=>{const r=fieldRevision(t,g);return [r.counter,r.deviceId,...ITEM_GROUPS[g].map(k=>Object.hasOwn(t,k)?[t[k]]:[])]})]):null;
+export function stampItemChanges(item,previous,revision,updatedAt){
+  const clocks=Object.fromEntries(Object.entries(ITEM_GROUPS).map(([group,fields])=>[
+    group,!previous||fields.some(k=>item[k]!==previous[k]&&!(k==='areaId'&&item.parentId&&item.parentId===previous.parentId))
+      ?revision:fieldRevision(previous,group)
+  ]));
+  item.revision=revision;item.updatedAt=updatedAt;return setFieldRevisions(item,clocks);
+}
+const validItemShape=t=>record(t)&&shape(t,[...ITEM_KEYS,...(Object.hasOwn(t,'color')?['color']:[]),...(Object.hasOwn(t,'fieldRevisions')?['fieldRevisions']:[])])&&
+  (!Object.hasOwn(t,'color')||(typeof t.color==='string'&&(t.color===''||/^#[0-9a-f]{6}$/i.test(t.color))));
 const safeId=id=>str(id,100)&&id&&!/[\p{White_Space}\p{Default_Ignorable_Code_Point}\p{Cc}\p{Cs}]/u.test(id)&&!['__proto__','constructor','prototype'].includes(id);
 export function validateState(s){
   if(!s||s.appId!==APP_ID)throw Error('Este arquivo não é um backup do Retomar.');
@@ -29,7 +69,7 @@ export function validateState(s){
   const ids=new Set();let maxClock=0;
   for(const [id,a] of areas){if(!safeId(id)||ids.has(id)||!shape(a,AREA_KEYS)||a.id!==id||!str(a.name,60)||!hasVisibleText(a.name)||![...COLORS,...LEGACY_COLORS].includes(a.color)||!Number.isSafeInteger(a.order)||a.order<0||typeof a.deleted!=='boolean'||!rev(a.revision))throw Error('Há uma área inválida no backup.');ids.add(id);maxClock=Math.max(maxClock,a.revision.counter)}
   if(!areas.some(([,a])=>!a.deleted))throw Error('O planejamento precisa de pelo menos uma área.');
-  for(const [id,t] of items){if(!safeId(id)||ids.has(id)||!(Object.hasOwn(t,'color')?shape(t,[...ITEM_KEYS,'color'])&&typeof t.color==='string'&&(t.color===''||/^#[0-9a-f]{6}$/i.test(t.color)):shape(t,ITEM_KEYS))||t.id!==id||!str(t.title,200)||!hasVisibleText(t.title)||!str(t.notes)||!STATUSES.includes(t.status)||!PRIORITIES.some(p=>p.id===t.priority)||!Number.isSafeInteger(t.order)||t.order<0||!str(t.date,10)||(t.date&&!validDate(t.date))||!str(t.time,5)||(t.time&&(!t.date||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)))||typeof t.deleted!=='boolean'||typeof t.archived!=='boolean'||!rev(t.revision)||!str(t.createdAt,50)||!Number.isFinite(Date.parse(t.createdAt))||!str(t.updatedAt,50)||!Number.isFinite(Date.parse(t.updatedAt))||!str(t.areaId,100)||(t.areaId!==''&&(!Object.hasOwn(s.areas,t.areaId)||(!t.deleted&&s.areas[t.areaId].deleted))))throw Error('Há um item inválido ou sem área correspondente no backup.');ids.add(id);maxClock=Math.max(maxClock,t.revision.counter)}
+  for(const [id,t] of items){if(!safeId(id)||ids.has(id)||!validItemShape(t)||t.id!==id||!str(t.title,200)||!hasVisibleText(t.title)||!str(t.notes)||!STATUSES.includes(t.status)||!PRIORITIES.some(p=>p.id===t.priority)||!Number.isSafeInteger(t.order)||t.order<0||!str(t.date,10)||(t.date&&!validDate(t.date))||!str(t.time,5)||(t.time&&(!t.date||!/^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)))||typeof t.deleted!=='boolean'||typeof t.archived!=='boolean'||!rev(t.revision)||!validFieldRevisions(t)||!str(t.createdAt,50)||!Number.isFinite(Date.parse(t.createdAt))||!str(t.updatedAt,50)||!Number.isFinite(Date.parse(t.updatedAt))||!str(t.areaId,100)||(t.areaId!==''&&(!Object.hasOwn(s.areas,t.areaId)||(!t.deleted&&s.areas[t.areaId].deleted))))throw Error('Há um item inválido ou sem área correspondente no backup.');ids.add(id);maxClock=Math.max(maxClock,t.revision.counter)}
   for(const [,t] of items){
     if(!str(t.parentId,100)||(t.parentId&&!safeId(t.parentId)))throw Error('Há um vínculo de subitem inválido no backup.');
     if(!t.deleted&&t.parentId){const parent=s.items[t.parentId];if(!Object.hasOwn(s.items,t.parentId)||parent.deleted||parent.parentId||parent.id===t.id||parent.areaId!==t.areaId)throw Error('Há um subitem sem item principal válido ou em outra área no backup.');}
@@ -37,12 +77,14 @@ export function validateState(s){
   if(s.clock<maxClock)throw Error('As revisões do backup são inconsistentes.');return s;
 }
 export function migrateState(input){
-  if(![1,2,3].includes(input?.schemaVersion))return validateState(input);
+  if(![1,2,3,4].includes(input?.schemaVersion))return validateState(input);
   const s=structuredClone(input),legacy=s.schemaVersion;s.schemaVersion=SCHEMA_VERSION;
   // A migração conserva identidade e revisões. O mapa de cores é determinístico.
   if(legacy===1){for(const a of Object.values(s.areas||{})){const i=LEGACY_COLORS.indexOf(a?.color);if(i>=0)a.color=COLORS[i]}
     Object.values(s.items||{}).sort((a,b)=>String(a?.createdAt).localeCompare(String(b?.createdAt))||String(a?.id).localeCompare(String(b?.id))).forEach((t,i)=>{t.order=i});}
-  for(const t of Object.values(s.items||{}))if(t&&typeof t==='object'){if(legacy<3&&t.parentId)throw Error('O backup declara uma versão antiga, mas contém vínculos de subitens. Preserve o arquivo original.');if(legacy<3)t.parentId='';if(Object.hasOwn(t,'archived')&&t.archived!==false)throw Error('O backup antigo contém arquivamento incompatível. Preserve o arquivo original.');t.archived=false;}
+  if(legacy<4)for(const t of Object.values(s.items||{}))if(t&&typeof t==='object'){if(legacy<3&&t.parentId)throw Error('O backup declara uma versão antiga, mas contém vínculos de subitens. Preserve o arquivo original.');if(legacy<3)t.parentId='';if(Object.hasOwn(t,'archived')&&t.archived!==false)throw Error('O backup antigo contém arquivamento incompatível. Preserve o arquivo original.');t.archived=false;}
+  // Registros antigos usam sua revisão original como base de todos os campos.
+  if(Object.values(s.items||{}).some(t=>t&&Object.hasOwn(t,'fieldRevisions')))throw Error('O backup antigo contém revisões de campos incompatíveis. Preserve o arquivo original.');
   return validateState(s);
 }
 export const activeAreas=s=>Object.values(s.areas).filter(a=>!a.deleted).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));
@@ -67,16 +109,16 @@ export function localDate(d=new Date()){return `${d.getFullYear()}-${String(d.ge
 export function stamp(s,deviceId){if(s.clock>=Number.MAX_SAFE_INTEGER)throw Error('O limite de revisões foi atingido. Exporte uma cópia dos dados.');return {counter:++s.clock,deviceId}}
 export function updateItem(s,id,fields,deviceId){
   const prev=s.items[id];if(prev?.deleted)throw Error('Este item foi excluído em outra janela.');
-  if(prev&&fields.expectedRevision&&JSON.stringify(prev.revision)!==fields.expectedRevision)throw Error('Este item mudou em outra janela. Feche e abra o formulário para conferir a versão atual.');
+  if(prev&&fields.expectedRevision&&itemRevisionKey(prev)!==fields.expectedRevision)throw Error('Este item mudou em outra janela. Feche e abra o formulário para conferir a versão atual.');
   const {expectedRevision,...data}=fields,parentId=data.parentId??prev?.parentId??'';
   if(typeof parentId!=='string')throw Error('Escolha um item principal válido.');
   let areaId=data.areaId??prev?.areaId??'';
   if(parentId){const parent=s.items[parentId];if(!Object.hasOwn(s.items,parentId)||parent.deleted||parent.parentId||parent.id===id||parent.archived&&(!prev||prev.parentId!==parentId))throw Error('O item principal não está mais disponível ou não pode receber subitens.');if(subitemsOf(s,id).length)throw Error('Um item que já tem subitens não pode virar subitem.');areaId=parent.areaId;}
   const changedParent=!!prev&&prev.parentId!==parentId;
   let order=data.order??(prev&&!changedParent?prev.order:prev?Math.max(-1,...activeItems(s).filter(t=>t.id!==id&&t.parentId===parentId).map(t=>t.order))+1:0);
-  if(!prev&&data.order===undefined){const siblings=activeItems(s).filter(t=>t.parentId===parentId).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));siblings.forEach((item,index)=>{const next=index+1;if(item.order!==next){item.order=next;item.revision=stamp(s,deviceId)}});order=0}
+  if(!prev&&data.order===undefined){const siblings=activeItems(s).filter(t=>t.parentId===parentId).sort((a,b)=>a.order-b.order||a.id.localeCompare(b.id));siblings.forEach((item,index)=>{const next=index+1;if(item.order!==next){const before={...item};item.order=next;stampItemChanges(item,before,stamp(s,deviceId),new Date().toISOString())}});order=0}
   const now=new Date().toISOString();
-  s.items[id]={id,archived:false,createdAt:prev?.createdAt||now,...prev,...data,parentId,areaId,order,deleted:false,updatedAt:now,revision:stamp(s,deviceId)};
+  s.items[id]=stampItemChanges({id,archived:false,createdAt:prev?.createdAt||now,...prev,...data,parentId,areaId,order,deleted:false},prev,stamp(s,deviceId),now);
   // A área do subitem é uma cópia derivada do pai, não uma edição do seu conteúdo.
   if(!parentId&&prev&&prev.areaId!==areaId)for(const child of subitemsOf(s,id))child.areaId=areaId;
   return s.items[id];
@@ -84,19 +126,19 @@ export function updateItem(s,id,fields,deviceId){
 export function deleteItem(s,id,deviceId){
   const t=s.items[id];if(!t||t.deleted)throw Error('Este item já foi excluído.');
   const children=subitemsOf(s,id),now=new Date().toISOString();
-  for(const item of [t,...children]){item.deleted=true;item.updatedAt=now;item.revision=stamp(s,deviceId);}
+  for(const item of [t,...children]){const before={...item};item.deleted=true;stampItemChanges(item,before,stamp(s,deviceId),now);}
   return {...structuredClone(t),subitems:children.map(x=>structuredClone(x))};
 }
 export function undoDelete(s,deleted,deviceId){
   const markers=[deleted,...(deleted.subitems||[])];
-  for(const marker of markers){const t=s.items[marker.id];if(!t?.deleted||JSON.stringify(t.revision)!==JSON.stringify(marker.revision))throw Error('O item ou seus subitens receberam outra alteração e não podem ser restaurados por esta ação.');}
-  for(const marker of markers){const t=s.items[marker.id];if(s.areas[t.areaId]?.deleted)t.areaId=activeAreas(s)[0].id;const parent=s.items[t.parentId];if(t.parentId&&(!parent||parent.deleted||parent.parentId))t.parentId='';if(t.parentId)t.areaId=parent.areaId;t.deleted=false;t.updatedAt=new Date().toISOString();t.revision=stamp(s,deviceId);}
+  for(const marker of markers){const t=s.items[marker.id];if(!t?.deleted||itemRevisionKey(t)!==itemRevisionKey(marker))throw Error('O item ou seus subitens receberam outra alteração e não podem ser restaurados por esta ação.');}
+  for(const marker of markers){const t=s.items[marker.id],before={...t};if(s.areas[t.areaId]?.deleted)t.areaId=activeAreas(s)[0].id;const parent=s.items[t.parentId];if(t.parentId&&(!parent||parent.deleted||parent.parentId))t.parentId='';if(t.parentId)t.areaId=parent.areaId;t.deleted=false;stampItemChanges(t,before,stamp(s,deviceId),new Date().toISOString());}
 }
 export function removeArea(s,id,target,deviceId){const a=s.areas[id];if(!a||a.deleted)throw Error('Esta área já foi removida.');if(activeAreas(s).length<2)throw Error('Mantenha pelo menos uma área.');const linked=rootItems(s).filter(t=>t.areaId===id);if(linked.length&&(!s.areas[target]||s.areas[target].deleted||target===id))throw Error('Escolha uma área para receber os itens.');for(const t of linked)updateItem(s,t.id,{areaId:target},deviceId);a.deleted=true;a.revision=stamp(s,deviceId)}
 export function reorderAreas(s,id,beforeId,deviceId){const list=activeAreas(s),moving=list.find(a=>a.id===id);if(!moving)throw Error('Esta área não está mais disponível.');const rest=list.filter(a=>a.id!==id);const at=beforeId?rest.findIndex(a=>a.id===beforeId):-1;rest.splice(at<0?rest.length:at,0,moving);rest.forEach((a,i)=>{if(a.order!==i){a.order=i;a.revision=stamp(s,deviceId)}})}
 export function moveItem(s,id,{beforeId=null,areaId,priority,parentId,expectedRevision}={},deviceId){
   const t=s.items[id];if(!t||t.deleted)throw Error('Este item não está mais disponível.');
-  if(expectedRevision&&JSON.stringify(t.revision)!==expectedRevision)throw Error('Este item mudou em outra janela. Reabra a organização para conferir a versão atual.');
+  if(expectedRevision&&itemRevisionKey(t)!==expectedRevision)throw Error('Este item mudou em outra janela. Reabra a organização para conferir a versão atual.');
   if(isArchived(s,t))throw Error('Restaure a tarefa antes de reorganizar.');
   areaId=areaId??t.areaId;if(parentId===undefined)parentId=t.parentId&&areaId!==t.areaId?'':t.parentId;
   if(parentId){const parent=s.items[parentId];if(!parent||parent.deleted||parent.parentId||parent.id===id)throw Error('Escolha um item principal válido.');areaId=parent.areaId;}
@@ -136,4 +178,4 @@ export function selectItems(items,{status='all',scope='all',query='',priority='a
   const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'23:59').localeCompare(b.time||'23:59');const byPriority=(a,b)=>PRIORITIES.findIndex(p=>p.id===a.priority)-PRIORITIES.findIndex(p=>p.id===b.priority);
   return result.sort((a,b)=>(order==='manual'?a.order-b.order:order==='title'?a.title.localeCompare(b.title,'pt-BR'):order==='newest'?b.createdAt.localeCompare(a.createdAt):order==='priority'?byPriority(a,b)||a.order-b.order||byDate(a,b):byDate(a,b)||byPriority(a,b))||a.id.localeCompare(b.id));
 }
-export function restoreSnapshot(current,candidate,deviceId){const next=structuredClone(validateState(candidate));next.clock=Math.max(current.clock,next.clock);for(const kind of ['areas','items']){for(const [id,entity] of Object.entries(current[kind]))if(!next[kind][id])next[kind][id]={...structuredClone(entity),deleted:true};for(const entity of Object.values(next[kind]))entity.revision=stamp(next,deviceId)}next.updatedAt=new Date().toISOString();return validateState(next)}
+export function restoreSnapshot(current,candidate,deviceId){const next=structuredClone(validateState(candidate));next.clock=Math.max(current.clock,next.clock);for(const kind of ['areas','items']){for(const [id,entity] of Object.entries(current[kind]))if(!next[kind][id])next[kind][id]={...structuredClone(entity),deleted:true};for(const entity of Object.values(next[kind])){entity.revision=stamp(next,deviceId);if(kind==='items')delete entity.fieldRevisions}}next.updatedAt=new Date().toISOString();return validateState(next)}

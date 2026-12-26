@@ -1,4 +1,4 @@
-import {PRIORITIES,STATUS_LABELS,updateItem,activeAreas} from './domain.js';
+import {PRIORITIES,STATUS_LABELS,updateItem,activeAreas,itemRevisionKey} from './domain.js';
 import {batchTargets,bulkChange,cleanView} from './workflows.js';
 import {submitOnce,checkForm,bindItemSchedule,restoreUIFocus,clearFieldError} from './forms.js';
 
@@ -39,7 +39,7 @@ export function createWorkflowUI({getState,getView,getSelectable,getUndo,onUndo,
     if(child)id=child;
     const task=getState().items[id];if(!task||task.deleted)throw Error('Esta tarefa não está mais disponível.');
     if(!['deadline','priority','status','title','areaId'].includes(field))return;
-    const revision=JSON.stringify(task.revision),label=field==='title'?'Alterar título':field==='areaId'?'Alterar área':field==='deadline'?'Alterar prazo':field==='priority'?'Alterar prioridade':'Alterar andamento';
+    const revision=itemRevisionKey(task),label=field==='title'?'Alterar título':field==='areaId'?'Alterar área':field==='deadline'?'Alterar prazo':field==='priority'?'Alterar prioridade':'Alterar andamento';
     const fields=field==='title'?`<div class="field"><label for="quick-value">Título</label><textarea id="quick-value" required maxlength="200">${esc(task.title)}</textarea></div>`:field==='areaId'?`<div class="field"><label for="quick-value">Área</label><select id="quick-value">${options([['','Sem área'],...activeAreas(getState()).map(a=>[a.id,a.name])],task.areaId)}</select></div>`:field==='deadline'?`<div class="fieldsrow"><div class="field"><label for="quick-date">Data <span id="quick-date-optional">· opcional</span></label><input id="quick-date" type="date" min="1900-01-01" max="2200-12-31" value="${task.date}"></div><div class="field"><label for="quick-time">Horário · opcional</label><input id="quick-time" type="time" step="60" value="${task.time}"></div></div><small class="field-help" id="quick-schedule-help"></small><button type="button" class="textbtn" id="quick-clear">Remover data e horário</button>`:`<div class="field"><label for="quick-value">${field==='priority'?'Prioridade':'Andamento'}</label><select id="quick-value">${options(field==='priority'?priorities:statuses,task[field])}</select></div>`;
     const root=openModal(label,`<form>${error()}<p class="quick-task-name">${esc(task.title)}</p>${child?'<p class="field-help">A área será aplicada à tarefa principal e a todos os seus subitens.</p>':''}${fields}${actions('Salvar alteração')}</form>`,{className:'quick-dialog'});
     const schedule=field==='deadline'?bindItemSchedule({dateInput:root.querySelector('#quick-date'),timeInput:root.querySelector('#quick-time'),dateOptional:root.querySelector('#quick-date-optional'),help:root.querySelector('#quick-schedule-help'),clearButton:root.querySelector('#quick-clear'),onClear:()=>root.querySelector('#quick-date').dispatchEvent(new root.ownerDocument.defaultView.Event('change',{bubbles:true}))}):null;
