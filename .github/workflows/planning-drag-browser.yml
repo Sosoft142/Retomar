@@ -1,0 +1,30 @@
+name: Planejamento — revisão de arraste e interface
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'dist/src/app.js'
+      - 'dist/src/drag.js'
+      - 'dist/src/domain.js'
+      - 'dist/src/workflow-ui.js'
+      - 'dist/retomar.css'
+      - 'qa/planning-drag-browser.mjs'
+      - '.github/workflows/planning-drag-browser.yml'
+permissions:
+  contents: read
+jobs:
+  planning-drag-browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.51.1
+      - run: node qa/planning-drag-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: planning-drag-screenshots
+          path: qa/planning-drag-output/
+          if-no-files-found: ignore

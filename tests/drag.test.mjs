@@ -21,6 +21,15 @@ test('alças preservam rolagem, arraste por mouse/toque e alternativa por teclad
     await t.test('mouse move a partir da alça e informa destino correto',()=>{
       pointer(handle,'pointerdown');pointer(root,'pointermove','mouse',20,260);assert.equal(a.classList.contains('is-dragging'),true);pointer(root,'pointerup','mouse',20,260);assert.deepEqual(drops.pop(),{type:'item',id:'a',target:{node:b,type:'item',id:'b',position:'after'}});assert.equal(w.document.querySelector('.drag-ghost'),null);
     });
+    await t.test('barra recolhida aceita destino de subitem com mouse e toque, sem mover para si',()=>{
+      const zone=w.document.createElement('div');zone.dataset.dropParent='b';zone.setAttribute('data-drop-collapsed','');zone.innerHTML='<button>2 subitens</button>';b.append(zone);
+      w.document.elementFromPoint=()=>zone.firstElementChild;
+      pointer(handle,'pointerdown');pointer(root,'pointermove','mouse',20,250);assert.ok(zone.classList.contains('drop-zone-active'));
+      pointer(root,'pointerup','mouse',20,250);assert.deepEqual(drops.pop(),{type:'item',id:'a',target:{node:zone,type:'parent',id:'b',position:'inside'}});
+      pointer(handle,'pointerdown','touch');hold();pointer(root,'pointermove','touch',20,250);pointer(root,'pointerup','touch',20,250);assert.equal(drops.pop().target.id,'b');
+      zone.dataset.dropParent='a';pointer(handle,'pointerdown');pointer(root,'pointermove','mouse',20,250);assert.equal(zone.classList.contains('drop-zone-active'),false);pointer(root,'pointerup','mouse',20,250);assert.equal(drops.length,0);
+      zone.remove();w.document.elementFromPoint=()=>b;
+    });
     await t.test('card de tarefa inicia pelo corpo, preserva controles e aceita teclado',()=>{
       pointer(card.querySelector('p'),'pointerdown','mouse',10,500);pointer(root,'pointermove','mouse',20,260);assert.equal(card.classList.contains('is-dragging'),true);pointer(root,'pointerup','mouse',20,260);assert.equal(drops.pop().id,'c');
       pointer(card.querySelector('p'),'pointerdown','touch',10,500);hold();pointer(root,'pointermove','touch',20,260);pointer(root,'pointerup','touch',20,260);assert.equal(drops.pop().id,'c');

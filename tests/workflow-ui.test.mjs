@@ -63,7 +63,12 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
     });
     await t.test('controle global recolhe e expande, inclusive com busca, sem editar dados',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY);
-      await click('[data-action="collapse-subitems"]');assert.equal(w.document.querySelector('#subitems-p [data-drag-item="c"]'),null);
+      assert.equal(node('[data-action="workflow-mode"]').nextElementSibling.dataset.action,'collapse-subitems');
+      assert.equal(node('#results-summary').hidden,true);
+      assert.equal(w.document.querySelector('.brandcaption'),null);
+      await click('[data-action="collapse-subitems"]');
+      assert.ok(node('[data-drag-item="p"] > .subitems-bar[data-drop-parent="p"]').hasAttribute('data-drop-collapsed'));
+      assert.equal(node('[data-action="workflow-mode"]').nextElementSibling.dataset.action,'expand-subitems');assert.equal(w.document.querySelector('#subitems-p [data-drag-item="c"]'),null);
       assert.ok(node('[data-action="expand-subitems"]'));await click('[data-action="expand-subitems"]');assert.ok(node('#subitems-p [data-drag-item="c"]'));
       fill('#search-input','Teste p');await settle();await click('[data-action="collapse-subitems"]');assert.equal(w.document.querySelector('[data-drag-item="c"]'),null);
       await click('[data-action="expand-subitems"]');assert.ok(node('#subitems-p [data-drag-item="c"]'));await click('[data-action="clear"]');assert.equal(w.localStorage.getItem(DATA_KEY),raw);
