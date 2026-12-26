@@ -220,7 +220,7 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
 
     await t.test('Academia edita roteiro, miniaturas, ordem e marcações sem alterar tarefas',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY),gymKey='entrelinhas-vida:gym:v1';w.confirm=()=>true;
-      await click('[data-action="page"][data-page="gym"]');assert.equal(w.document.title,'Academia · Retomar');assert.equal(w.document.querySelectorAll('.gym-tab').length,4);assert.ok(node('.gym-header .page-heading h1'));assert.ok(node('.gym-header [data-action="gym-personalize"]'));assert.ok(node('.gym-header [data-action="gym-new-workout"]'));assert.equal(w.document.querySelectorAll('[data-gym-exercise]').length,4);
+      assert.deepEqual([...w.document.querySelectorAll('.retomar-sections [data-page]')].map(b=>b.dataset.page),['plan','bike','gym']);await click('[data-action="page"][data-page="gym"]');assert.equal(w.document.title,'Academia · Retomar');assert.equal(w.document.querySelectorAll('.gym-tab').length,4);assert.ok(node('.gym-header .page-heading h1'));assert.ok(node('.gym-header [data-action="gym-personalize"]'));assert.ok(node('.gym-header [data-action="gym-new-workout"]'));assert.equal(w.document.querySelectorAll('[data-gym-exercise]').length,4);
       await click('[data-action="gym-edit-exercise"][data-id="segunda-hip"]');fill('#gym-name','Elevação editada');fill('#gym-sets','3');fill('#gym-load','25 kg');fill('#gym-description','Orientação editada https://youtu.be/lltSvOW-wfI');await submit();
       assert.equal(JSON.parse(w.localStorage.getItem(gymKey)).workouts[0].exercises[0].name,'Elevação editada');assert.match(node('[data-gym-exercise="segunda-hip"]').textContent,/25 kg/);assert.ok(node('[data-gym-exercise="segunda-hip"] [data-gym-video]'));
       await click('[data-action="gym-order"]');await click('[data-action="gym-move-exercise"][data-id="segunda-hip"][data-delta="1"]');assert.equal(w.document.querySelector('[data-gym-exercise]').dataset.gymExercise,'segunda-abd');
@@ -235,10 +235,10 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
     await t.test('deslizes integrados alternam guias e treinos, preservando formulários e seleção',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY);
       const gesture=async(selector,dx=150,dy=0)=>{const el=node(selector);for(const [type,x,y] of [['pointerdown',300,300],['pointermove',300+dx,300+dy],['pointerup',300+dx,300+dy]]){const e=new w.Event(type,{bubbles:true,cancelable:true});Object.assign(e,{pointerId:1,pointerType:'touch',button:0,isPrimary:true,clientX:x,clientY:y});el.dispatchEvent(e);}await settle();};
-      await gesture('.retomar-sections',-150);assert.equal(w.document.title,'Academia · Retomar');const first=node('.gym-page').dataset.gymWorkout;
+      await gesture('.retomar-sections',-150);assert.equal(w.document.title,'Bicicleta · Retomar');await gesture('.retomar-sections',-150);assert.equal(w.document.title,'Academia · Retomar');const first=node('.gym-page').dataset.gymWorkout;
       await gesture('.gym-workout-content',-150);const second=node('.gym-page').dataset.gymWorkout;assert.notEqual(second,first);await gesture('.gym-workout-content',0,180);assert.equal(node('.gym-page').dataset.gymWorkout,second);
       await new Promise(resolve=>nativeTimeout(resolve,410));await click('[data-action="gym-personalize"]');await gesture('.retomar-sections');assert.equal(w.document.title,'Academia · Retomar');assert.ok(node('dialog[open]'));await click('#gym-cancel');
-      await gesture('.gym-workout-content');assert.equal(node('.gym-page').dataset.gymWorkout,first);await gesture('.retomar-sections');assert.equal(w.document.title,'Planejamento · Retomar');
+      await gesture('.gym-workout-content');assert.equal(node('.gym-page').dataset.gymWorkout,first);await gesture('.retomar-sections');assert.equal(w.document.title,'Bicicleta · Retomar');await gesture('.retomar-sections');assert.equal(w.document.title,'Planejamento · Retomar');
       await new Promise(resolve=>nativeTimeout(resolve,410));await click('[data-action="workflow-mode"]');await gesture('.retomar-sections',-150);assert.equal(w.document.title,'Planejamento · Retomar');await click('[data-action="workflow-mode"]');assert.equal(w.localStorage.getItem(DATA_KEY),raw);
     });
 
