@@ -358,7 +358,7 @@ test('fim e duração calculam início, preservam segundos e apresentam cinco in
   const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
   globalThis.window=w;globalThis.document=w.document;
   const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
-  const old={...ride,start:+new Date('2026-12-10T18:15:37'),total:1100};initial.rides.push(old);storage.setItem(BIKE_KEY,JSON.stringify(initial));
+  const old={...ride,start:+new Date('2026-12-10T18:15:37'),total:1100,kcal:null};initial.rides.push(old);storage.setItem(BIKE_KEY,JSON.stringify(initial));
   const ui=createBikeUI({storage,render:()=>{document.querySelector('main').innerHTML=ui.page()},icon:()=>'',esc:x=>String(x??''),toast:()=>{},closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
   const data=()=>JSON.parse(storage.getItem(BIKE_KEY)),form=()=>root.querySelector('form');
   const change=(f,k,v)=>{f.elements[k].value=v;f.elements[k].dispatchEvent(new w.Event('input',{bubbles:true}));f.elements[k].dispatchEvent(new w.Event('change',{bubbles:true}))};
