@@ -2059,3 +2059,9 @@ dialog,.view-options-dialog,.item-editor[open]{
 .workflow-tools [data-action$="-subitems"]{color:var(--accent)}
 .subitems-bar[data-drop-parent]{border-radius:var(--control-radius)}
 .subitems-bar[data-drop-parent].drop-zone-active{outline-width:2px;outline-offset:1px}
+
+/* Configurações: área de toque e foco inequívocos, mantendo a identidade do Retomar. */
+.settings-category>summary{min-height:44px;box-sizing:border-box;cursor:pointer}
+.settings-category>summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:8px}
+.settings-category .settings-description{margin:0 0 12px}
+.settings-stack .settings-buttons{flex-wrap:wrap}

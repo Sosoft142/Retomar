@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.15.12 — 26/12/2026
+- Configurações: categorias mantêm a expansão entre atualizações e retornos; foco, descrições e área de toque revisados. Backup e motor de sincronização preservados. Cache v85.
+
 ## 1.15.11 — 26/12/2026
 - Sincronização do planejamento por campo/grupo: alterações offline independentes na mesma tarefa são combinadas, preservando exclusões e vínculos. Conflitos no mesmo campo usam revisão lógica e desempate determinístico.
 - Migração compatível com backups dos esquemas 1–4, proteção de formulários desatualizados e releitura antes do envio ao Gist. Atualize todos os dispositivos antes de sincronizar.

@@ -58,6 +58,15 @@ try{
   await expand.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');assert.equal(await page.locator('#subitems-parent [data-drag-item="leaf"]').count(),1);
   await page.locator('[data-action="workflow-undo"]').click();
   await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).items.leaf.parentId==='',DATA_KEY);
-  assert.deepEqual(errors,[]);console.log('PASS planejamento '+width+' px');await context.close();
+  await page.locator('.settings-trigger').click();
+  const appearance=page.locator('.settings-category[data-category="Aparência"]'),sync=page.locator('.settings-category[data-category="Dados e sincronização"]');
+  await appearance.locator(':scope > summary').click();assert(await appearance.locator('#accent').isVisible());
+  await sync.locator(':scope > summary').click();assert(await sync.locator('[data-sync-label]').isVisible());
+  assert(await sync.locator('[data-action="export"]').isVisible());assert(await sync.locator('[data-action="import"]').isVisible());
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.screenshot({path:'qa/planning-drag-output/settings-'+width+'.png',fullPage:true});
+  await page.locator('.retomar-section[data-page="plan"]').click();await page.locator('.settings-trigger').click();
+  assert(await appearance.evaluate(el=>el.open));assert(await sync.evaluate(el=>el.open));
+  assert.deepEqual(errors,[]);console.log('PASS planejamento e configurações '+width+' px');await context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r))}
