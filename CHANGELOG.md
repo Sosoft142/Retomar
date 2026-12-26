@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.15.10 — 26/12/2026
+- Cache offline isolado ao shell atual e ao escopo do Retomar; proteção reforçada no transporte compartilhado.
+
 ## 1.15.5 — 22/12/2026
 
 - Bicicleta: títulos automáticos no histórico, detalhes e cronômetro por data, dia da semana e turno, com numeração cronológica quando repetidos. Sessões antigas são exibidas no novo padrão sem regravar os dados. Cartão Nova sessão. Cache v78.
