@@ -1,10 +1,10 @@
 # Estado atual — Retomar
 
-- Versão **1.15.22**, cache offline **v95**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.23**, cache offline **v96**. Produção: https://sosoft142.github.io/Retomar/
 - Recurso de vídeo no topo retirado do aplicativo, código e cache. Gists antigos não são excluídos automaticamente.
 - Preferências complementares em retomar-preferences.enc.json: desfoque de janelas, agrupamento e ordens do Planejamento, fuso escolhido e opções da central de lembretes. Adiamentos, filtros temporários, recolhimento e notificações push continuam locais. A conexão exibe a conferência de cada categoria, e erros em arquivos companheiros não impedem as restantes.
 - Academia sincronizada por campo e marcação diária em retomar-academia.enc.json. Backup manual v2 mantido. Cópia local antes da primeira substituição de dados existentes.
-- Desfoque atrás das janelas sincronizado, compartilhado ou por guia. Prévia em Aparência.
+- Desfoque atrás das janelas sincronizado, compartilhado ou por guia: desligado, leve (1 px), moderado (2 px), forte (5 px) e muito forte (12 px). As intensidades anteriores mantêm seu efeito e recebem os novos nomes. Prévia em Aparência.
 - Aparência compartilhada e perfis sincronizados por campo em arquivo criptografado separado no Gist. Migração preserva ajustes antigos personalizados diante de padrões sem revisão; cópia de recuperação antes de substituição remota, com restauração explícita. Movimento reduzido segue o sistema de cada aparelho.
 - Academia: configurações e backup na engrenagem. A guia segue Aparência e preserva cores por treino e exercício.
 - 14 paletas fixas, independentes do ritmo e da intensidade. A seleção automática anterior passa a Originais ou Quentes conforme a intensidade salva.
