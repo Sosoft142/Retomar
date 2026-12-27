@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.17.2 — 27/12/2026
+- Silhuetta: botão Medir no cabeçalho do desktop e botão flutuante no celular, compartilhando o mesmo componente e comportamento compacto de Adicionar do Planejamento. Cache v102.
+
 ## 1.17.1 — 27/12/2026
 - Silhuetta: ícone de traço fino do desenho original, lembrete compacto e ação de registro com o ícone do Retomar. Troca de posição com Academia; interface de nutrição retirada sem apagar dados legados dos backups. Cache v101.
 

@@ -27,7 +27,11 @@ test('Silhuetta nativo mantém histórico, registro, rotina e aparência dentro 
    const click=async s=>{q(s).click();await settle()};
    assert.match(q('#main').textContent,/67/);assert.deepEqual(JSON.parse(w.localStorage.getItem('silhueta.app.v1')),original);
    assert.equal(w.document.documentElement.dataset.accent,'ruby');assert.equal(w.document.documentElement.dataset.surface,'clear');
-   await click('#desktopNav [data-view="measure"]');q('#quickMetric').value='waist';q('#quickMetric').dispatchEvent(new w.Event('change',{bubbles:true}));q('#quickValue').value='75';q('#quickDate').value='2026-12-27';q('#quickForm').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await settle();
+   const nativeMeasure=w.document.querySelector('.mobile-actions [data-action="silhuetta-measure"]');
+   assert.equal(nativeMeasure.textContent,'Medir');assert.equal(w.document.querySelector('.desktop-add').textContent.trim(),'Medir');
+   assert.equal(root.querySelector('.measure-register-button'),null);
+   nativeMeasure.click();await settle();assert.ok(q('#quickForm'));
+   q('#quickMetric').value='waist';q('#quickMetric').dispatchEvent(new w.Event('change',{bubbles:true}));q('#quickValue').value='75';q('#quickDate').value='2026-12-27';q('#quickForm').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await settle();
    const data=JSON.parse(w.localStorage.getItem('silhueta.app.v1'));assert.equal(data.metricEntries.old.value,67);assert(Object.values(data.metricEntries).some(x=>x.metric==='waist'&&x.value===75));
    await click('#desktopNav [data-view="trends"]');assert.ok(root.querySelector('.chart-svg'));assert.match(q('#main').textContent,/75/);
    assert.deepEqual([...root.querySelectorAll('#desktopNav [data-view]')].map(el=>el.dataset.view),['dashboard','measure','trends']);

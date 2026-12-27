@@ -74,6 +74,7 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
     mount(container){if(!container)return;active=true;if(!host)initialize();container.append(host);
       if(pendingRoute){engine.restore(pendingRoute);pendingRoute=null;}engine.reactivate();},
     unmount(){active=false;if(host?.isConnected)host.remove()},
+    startMeasurement(){if(active&&engine)engine.startMeasurement()},
     canLeave(){if(!active||!engine)return true;if(!engine.canLeave())return false;engine.discardDrafts();return true},
     canRestore(route){return !engine||engine.canRestore(route)},
     modalOpen(){return !!(active&&engine?.modalOpen())},
