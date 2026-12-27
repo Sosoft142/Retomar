@@ -74,3 +74,17 @@ export function volumeChange(rides,today){
   const usual=median(previous),now=minutes(0);
   return Math.abs(now-usual)>=usual*.3?{now,usual}:null;
 }
+
+// Partir da data civil local e fazer aritmética de calendário em UTC, sem transições de horário.
+export function isoWeek(civil){
+  const thursday=new Date(civil+'T00:00:00Z');
+  thursday.setUTCDate(thursday.getUTCDate()+4-(thursday.getUTCDay()||7));
+  const year=thursday.getUTCFullYear();
+  const week=1+Math.floor((thursday.getTime()-Date.UTC(year,0,1))/604800000);
+  return {year,week};
+}
+export function weekLabel(civil,style='short'){
+  const {week,year}=isoWeek(civil);
+  const short='S'+String(week).padStart(2,'0');
+  return style==='year'?year+'-'+short:style==='long'?'Semana '+week:short;
+}

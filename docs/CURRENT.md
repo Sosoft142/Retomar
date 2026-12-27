@@ -1,6 +1,8 @@
 # Estado atual — Retomar
 
-- Versão **1.15.14**, cache offline **v87**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.15**, cache offline **v88**. Produção: https://sosoft142.github.io/Retomar/
+- Bicicleta: distâncias em km e velocidades em km/h, inclusive ao abrir perfis antigos em milhas.
+- Bicicleta: número opcional da semana ISO pela data local do início. Formato e visibilidade nas preferências de cada aparelho. Espaçamento do formulário e detalhes revistos.
 - Bicicleta: Resumo e Evolução, IGP (20 km, 60 min ativos e esforço 5 = 100), variação constante por padrão. Escala e gráfico de 4 semanas locais. Nota, nível, escala usada e variação acompanham cada sessão. Sem estimar notas ausentes.
 - Cache offline restrito ao escopo e ao shell da versão atual; transportes compartilhados rejeitam respostas de conexões trocadas.
 - Planejamento: Expandir/Recolher todos os subitens junto a Selecionar; barra de subitens aceita arrastar para aninhar mesmo recolhida, mantendo o estado de expansão. Cabeçalho sem subtítulo.

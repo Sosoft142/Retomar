@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.15.15 — 27/12/2026
+- Bicicleta: distâncias em km e velocidades em km/h, inclusive ao abrir perfis antigos em milhas.
+- Bicicleta: indicador de semana ISO configurável no histórico, no pedal, na meta e no gráfico semanal. Revisão de espaçamento, tamanho das informações e controles de variação. Cache v88.
+
 ## 1.15.14 — 27/12/2026
 - Bicicleta: IGP de referência fixa, esforço, resistência predominante e variação. Resumo e Evolução com períodos, médias, histórico e comparações. Cache v87.
 

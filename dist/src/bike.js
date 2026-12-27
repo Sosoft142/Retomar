@@ -130,6 +130,8 @@ export function validateBike(b){
   check(['km','mi'].includes(p.km)&&['kg','lb'].includes(p.mass)&&opt(p.kg,1,700)&&opt(p.cm,30,280)&&opt(p.age,1,120)&&['','m','f'].includes(p.sex)&&str(p.level)&&Array.isArray(p.fields)&&p.fields.length>0&&p.fields.every(k=>Object.hasOwn(metrics,k))&&typeof p.awake==='boolean'&&[0,3,5,7,14].includes(p.idle));
   check((p.trend==null||['igp','time','distance','kcal','count'].includes(p.trend))&&(p.scale==null||str(p.scale,40))&&
     (p.levelNotes==null||Array.isArray(p.levelNotes)&&p.levelNotes.length===5&&p.levelNotes.every(x=>str(x,60))));
+  check((p.showWeek==null||typeof p.showWeek==='boolean')&&
+    (p.weekStyle==null||['short','long','year'].includes(p.weekStyle)));
   const hidden=b.hiddenPlans??[];
   check(Array.isArray(hidden)&&new Set(hidden).size===hidden.length&&hidden.every(id=>plans.some(p=>p.id===id&&id!=='free')));
   check(list([...plans.filter(p=>!hidden.includes(p.id)),...b.plans])&&b.plans.every(validPlan)&&b.agenda.every(a=>date(a.at)&&validPlan(a.plan)&&typeof a.notify==='boolean'));
