@@ -1,7 +1,7 @@
 # Histórico
 
 ## 1.17.3 — 27/12/2026
-- Silhuetta: nuvem contextual única no topo, título principal sem duplicatas, painéis e superfícies internas com a transparência do Retomar. Planejamento: título no celular e seletor dimensionado para os quatro rótulos. Cache v103.
+- Silhuetta: nuvem contextual única no topo, título principal sem duplicatas, painéis e superfícies internas com a transparência do Retomar. Planejamento: título no celular e seletor dimensionado para os quatro rótulos. Busca do Planejamento alinhada e tipografia dos cabeçalhos e cartões padronizada entre as quatro guias. Cache v103.
 
 ## 1.17.2 — 27/12/2026
 - Silhuetta: botão Medir no cabeçalho do desktop e botão flutuante no celular, compartilhando o mesmo componente e comportamento compacto de Adicionar do Planejamento. Cache v102.

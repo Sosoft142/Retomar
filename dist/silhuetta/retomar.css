@@ -2,7 +2,7 @@
 :host{display:block;min-width:0;--retomar-ink:var(--ink);--retomar-muted:var(--muted);--retomar-font:var(--font)}
 .silh-surface.silh-surface{background:transparent!important;color:var(--retomar-ink);font:14px/1.5 var(--retomar-font);min-width:0;min-height:0;--ink:var(--retomar-ink);--sub:var(--retomar-muted);--border:var(--line);--rose:var(--accent);--rose-dark:var(--accent);--rose-soft:var(--soft);--rose-pale:var(--soft);--lavender:var(--accent-end);--lavender-soft:var(--soft);--shadow:var(--panel-shadow);--font:var(--retomar-font)}
 .silh-surface [hidden]{display:none!important}
-.silh-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.silh-head{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:var(--section-header-height);margin-bottom:var(--section-gap)}
 .silh-head h1{font:700 var(--section-title-size)/1.22 var(--heading);letter-spacing:-.035em;margin:0;color:var(--ink)}
 .silh-tools{display:flex;align-items:center;gap:8px}
 .silh-icon{width:44px;height:44px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--accent),transparent 75%);color:var(--accent);background:var(--soft);border-radius:calc(var(--panel-radius) - 3px)}
@@ -97,3 +97,20 @@ dialog.sync-modal .sync-backdrop{background:transparent;backdrop-filter:none}
 .silh-surface :is(.card,.favorite-settings) :is(.guide-region.selected,.extra-measure-card.has-measure){background:var(--soft);border-color:var(--accent)}
 .silh-surface .sync-dialog :is(.sync-summary,.suite-sync-status,.sync-caution){background:var(--glass);border-color:var(--line)}
 .silh-surface .fav-choice:has(input:checked){background:var(--soft)}
+
+/* The integrated guide follows Retomar's type scale, rather than the
+   original standalone app's larger serif headings and mixed weights. */
+.silh-surface .page-title{font:700 var(--subsection-title-size)/1.3 var(--heading);letter-spacing:-.025em;margin:0 0 4px}
+.silh-surface :is(.card h2,.ux-hero h2,.trends-intro h2,.howto-step h2){
+ font:700 var(--panel-title-size)/1.3 var(--heading);letter-spacing:-.025em
+}
+.silh-surface :is(.card h3,.anatomy-card .anatomy-copy h3){
+ font:650 var(--item-heading-size)/1.4 var(--heading);letter-spacing:-.01em
+}
+.silh-surface .dashboard-home .recent-day h3{font-size:13px;line-height:1.5;letter-spacing:0}
+.silh-surface :is(.page-desc,.card-sub,.metric-date,.help-mini,.settings-section p){
+ font-size:14px;line-height:1.5
+}
+.silh-surface .metric-title{font-size:14px;line-height:1.4}
+.silh-surface .sync-header h2{font:700 var(--subsection-title-size)/1.3 var(--heading);letter-spacing:-.025em}
+.silh-icon{border-radius:var(--control-radius)}

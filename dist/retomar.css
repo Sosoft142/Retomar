@@ -1895,6 +1895,11 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
 :root{
   --section-title-size:clamp(24px,2.3vw,30px);
   --section-gap:14px;
+  --section-header-height:44px;
+  --panel-title-size:clamp(18px,1.8vw,21px);
+  --subsection-title-size:clamp(20px,2vw,24px);
+  --item-heading-size:16px;
+  --control-text-size:14px;
   --control-radius:clamp(6px,calc(var(--task-radius) - 1px),17px);
   --dialog-radius:calc(var(--panel-radius) + 4px);
   --dialog-surface:color-mix(in srgb,var(--surface) 97%,var(--accent) 3%);
@@ -2092,7 +2097,6 @@ dialog,.view-options-dialog,.item-editor[open]{
 #gym-personalize-form .dialogactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:sticky;bottom:0;background:var(--dialog-surface);box-shadow:0 -6px 10px var(--dialog-surface)}
 @media(max-width:380px){
  .gym-header .gym-section-actions>.btn{font-size:13px;gap:4px;padding-inline:6px}
- .gym-header .page-heading h1{font-size:21px}
 }
 
 /* A janela permanece nítida. Só o conteúdo atrás dela recebe o filtro. */
@@ -2158,4 +2162,45 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  }
  .tracker-shell[data-page=plan] .planning-overview:not(.is-archive) .page-heading p{display:none}
  .planning-overview{margin-bottom:var(--section-gap)}
+}
+
+/* Hierarquia de leitura entre as quatro guias: título, seção, cartão e
+   texto de controle. Mantemos as opções próprias de tamanho das tarefas. */
+.tracker-shell:is([data-page=plan],[data-page=bike],[data-page=silhuetta],[data-page=gym]) .retomar-sections{
+ margin-bottom:var(--section-gap)
+}
+.tracker-shell[data-page=plan] .planning-overview,
+.gym-page .gym-header,
+.bike .b-page-heading{min-height:var(--section-header-height);align-items:center}
+.tracker-shell[data-page=plan] .planning-overview .page-heading,
+.gym-header .page-heading{display:flex;align-items:center;min-height:var(--section-header-height)}
+.tracker-shell[data-page=plan] .planning-overview .page-heading h1,
+.gym-header .page-heading h1,.bike .b-page-heading h1{
+ font:700 var(--section-title-size)/1.22 var(--heading);letter-spacing:-.035em
+}
+.gym-page .gym-workout-heading h2,.gym-page .gym-section-heading h2,
+.area-section-head h2,.priority-lane-head h2{font-size:var(--panel-title-size);line-height:1.3;letter-spacing:-.025em}
+.gym-page .gym-exercise-title h3{font-size:var(--item-heading-size);line-height:1.4}
+.plan-search-tools .searchline{
+ height:44px;min-height:44px;padding-inline:10px;gap:6px;
+ box-sizing:border-box;align-items:center
+}
+.plan-search-tools .searchline>.ui-icon{
+ display:block;position:static;flex:none;width:16px;height:16px
+}
+.plan-search-tools .searchline input{
+ font-size:var(--control-text-size);line-height:1.4;
+ padding:0;min-height:42px;height:42px;flex:1;width:0;min-width:0;
+ border:0;box-shadow:none;background:transparent
+}
+.plan-search-tools .area-selector select{
+ height:44px;min-height:44px;padding-inline:10px 4px;font-size:var(--control-text-size);
+ line-height:1.4
+}
+@media(max-width:700px){
+ :root{--control-text-size:13px}
+ .plan-search-tools .searchline>.ui-icon{width:15px;height:15px}
+ .plan-search-tools .searchline{padding-inline:9px;gap:5px}
+ .plan-search-tools .area-selector select{padding-inline:8px 3px}
+ .tracker-shell[data-page=plan] .planning-overview:not(.is-archive) .page-heading p{display:none}
 }
