@@ -133,6 +133,36 @@ try{
   await settings();
   await page.selectOption('#look-mode','separate');
   assert.equal(await page.inputValue('#accent'),'coral');
+  const palettes=new Set(),accents=new Set();
+  for(const option of await page.locator('#accent option').all()){
+    await page.selectOption('#accent',await option.getAttribute('value'));
+    accents.add(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent')));
+  }
+  assert.equal(accents.size,20);
+  for(const option of await page.locator('#ambientPalette option').all()){
+    const id=await option.getAttribute('value');
+    await page.selectOption('#ambientPalette',id);
+    const layers=await page.evaluate(()=>[getComputedStyle(document.querySelector('.ambient-one')).backgroundImage,
+      getComputedStyle(document.querySelector('.ambient-two')).backgroundImage,
+      getComputedStyle(document.querySelector('.ambient-background'),'::after').backgroundImage]);
+    assert(!layers.includes('none'),id);
+    palettes.add(layers.join('|'));
+  }
+  assert.equal(palettes.size,14); // Automático e original coincidem no modo suave.
+  await page.selectOption('#accent','plum');
+  await page.selectOption('#ambientPalette','bloom');
+  await page.selectOption('#ambientSpeed','fast');
+  await go('bike');
+  const duration=()=>page.evaluate(()=>getComputedStyle(document.querySelector('.ambient-one')).animationDuration);
+  assert.equal(await duration(),'0s');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.waitForSelector('html[data-motion="subtle"]');
+  assert.equal(await duration(),'6.84s');
+  await page.screenshot({path:'qa/bike-browser-output/palette-'+width+'.png'});
+  await go('plan');
+  assert.equal(await page.getAttribute('html','data-ambient-palette'),'auto');
+  await go('bike');
+  assert.equal(await page.getAttribute('html','data-ambient-palette'),'bloom');
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r))}

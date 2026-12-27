@@ -336,8 +336,8 @@ dialog::backdrop{background:rgba(19,44,61,.36);backdrop-filter:blur(5px);-webkit
 body::before{display:none}
 .ambient-background{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;contain:paint}
 .ambient-orb{position:absolute;inset:-8%;pointer-events:none;transform-origin:center;animation-timing-function:ease-in-out;animation-direction:alternate;animation-iteration-count:infinite;animation-fill-mode:both}
-.ambient-one{background:radial-gradient(ellipse at 8% 6%,rgba(111,215,197,.43),transparent 52%),radial-gradient(ellipse at 72% 94%,rgba(240,207,189,.22),transparent 40%);animation-name:ambient-breathe-one;animation-duration:18s}
-.ambient-two{background:radial-gradient(ellipse at 92% 20%,rgba(164,175,237,.4),transparent 56%);animation-name:ambient-breathe-two;animation-duration:26s;animation-delay:-7s}
+.ambient-one{background:radial-gradient(ellipse at 8% 6%,var(--sky-a,rgba(111,215,197,.43)),transparent 52%),radial-gradient(ellipse at 72% 94%,var(--sky-c,rgba(240,207,189,.22)),transparent 40%);animation-name:ambient-breathe-one;animation-duration:18s}
+.ambient-two{background:radial-gradient(ellipse at 92% 20%,var(--sky-b,rgba(164,175,237,.4)),transparent 56%);animation-name:ambient-breathe-two;animation-duration:26s;animation-delay:-7s}
 @keyframes ambient-breathe-one{from{opacity:.55;transform:translate3d(-1%,0,0) scale(1)}to{opacity:.87;transform:translate3d(1.3%,1%,0) scale(1.04)}}
 @keyframes ambient-breathe-two{from{opacity:.48;transform:translate3d(1%,-1%,0) scale(1.025)}to{opacity:.82;transform:translate3d(-1.3%,1%,0) scale(1)}}
 .brandname{font-family:'Space Grotesk',Manrope,sans-serif;font-weight:600;font-size:33px;letter-spacing:-1.65px;line-height:1.07;color:var(--ink)}
@@ -848,7 +848,7 @@ body{min-height:100dvh;background:#edf3f6}
 .sync-dot[data-sync-state=syncing]{background:#00a45a;box-shadow:none;animation:retomar-cloud-pulse 1s ease-in-out infinite}
 .sync-state-banner[data-sync-state=confirmed],.sync-state-banner[data-sync-state=syncing],.sync-modal .sync-state-banner[data-sync-state=confirmed],.sync-modal .sync-state-banner[data-sync-state=syncing]{color:#087744;background:#10b98112}
 .sync-state-banner[data-sync-state=syncing]>.ui-icon{animation:retomar-cloud-pulse 1s ease-in-out infinite;filter:none}
-.ambient-background::after{content:'';position:absolute;inset:-28%;background:conic-gradient(from 20deg,transparent 5%,#68ddc63d 18%,transparent 34%,#a6a4ed3d 52%,transparent 70%,#f2bcce2b 87%,transparent);filter:blur(45px);opacity:.6;animation:retomar-ambient-orbit 80s linear infinite;pointer-events:none}
+.ambient-background::after{content:'';position:absolute;inset:-28%;background:conic-gradient(from 20deg,transparent 5%,var(--orbit-a,#68ddc63d) 18%,transparent 34%,var(--orbit-b,#a6a4ed3d) 52%,transparent 70%,var(--orbit-c,#f2bcce2b) 87%,transparent);filter:blur(45px);opacity:.6;animation:retomar-ambient-orbit 80s linear infinite;pointer-events:none}
 .brandname{background-size:180% 100%;animation:retomar-brand-flow 22s ease-in-out infinite alternate}
 .area-tab.selected,.view-tab.active{position:relative;isolation:isolate}
 .btn.primary{position:relative;isolation:isolate;overflow:hidden}
@@ -1633,10 +1633,30 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .video-pages legend,.motion-effects legend{font-size:14px;font-weight:650}
 .all-video-pages{grid-column:1/-1}
 .video-pages .video-option,.motion-effects .video-option{min-height:42px}
+:root[data-accent=ruby]{--accent:#b01836;--accent-end:#951843;--soft:#b018361c}
+:root[data-accent=burgundy]{--accent:#781d40;--accent-end:#90314a;--soft:#781d401c}
+:root[data-accent=plum]{--accent:#732969;--accent-end:#92346c;--soft:#7329691c}
+:root[data-accent=navy]{--accent:#183867;--accent-end:#26569a;--soft:#1838671c}
+:root[data-accent=petrol]{--accent:#075969;--accent-end:#146877;--soft:#0759691c}
+:root[data-accent=forest]{--accent:#145439;--accent-end:#206849;--soft:#1454391c}
+:root[data-accent=coffee]{--accent:#70412b;--accent-end:#884a2a;--soft:#70412b1c}
+:root[data-accent=graphite]{--accent:#323944;--accent-end:#4a5565;--soft:#3239441c}
+:root[data-ambient-palette=ocean]{--sky-a:#55b3ee91;--sky-b:#50d9db85;--sky-c:#81a7ff70;--orbit-a:#55b3ee3d;--orbit-b:#50d9db3d;--orbit-c:#81a7ff33}
+:root[data-ambient-palette=ice]{--sky-a:#93c5ed91;--sky-b:#c3cfdb85;--sky-c:#a6b6d270;--orbit-a:#93c5ed3d;--orbit-b:#c3cfdb3d;--orbit-c:#a6b6d233}
+:root[data-ambient-palette=mint]{--sky-a:#5adcac91;--sky-b:#7ad8d485;--sky-c:#b9e79a70;--orbit-a:#5adcac3d;--orbit-b:#7ad8d43d;--orbit-c:#b9e79a33}
+:root[data-ambient-palette=grove]{--sky-a:#69b78891;--sky-b:#bbd56d85;--sky-c:#8dcab170;--orbit-a:#69b7883d;--orbit-b:#bbd56d3d;--orbit-c:#8dcab133}
+:root[data-ambient-palette=lavender]{--sky-a:#ba97fa91;--sky-b:#8fafff85;--sky-c:#d4acf870;--orbit-a:#ba97fa3d;--orbit-b:#8fafff3d;--orbit-c:#d4acf833}
+:root[data-ambient-palette=bloom]{--sky-a:#ff97be91;--sky-b:#dba0f485;--sky-c:#ffc3d670;--orbit-a:#ff97be3d;--orbit-b:#dba0f43d;--orbit-c:#ffc3d633}
+:root[data-ambient-palette=berry]{--sky-a:#ac79dc91;--sky-b:#eb709b85;--sky-c:#c58eea70;--orbit-a:#ac79dc3d;--orbit-b:#eb709b3d;--orbit-c:#c58eea33}
+:root[data-ambient-palette=sunset]{--sky-a:#ff876e91;--sky-b:#ac85fd85;--sky-c:#ffbb6570;--orbit-a:#ff876e3d;--orbit-b:#ac85fd3d;--orbit-c:#ffbb6533}
+:root[data-ambient-palette=honey]{--sky-a:#ffc34d91;--sky-b:#ffdc8785;--sky-c:#ffb68570;--orbit-a:#ffc34d3d;--orbit-b:#ffdc873d;--orbit-c:#ffb68533}
+:root[data-ambient-palette=sand]{--sky-a:#dab59591;--sky-b:#ec9f8085;--sky-c:#efcb9870;--orbit-a:#dab5953d;--orbit-b:#ec9f803d;--orbit-c:#efcb9833}
+:root[data-ambient-palette=aurora]{--sky-a:#46e4aa91;--sky-b:#a884ff85;--sky-c:#67cfef70;--orbit-a:#46e4aa3d;--orbit-b:#a884ff3d;--orbit-c:#67cfef33}
+:root[data-ambient-palette=slate]{--sky-a:#acb7c491;--sky-b:#9fabb985;--sky-c:#c4cbd170;--orbit-a:#acb7c43d;--orbit-b:#9fabb93d;--orbit-c:#c4cbd133}
 :root{--ambient-tempo:1}
 :root[data-motion=strong]{--ambient-tempo:.75}
 :root[data-ambient-speed=slow]{--ambient-tempo:1.6}
-:root[data-ambient-speed=fast]{--ambient-tempo:.45}
+:root[data-ambient-speed=fast]{--ambient-tempo:.38}
 .ambient-one{animation-duration:calc(18s * var(--ambient-tempo))}
 .ambient-two{animation-duration:calc(26s * var(--ambient-tempo))}
 .ambient-background::after{animation-duration:calc(80s * var(--ambient-tempo))}

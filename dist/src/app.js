@@ -19,7 +19,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.15.15';
+const VERSION='1.15.16';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -63,7 +63,15 @@ function profileControls(){
     ${ui.perSection?`<div class="field"><label for="look-tab">Guia em edição</label><select id="look-tab">${Object.entries(profileNames).map(([id,name])=>`<option value="${id}" ${id===profileTab?'selected':''}>${name}</option>`).join('')}</select></div>
     <p class="field-help" style="grid-column:1/-1">Prévia de ${profileNames[profileTab]}. Ao padronizar, todas as guias usarão este visual. Os perfis individuais ficam salvos.</p>`:''}`;
 }
-function lookFields(){return `<div class="settings-fields" id="look-fields">${profileControls()}<div class="field"><label for="accent">Cor de destaque</label><select id="accent">${[['teal','Turquesa'],['blue','Azul vivo'],['purple','Violeta'],['wine','Rosa'],['green','Verde'],['ochre','Dourado'],['coral','Coral'],['cyan','Ciano'],['indigo','Índigo'],['fuchsia','Fúcsia'],['orange','Laranja'],['lime','Lima']].map(([v,l])=>`<option value="${v}" ${(look().accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>${motionOptions()}${appearanceOptions()}</div>`}
+function lookFields(){return `<div class="settings-fields" id="look-fields">${profileControls()}<div class="field"><label for="accent">Cor de destaque</label><select id="accent">${[['teal','Turquesa'],['blue','Azul vivo'],['purple','Violeta'],['wine','Rosa'],['green','Verde'],['ochre','Dourado'],['coral','Coral'],['cyan','Ciano'],['indigo','Índigo'],['fuchsia','Fúcsia'],['orange','Laranja'],['lime','Lima'],
+    ['ruby','Vermelho rubi'],
+    ['burgundy','Bordô'],
+    ['plum','Ameixa'],
+    ['navy','Azul-marinho'],
+    ['petrol','Azul-petróleo'],
+    ['forest','Verde-floresta'],
+    ['coffee','Café'],
+    ['graphite','Grafite']].map(([v,l])=>`<option value="${v}" ${(look().accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>${motionOptions()}${appearanceOptions()}</div>`}
 function refreshLook(id){
   document.getElementById('look-fields').outerHTML=lookFields();
   bindProfiles();syncAppearance();syncVisualMotion();
@@ -153,7 +161,19 @@ function motionOptions(){
   const select=(id,label,value,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options.map(([key,name])=>`<option value="${key}" ${key===value?'selected':''}>${name}</option>`).join('')}</select></div>`;
   return select('motion','Intensidade do movimento',look().motion,[['strong','Intensa'],['subtle','Suave'],['off','Desativada']])+
     `<fieldset class="motion-effects"><legend>Tipos de movimento</legend>${Object.entries(motionEffects).map(([key,label])=>`<label class="video-option"><input type="checkbox" data-effect="${key}" ${look().motionEffects?.[key]!==false?'checked':''}>${label}</label>`).join('')}</fieldset>`+
-    select('ambientPalette','Cores do fundo',look().ambientPalette||'auto',[['auto','Conforme a intensidade'],['original','Originais'],['warm','Quentes · pêssego e coral']])+
+    select('ambientPalette','Cores do fundo',look().ambientPalette||'auto',[['auto','Conforme a intensidade'],['original','Originais'],['warm','Quentes · pêssego e coral'],
+    ['ocean','Oceano · azul e ciano'],
+    ['ice','Gelo · azul e prata'],
+    ['mint','Menta · verde e água'],
+    ['grove','Bosque · musgo e oliva'],
+    ['lavender','Lavanda · lilás e azul'],
+    ['bloom','Florada · rosa e lilás'],
+    ['berry','Amora · uva e framboesa'],
+    ['sunset','Pôr do sol · coral e violeta'],
+    ['honey','Mel · dourado e creme'],
+    ['sand','Areia · bege e terracota'],
+    ['aurora','Aurora · menta e violeta'],
+    ['slate','Neblina · tons de cinza']])+
     select('ambientSpeed','Ritmo das cores do fundo',look().ambientSpeed||'normal',[['slow','Lento'],['normal','Moderado'],['fast','Rápido']]);
 }
 const today=()=>deadlines?.today||dateInZone(new Date(),planningUI?.timeZone());
