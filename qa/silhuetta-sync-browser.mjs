@@ -6,13 +6,13 @@ import {chromium} from 'playwright';
 const root=resolve('dist'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff':'font/woff','.webmanifest':'application/manifest+json'};
 const server=createServer(async(req,res)=>{try{let f=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(f!==root&&!f.startsWith(root+sep))throw Error('invalid');if((await stat(f)).isDirectory())f=resolve(f,'index.html');res.setHeader('Content-Type',types[extname(f)]||'application/octet-stream');res.end(await readFile(f))}catch{res.statusCode=404;res.end('not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{channel:'chrome'}),headless:true,args:['--no-sandbox']});
 const token='token-ficticio-silhuetta-apenas-teste',filename='silhueta.enc.json',id='1234567890abcdef',key='silhueta.app.v1';
 let gist=null,writes=0,requests=0;
 const headers={'access-control-allow-origin':'*','access-control-allow-headers':'authorization,content-type,x-github-api-version,accept','access-control-allow-methods':'GET,POST,PATCH,OPTIONS'};
 async function routeApi(route){
  const req=route.request(),method=req.method(),url=new URL(req.url());if(method==='OPTIONS')return route.fulfill({status:204,headers});
- assert.equal(req.headers().authorization,'Bearer '+token);requests++;
+ assert.equal((await req.allHeaders()).authorization,'Bearer '+token);requests++;
  if(method==='GET'&&url.pathname==='/gists')return route.fulfill({headers,json:gist?[gist]:[]});
  if(method==='POST'&&url.pathname==='/gists'){assert.equal(gist,null);const body=req.postDataJSON();assert.equal(body.public,false);assert.deepEqual(Object.keys(body.files),[filename]);gist={id,public:false,files:body.files};writes++;return route.fulfill({status:201,headers,json:gist})}
  if(url.pathname==='/gists/'+id&&gist){if(method==='PATCH'){const body=req.postDataJSON();assert.deepEqual(Object.keys(body.files),[filename]);gist.files={...gist.files,...body.files};writes++}return route.fulfill({headers,json:gist})}
@@ -25,7 +25,7 @@ async function makeDevice(width,seed){
  const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(origin,{waitUntil:'domcontentloaded'});await p.locator('.retomar-sections [data-page=silhuetta]').click();const ui=p.locator('.retomar-silhuetta');await ui.locator('#main').waitFor();
  return {c,p,ui,errors,read:()=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),key)};
 }
-const confirmSync=async d=>{await d.ui.locator('#syncTrigger[data-sync-state=confirmed]').waitFor({timeout:30000});assert.match(await d.ui.locator('#syncLastConfirmed').textContent(),/Última sincronização confirmada/);};
+const confirmSync=async d=>{try{await d.ui.locator('#syncTrigger[data-sync-state=confirmed]').waitFor({timeout:12000});}catch(e){console.error('Status:',await d.ui.locator('#gistStatus').textContent(),await d.ui.locator('#syncState').textContent(),{requests,writes,errors:d.errors});throw e;}assert.match(await d.ui.locator('#syncLastConfirmed').textContent(),/Última sincronização confirmada/);};
 const connect=async d=>{await d.ui.locator('#syncTrigger').click();await d.ui.locator('#gistToken').fill(token);await d.ui.locator('#syncMainButton').click();await confirmSync(d);await d.ui.locator('#syncModal .sync-close').click();await d.ui.locator('#syncModal').waitFor({state:'hidden'});};
 const manual=async(d,predicate)=>{await d.ui.locator('#syncTrigger').click();await d.ui.locator('#syncMainButton').click();await d.p.waitForFunction(predicate,key,{timeout:30000});await confirmSync(d);await d.ui.locator('#syncModal .sync-close').click();await d.ui.locator('#syncModal').waitFor({state:'hidden'});};
 try{
