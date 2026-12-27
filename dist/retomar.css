@@ -1022,6 +1022,8 @@ body{min-height:100dvh;background:#edf3f6}
 .push-preview li span{color:var(--muted)}
 .push-buttons .btn{white-space:normal;line-height:1.6;min-height:44px}
 @media(max-width:480px){.push-priorities{grid-template-columns:1fr}.push-fieldset{padding:12px}.push-buttons{display:grid;grid-template-columns:1fr}.push-buttons .btn{width:100%}}
+/* Reserve the classic scrollbar gutter even while a modal locks scrolling. */
+html{scrollbar-gutter:stable}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .toast{flex-wrap:wrap}
 .toast>span{min-width:0;overflow-wrap:anywhere}
