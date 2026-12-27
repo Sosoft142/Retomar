@@ -1,7 +1,8 @@
 # Estado atual — Retomar
 
 - Versão **1.15.17**, cache offline **v90**. Produção: https://sosoft142.github.io/Retomar/
-- Sombras dos painéis em quatro níveis. Suaves permanece como padrão.
+- Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
+- Sombras dos painéis em quatro níveis. Desfoque leve de 6 px. Padrões preservados em Suaves e Moderado.
 - Aparência com 20 destaques e 15 opções de fundo. Ritmo rápido com fator 0,38.
 - Aparência local compartilhada ou por guia (Planejamento, Bicicleta e Academia). Padronizar aplica o visual em edição e preserva os perfis individuais.
 - Bicicleta: distâncias em km e velocidades em km/h, inclusive ao abrir perfis antigos em milhas.

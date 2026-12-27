@@ -1710,7 +1710,8 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
   --panel-ink:color-mix(in srgb,var(--accent) 24%,#223144);
   --panel-shadow:0 3px 10px -4px color-mix(in srgb,var(--panel-ink) 18%,transparent),inset 0 1px 0 #ffffffa8;
 }
-:root[data-surface=light]{--glass:#ffffff80;--glass-strong:#ffffffd9}
+:root[data-surface=light]{--glass:rgba(255,255,255,.36);--glass-strong:rgba(255,255,255,.50);--sticky-panel:rgba(255,255,255,.91);--muted:#485e6e}
+:root[data-blur=light]{--panel-blur:6px}
 :root[data-blur=deep]{--panel-blur:25px}
 :root[data-blur=none]{--panel-blur:0px}
 :root[data-surface=solid]{--glass:#f8fbfd;--glass-strong:#fff;--panel-blur:0px}
@@ -1729,7 +1730,7 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
   -webkit-backdrop-filter:blur(var(--panel-blur));backdrop-filter:blur(var(--panel-blur))
 }
 @media(prefers-reduced-transparency:reduce){
-  :root:root{--glass:#f8fbfd;--glass-strong:#fff;--panel-blur:0px}
+  :root:root{--sticky-panel:#fff;--glass:#f8fbfd;--glass-strong:#fff;--panel-blur:0px}
 }
 .retomar-sections{position:relative;isolation:isolate}
 .retomar-section{position:relative;isolation:isolate;border-radius:calc(var(--panel-radius) - 5px)}
@@ -1743,7 +1744,7 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
 @media(max-width:700px){
   :root[data-tab-bar=sticky]{scroll-padding-top:calc(68px + env(safe-area-inset-top))}
   :root[data-tab-bar=sticky] .retomar-sections{position:sticky;top:calc(4px + env(safe-area-inset-top));z-index:8}
-  :root.is-scrolled[data-tab-bar=sticky] .retomar-sections{background:var(--glass-strong);border-color:#fff}
+  :root.is-scrolled[data-tab-bar=sticky] .retomar-sections{background:var(--sticky-panel,var(--glass-strong));border-color:#fff}
   .mobile-actions .btn.primary{gap:0;padding-inline:14px}
   .mobile-actions .btn.primary>.ui-icon{width:20px;height:20px;flex:none}
   .mobile-actions .btn>span{white-space:nowrap;overflow:hidden;max-width:9em;margin-left:7px}

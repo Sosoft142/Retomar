@@ -113,16 +113,18 @@ const appearanceChoices={
   titleSize:['Tamanho dos títulos das tarefas',['regular','Padrão'],['large','Maior']],
   taskTint:['Cores das tarefas',['soft','Suaves'],['strong','Intensas'],['none','Sem preenchimento']],
   surface:['Transparência dos painéis',['glass','Translúcidos'],['light','Mais transparentes'],['solid','Opacos']],
-  blur:['Desfoque dos painéis',['normal','Moderado'],['deep','Forte'],['none','Sem desfoque']],
-  depth:['Sombras dos painéis',['soft','Suaves'],['medium','Moderadas'],['deep','Marcadas'],['flat','Sem sombra']],
+  blur:['Desfoque dos painéis',['none','Sem desfoque'],['light','Leve'],['normal','Moderado'],['deep','Forte']],
+  depth:['Sombras dos painéis',['flat','Sem sombra'],['soft','Suaves'],['medium','Moderadas'],['deep','Marcadas']],
   rounding:['Cantos dos painéis',['normal','Arredondados'],['small','Discretos'],['round','Mais arredondados']],
   shortcuts:['Atalhos dos aplicativos',['show','Exibir'],['hide','Ocultar']],
   tabBar:['Abas ao rolar no celular',['sticky','Manter no topo'],['scroll','Rolar com a página']],
   addButton:['Adicionar ao rolar no celular',['compact','Somente ícone'],['full','Ícone e texto']]
 };
 function choice(key){
-  const [,first,...rest]=appearanceChoices[key];
-  return rest.some(([value])=>value===look()[key])?look()[key]:first[0];
+  const [, ...options]=appearanceChoices[key];
+  const selected=look()[key];
+  const fallback=({blur:'normal',depth:'soft'})[key]??options[0][0];
+  return options.some(([value])=>value===selected)?selected:fallback;
 }
 function appearanceOptions(){
   return Object.entries(appearanceChoices).filter(([key])=>!ui.perSection||profileTab==='plan'||!['density','titleSize','taskTint','addButton'].includes(key)).map(([key,[label,...options]])=>

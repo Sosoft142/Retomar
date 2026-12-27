@@ -166,6 +166,30 @@ try{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForSelector('html[data-motion="off"]');
   const shadow=selector=>page.locator(selector).first().evaluate(el=>getComputedStyle(el).boxShadow);
+  await settings();
+  assert.equal(await page.inputValue('#blur'),'normal');
+  const opacity=selector=>page.locator(selector).first().evaluate(el=>{
+    const color=getComputedStyle(el).backgroundColor;
+    return color.startsWith('rgba')?Number(color.split(',').pop().slice(0,-1)):1;
+  });
+  for(const [surface,alpha,panel] of [['solid',1,1],['glass',.84,.65],['light',.50,.36]]){
+    await page.selectOption('#surface',surface);
+    assert(Math.abs(await opacity('.settings-stack>.settingscard')-panel)<.01);
+    await go('bike');
+    assert(Math.abs(await opacity('.b-start-card')-alpha)<.01);
+    await page.screenshot({path:'qa/bike-browser-output/surface-'+surface+'-'+width+'.png',clip:{x:0,y:0,width:Math.min(width,760),height:505}});
+    await settings();
+  }
+  const blur=selector=>page.locator(selector).first().evaluate(el=>getComputedStyle(el).backdropFilter);
+  for(const [id,px] of [['none',0],['normal',14],['deep',25],['light',6]]){
+    await page.selectOption('#blur',id);
+    assert.equal(await blur('.retomar-sections'),'blur('+px+'px)');
+  }
+  await page.selectOption('#surface','solid');
+  assert.equal(await blur('.retomar-sections'),'blur(0px)');
+  await page.selectOption('#surface','light');
+  await go('bike');
+  assert.equal(await blur('.b-start-card'),'blur(6px)');
   const levels=new Set();
   for(const depth of ['flat','soft','deep','medium']){
     await settings();
@@ -182,13 +206,18 @@ try{
   await page.reload({waitUntil:'domcontentloaded'});
   await go('bike');
   assert.equal(await page.getAttribute('html','data-depth'),'medium');
+  assert.equal(await blur('.b-start-card'),'blur(6px)');
   await go('plan');
   assert.equal(await page.getAttribute('html','data-depth'),'soft');
   await go('gym');
   assert.equal(await page.getAttribute('html','data-depth'),'soft');
   await settings();
   await page.selectOption('#depth','flat');
+  await page.selectOption('#surface','light');
+  await page.selectOption('#blur','light');
   await go('gym');
+  assert(Math.abs(await opacity('.gym-overview')-.5)<.01);
+  assert.equal(await blur('.gym-overview'),'blur(6px)');
   assert.equal(await shadow('.gym-page .gym-tab'),'none');
   await go('bike');
   assert.equal(await page.getAttribute('html','data-depth'),'medium');
