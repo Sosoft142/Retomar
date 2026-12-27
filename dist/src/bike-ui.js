@@ -157,7 +157,6 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     const n=goalActual(g,active,d,k);
     return goalLabel(g)+' · '+(n==null?'não informado':n>=g.value?'atingida':'não atingida');
   }
-  const kcal=r=>r.kcal==null?'—':fmt(r.kcal)+' kcal';
   const totals=xs=>`<div class="b-grid b-summary-stats">`+stat('Sessões',xs.length)+stat('Tempo ativo',clock(sum(xs,r=>r.active)))+
     stat('Distância',xs.some(r=>r.distance!=null)?distance(sum(xs,r=>r.distance)):'—')+
     stat('Calorias',xs.some(r=>r.kcal!=null)?fmt(sum(xs,r=>r.kcal))+' kcal':'—')+'</div>';

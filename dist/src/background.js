@@ -104,23 +104,25 @@ const unit=(k,v)=>k==='speed'?(v/100).toLocaleString('pt-BR')+'×':v+'%';
 export function createBackground(storage,notice,onChanged=()=>{}){
  const host=document.querySelector('.ambient-background');
  let saved={},state,ctx,canvas,lut,frame=0,phase=0,last=0,noise=false,paused=true,token='';
- function reload(){saved={}; try{const obj=JSON.parse(storage.getItem(key));if(obj&&typeof obj==='object'&&!Array.isArray(obj))saved=obj}catch{}}
+ function readSaved(){const obj=JSON.parse(storage.getItem(key)||'{}');return obj&&typeof obj==='object'&&!Array.isArray(obj)?obj:{}}
+ function reload(){try{saved=readSaved()}catch{saved={}}}
  reload();
  function config(tab,look){
   const legacy={bloom:'plasma',sand:'flare',honey:'acid'};
-  const opts=saved[tab]||saved.shared||{};
+  const opts={...saved.shared,...saved[tab]};
   const value={pattern:0,palette:legacy[look.ambientPalette]||look.ambientPalette||'original',speed:({slow:65,fast:265})[look.ambientSpeed]||100,power:100,grain:0,diff:0,...opts};
   if(!pal.some(p=>p[0]===value.palette))value.palette='original';
   if(!Number.isInteger(value.pattern)||!names[value.pattern])value.pattern=0;
   for(const [k,,min,max] of controls)if(!Number.isFinite(value[k])||value[k]<min||value[k]>max)value[k]=k==='speed'||k==='power'?100:0;
   return value;
  }
- function save(){try{const raw=JSON.stringify(saved);storage.setItem(key,raw);if(storage.getItem(key)!==raw)throw Error();onChanged()}catch{notice('O fundo ficará disponível apenas nesta sessão.')}}
+ function save(patch){try{const latest=readSaved();for(const [tab,fields] of Object.entries(patch))latest[tab]={...latest[tab],...fields};const raw=JSON.stringify(latest);storage.setItem(key,raw);if(storage.getItem(key)!==raw)throw Error();saved=latest;onChanged()}catch{notice('O fundo ficará disponível apenas nesta sessão.')}}
  function mode(separate,tab,look){
-  const v=config(separate?'shared':tab,look);
-  if(separate){for(const id of ['plan','bike','gym','silhuetta'])saved[id]??={...v}}
-  else saved.shared={...v};
-  save();
+  reload();const v=config(separate?'shared':tab,look);
+  const patch={};
+  if(separate){for(const id of ['plan','bike','gym','silhuetta'])if(!saved[id])patch[id]={...v}}
+  else patch.shared={...v};
+  if(Object.keys(patch).length){Object.assign(saved,patch);save(patch)}
  }
  function fields(tab,look){
   const v=config(tab,look);
@@ -132,9 +134,9 @@ export function createBackground(storage,notice,onChanged=()=>{}){
  function bind(tab,look,update,refresh){
   for(const input of document.querySelectorAll('[data-bg]')){
    const k=input.dataset.bg;
-   input.oninput=()=>{const v=k==='palette'?input.value:Number(input.value);saved[tab]={...config(tab,look),[k]:v};
+   input.oninput=()=>{const v=k==='palette'?input.value:Number(input.value);saved[tab]={...saved[tab],[k]:v};
     const out=document.getElementById('out-'+k);if(out)out.textContent=unit(k,v);update()};
-   input.onchange=()=>{input.oninput();save()};
+   input.onchange=()=>{input.oninput();save({[tab]:{[k]:saved[tab][k]}});update()};
   }
   const preview=document.getElementById('bg-view');
   if(preview)preview.onclick=()=>{
@@ -146,17 +148,18 @@ export function createBackground(storage,notice,onChanged=()=>{}){
    app.inert=true;app.style.visibility='hidden';back.focus({preventScroll:true});
   };
   const reset=document.getElementById('bg-reset');
-  if(reset)reset.onclick=()=>{saved[tab]={pattern:0,palette:'original',speed:100,power:100,grain:0,diff:0};save();refresh('bg-reset')};
+  if(reset)reset.onclick=()=>{saved[tab]={pattern:0,palette:'original',speed:100,power:100,grain:0,diff:0};save({[tab]:saved[tab]});refresh('bg-reset')};
  }
  function draw(){if(state.pattern&&ctx&&ctx.im)paint(ctx,state.pattern,phase,lut)}
- function resize(){
+ function resize(redraw=true){
   if(!state||!host)return;
   const w=globalThis.innerWidth||window.innerWidth||1,h=globalThis.innerHeight||window.innerHeight||1,sz=Math.max(1,Math.min(w,h)),r=Math.min(72,sz*.088)*(state.diff/100)**1.6;
   host.style.filter=r?'blur('+r+'px)':'none';host.style.transform=r?'scale('+(1+5*r/sz)+')':'none';
   if(!ctx||!state.pattern)return;
   const scale=Math.min(1,sqrt(70000/(w*h)));
-  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
-  ctx.im=ctx.createImageData(canvas.width,canvas.height);draw();
+  const width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+  if(!ctx.im||canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height;ctx.im=ctx.createImageData(width,height);redraw=true}
+  if(redraw)draw();
  }
  function tick(now){
   if(now-last>=42){phase+=Math.min(now-last,100)*PI/15000*state.speed/100;last=now;draw()}
@@ -169,13 +172,14 @@ export function createBackground(storage,notice,onChanged=()=>{}){
   root.style.setProperty('--ambient-tempo',String(100/v.speed));
   const next=JSON.stringify(v);
   if(next!==token){
+   const redraw=!state||v.pattern!==state.pattern||v.palette!==state.palette;
    token=next;state=v;
    if(v.pattern&&!canvas){
-    canvas=document.createElement('canvas');host.append(canvas);ctx=canvas.getContext('2d',{alpha:false});
+    canvas=document.createElement('canvas');host.append(canvas);try{ctx=canvas.getContext('2d',{alpha:false})}catch{}
    }
    host.classList.toggle('procedural',!!(v.pattern&&ctx));
-   if(canvas)canvas.hidden=!v.pattern;
-   if(v.pattern)lut=gradient(base,idx);
+   if(canvas)canvas.hidden=!v.pattern||!ctx;
+   if(v.pattern&&redraw)lut=gradient(base,idx);
    host.style.opacity=v.power/100;
    host.style.background=idx<3?['#020719','#11042a','#070428'][idx]:'';
    for(let i=0;i<3;i++)for(const layer of ['sky','orbit']){
@@ -184,7 +188,7 @@ export function createBackground(storage,notice,onChanged=()=>{}){
    }
    if(v.grain&&!noise){makeNoise();noise=true}
    root.style.setProperty('--bg-grain',String(.608*v.grain/100*v.power/100));
-   resize();
+   resize(redraw);
   }
   paused=stop||!v.power||!v.pattern||!ctx;
   if(paused&&frame){cancelAnimationFrame(frame);frame=0}

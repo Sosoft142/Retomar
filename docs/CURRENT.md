@@ -1,10 +1,11 @@
 # Estado atual — Retomar
 
-- Versão **1.17.4**, cache offline **v104**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.17.5**, cache offline **v105**. Produção: https://sosoft142.github.io/Retomar/
+- Revisão de manutenção: retirados menus, estilos e manipuladores do Silhuetta independente sem uso na guia integrada. Fundos preservam alterações entre janelas e evitam realocar o canvas ao mudar a velocidade. A sincronização mantém a fila se uma categoria mudar durante a conferência.
 - Silhuetta: ajuda e explicação de datas em Configurações > Ajuda; exportação CSV em Dados e sincronização. Seletor Registrar/Histórico e modos de registro com destaque contido nos cantos.
 - Tipografia: títulos principais alinhados e com a mesma escala nas quatro guias; títulos de cartões padronizados, busca e filtro de área com fonte, altura e margens coerentes. Preferências de tamanho das tarefas preservadas.
 - Cabeçalhos: Planejamento visível no celular, rótulos das quatro guias ajustados ao seletor, Silhuetta sem títulos duplicados e com sua nuvem no cabeçalho padrão. Cartões e superfícies internas do Silhuetta herdam transparência e desfoque.
-- Integração Silhuetta: guia corporal com motor 2.9.43, dados e Gist originais, navegação e temas do Retomar. O aplicativo independente não foi alterado. Atualize todos os aparelhos antes de sincronizar novas preferências da quarta guia.
+- Integração Silhuetta: guia corporal com motor 2.9.43, dados e Gist originais, navegação e temas do Retomar. O aplicativo independente foi descontinuado e seu repositório arquivado. Atualize todos os aparelhos antes de sincronizar novas preferências da quarta guia.
 - Silhuetta: removida interface de nutrição, incluindo atalhos e exportação CSV dedicada; blocos legados são mantidos no JSON/Gist para compatibilidade com o aplicativo independente. Seletor de guias: Planejamento, Bicicleta, Silhuetta, Academia. Ícone original de traço fino; lembrete compacto no celular e botão Medir no mesmo componente, posição e modo compacto de Adicionar do Planejamento.
 - Fundos dinâmicos por guia com oito padrões, 17 paletas e controles de velocidade, opacidade, granulado e difusão. Sincronização criptografada por campo.
 - A abertura de janelas bloqueia a rolagem sem deslocar horizontalmente o conteúdo; a margem da barra de rolagem é preservada em navegadores com barra clássica.

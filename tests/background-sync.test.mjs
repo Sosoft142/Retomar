@@ -38,3 +38,30 @@ test('quarta guia sincroniza fundo independente sem alterar as três anteriores'
  assert.deepEqual(b.get(BACKGROUND_KEY).gym,{speed:140});
  assert.equal(b.get(BACKGROUND_KEY).shared.pattern,1);
 });
+
+test('janelas preservam mudanças independentes e metadados do fundo',async()=>{
+ const {JSDOM}=await import('jsdom');
+ const w=new JSDOM('<div class="ambient-background"></div><div id="controls"></div>').window;
+ const oldWindow=globalThis.window,oldDocument=globalThis.document;
+ globalThis.window=w;globalThis.document=w.document;
+ try{
+  const {createBackground}=await import('../dist/src/background.js');
+  const d=device();d.put(BACKGROUND_KEY,{bike:{pattern:2,speed:100},_sync:{version:1,fields:{}}});
+  const a=createBackground(d.storage,assert.fail),b=createBackground(d.storage,assert.fail);
+  function change(controller,key,value){
+   w.document.getElementById('controls').innerHTML=controller.fields('bike',{});
+   controller.bind('bike',{},()=>{},()=>{});
+   const input=w.document.getElementById('bg-'+key);input.value=String(value);input.onchange();
+  }
+  change(a,'palette','plasma');change(b,'speed',150);
+  assert.deepEqual(d.get(BACKGROUND_KEY).bike,{pattern:2,speed:150,palette:'plasma'});
+  assert.deepEqual(d.get(BACKGROUND_KEY)._sync,{version:1,fields:{}});
+  a.reload();assert.match(a.fields('bike',{}),/value="150"/);
+  // A change in speed does not allocate or repaint a static canvas.
+  let allocations=0,draws=0;
+  w.HTMLCanvasElement.prototype.getContext=()=>({createImageData(width,height){allocations++;return{width,height,data:new Uint8ClampedArray(width*height*4)}},putImageData(){draws++}});
+  a.sync('bike',{},true);assert.equal(allocations,1);assert.equal(draws,1);
+  change(a,'speed',200);a.sync('bike',{},true);assert.equal(allocations,1);assert.equal(draws,1);
+  change(a,'palette','coral');a.sync('bike',{},true);assert.equal(allocations,1);assert.equal(draws,2);
+ }finally{w.close();if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument}
+});

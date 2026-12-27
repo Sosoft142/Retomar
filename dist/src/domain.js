@@ -110,7 +110,8 @@ export function stamp(s,deviceId){if(s.clock>=Number.MAX_SAFE_INTEGER)throw Erro
 export function updateItem(s,id,fields,deviceId){
   const prev=s.items[id];if(prev?.deleted)throw Error('Este item foi excluído em outra janela.');
   if(prev&&fields.expectedRevision&&itemRevisionKey(prev)!==fields.expectedRevision)throw Error('Este item mudou em outra janela. Feche e abra o formulário para conferir a versão atual.');
-  const {expectedRevision,...data}=fields,parentId=data.parentId??prev?.parentId??'';
+  const data={...fields};delete data.expectedRevision;
+  const parentId=data.parentId??prev?.parentId??'';
   if(typeof parentId!=='string')throw Error('Escolha um item principal válido.');
   let areaId=data.areaId??prev?.areaId??'';
   if(parentId){const parent=s.items[parentId];if(!Object.hasOwn(s.items,parentId)||parent.deleted||parent.parentId||parent.id===id||parent.archived&&(!prev||prev.parentId!==parentId))throw Error('O item principal não está mais disponível ou não pode receber subitens.');if(subitemsOf(s,id).length)throw Error('Um item que já tem subitens não pode virar subitem.');areaId=parent.areaId;}
