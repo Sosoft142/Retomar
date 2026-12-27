@@ -44,3 +44,25 @@ dialog.sync-modal .sync-backdrop{background:transparent;backdrop-filter:none}
 :host-context([data-window-blur=light]) dialog.sync-modal::backdrop{backdrop-filter:blur(2px)}
 :host-context([data-window-blur=deep]) dialog.sync-modal::backdrop{backdrop-filter:blur(12px)}
 @media(prefers-reduced-transparency:reduce){dialog.sync-modal::backdrop{backdrop-filter:none}}
+/* Secondary surfaces also use Retomar tones, not the older fixed rose palette. */
+.silh-surface :is(.overview-metric,.extra-measure-card,.more-measure-summary,.start-guide,.howto-step,.profile-section,.guide-figure-card,.anatomy-photo,.ux-hero,.dashboard-help){background:var(--glass-strong);color:var(--ink);border-color:var(--glass-border);border-radius:var(--panel-radius);box-shadow:var(--panel-shadow);backdrop-filter:blur(var(--panel-blur))}
+.silh-surface :is(.history-date-group,.history-item){background:transparent;border-radius:0;box-shadow:none;backdrop-filter:none}
+.silh-surface .history-date-group{border:0}
+.silh-surface .history-date-heading{background:var(--soft);color:var(--ink);border-radius:calc(var(--panel-radius) - 5px);padding:9px 12px}
+.silh-surface .history-item{border:0;border-bottom:1px solid var(--line);padding:10px 4px;gap:8px}
+.silh-surface .history-item:last-child{border-bottom:0}
+.silh-surface .history-item .btn{min-height:38px;box-shadow:none}
+.silh-surface :is(.chart-readout,.week-context,.subtle-chip,.anatomy-tag,.goal-result,.measurement-count,.chart-wrap .legend-item){background:var(--soft);color:var(--ink);border-color:var(--line);box-shadow:none}
+.silh-surface :is(.recent-week strong,.history-item strong,.field label,.sync-summary strong,.sync-label,.inline-goal-form summary,.inline-macro-form summary,.detail-panel summary,.anatomy-copy h3,.form-block-title){color:var(--ink)}
+.silh-surface :is(.recent-week>span:last-child,.guide-region.selected,.quick-last-measurement strong,.metric-difference,.text-action){color:var(--accent)}
+.silh-surface :is(.recent-week small,.form-block-desc,.sync-message,.sync-caution,.sync-summary p,.sync-remember,.chart-hint,.app-version,.week-context p,.fine-print,.glossary-row){color:var(--muted)}
+.silh-surface .text-action{background:transparent;border:0;box-shadow:none;text-decoration:none;padding:7px 5px}
+.silh-surface .text-action:hover{text-decoration:underline}
+.silh-surface .sync-caution{background:var(--soft);border-radius:12px}
+.silh-surface .sync-summary{background:var(--glass);box-shadow:none;border-color:var(--line)}
+.silh-surface .toast{background:var(--ink);color:white;border-radius:12px}
+.silh-surface .sync-link{color:var(--accent);text-decoration:none}
+.silh-surface .chart-svg text{fill:var(--muted)}
+.silh-surface .chart-svg line{stroke:var(--line)}
+.silh-surface .chart-wrap .legend-item{background:transparent}
+@media(max-width:480px){.silh-surface .history-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}.silh-surface .history-item .btn{padding:6px 9px}.silh-surface .history-item{align-items:center}}

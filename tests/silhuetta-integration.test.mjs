@@ -31,7 +31,9 @@ test('Silhuetta nativo mantém histórico, registro, nutrição e aparência den
    const data=JSON.parse(w.localStorage.getItem('silhueta.app.v1'));assert.equal(data.metricEntries.old.value,67);assert(Object.values(data.metricEntries).some(x=>x.metric==='waist'&&x.value===75));
    await click('#desktopNav [data-view="trends"]');assert.ok(root.querySelector('.chart-svg'));assert.match(q('#main').textContent,/75/);
    await click('#desktopNav [data-view="nutrition"]');assert.ok(q('#nutritionForm'));assert.match(q('#main').textContent,/Nutrição/);
+   const form=q('#nutritionForm');form.elements.calories.value='1750';form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await settle();assert(Object.values(JSON.parse(w.localStorage.getItem('silhueta.app.v1')).nutritionLogs).some(x=>x.calories===1750));
    await click('[data-view="settings"][aria-label="Configurações do Silhuetta"]');assert.ok(q('#measurementScheduleForm'));assert.ok(root.querySelector('[data-action="exportJSON"]'));
+   await click('#syncTrigger');assert.equal(q('#syncModal').hidden,false);await click('#syncModal .sync-close');await settle();assert.equal(q('#syncModal').hidden,true);
    await page('bike');assert.equal(w.document.querySelector('.retomar-silhuetta'),null);
    await page('silhuetta');assert.equal(w.document.querySelector('.retomar-silhuetta'),host);assert.equal(JSON.parse(w.localStorage.getItem('silhueta.app.v1')).metricEntries.old.value,67);
  }finally{for(const i of intervals)clearInterval(i);for(const i of timeouts)clearTimeout(i);globalThis.setInterval=nativeInterval;globalThis.setTimeout=nativeTimeout;w.close();for(const [key,desc] of originals)if(desc)Object.defineProperty(globalThis,key,desc);else delete globalThis[key]}
