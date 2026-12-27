@@ -36,3 +36,11 @@ test('períodos locais, limites de ano e volume independente de esforço',()=>{
   assert.equal(volumeChange([...xs,ride(1)],today),null);
   assert.deepEqual(volumeChange([...xs,ride(1),ride(2)],today),{now:120,usual:60});
 });
+
+test('semana ISO local, domingo, segunda, semana 53 e ano ISO',async()=>{
+  const {weekLabel}=await import('../dist/src/bike-progress.js');
+  for(const [date,expected] of [['2026-12-26','2026-S52'],['2026-12-27','2026-S52'],['2026-12-28','2026-S53'],['2027-01-03','2026-S53'],['2027-01-04','2027-S01'],['2024-12-30','2025-S01']])
+    assert.equal(weekLabel(date,'year'),expected);
+  assert.equal(weekLabel('2027-01-04'),'S01');
+  assert.equal(weekLabel('2027-01-04','long'),'Semana 1');
+});

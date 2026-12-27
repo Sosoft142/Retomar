@@ -30,10 +30,16 @@ try{
   const cardGeometry=await page.locator('.b-start-card, .b-start-card + .b-card').evaluateAll(els=>els.map(el=>({x:el.getBoundingClientRect().x,width:el.getBoundingClientRect().width})));
   assert(cardGeometry.length===2&&Math.abs(cardGeometry[0].width-cardGeometry[1].width)<=1,JSON.stringify(cardGeometry));
   await page.locator('[data-action="bike-profile"]').click();
+  assert.equal(await page.locator('dialog [name="km"]').count(),0);
+  await page.locator('.b-week-settings summary').click();
+  await page.locator('#b-weekStyle').selectOption('year');
+  await page.screenshot({path:'qa/bike-browser-output/week-'+width+'.png'});
+  await page.locator('#b-weekStyle').selectOption('short');
+  await page.locator('.b-week-settings summary').click();
   await page.locator('dialog .b-backup summary').click();
   assert(await page.locator('dialog #bike-import').count());
   await page.screenshot({path:'qa/bike-browser-output/settings-'+width+'.png'});
-  await page.locator('#close-modal').click();
+  await page.locator('dialog button[type="submit"]').click();await page.locator('dialog').waitFor({state:'detached'});
   await page.locator('[data-action="bike-period"][data-id="all"]').click();
   await page.screenshot({path:'qa/bike-browser-output/dashboard-'+width+'.png',fullPage:true});
   const row=page.locator('[data-action="bike-detail"][data-id="good"]');
@@ -63,7 +69,14 @@ try{
   await page.locator('#b-effort').selectOption('7');
   await page.locator('#b-resistanceLevel').selectOption('3');
   assert(await page.locator('[name="variation"][value="steady"]').isChecked());
-  await page.locator('.ig-variation').scrollIntoViewIfNeeded();
+  await page.locator('.ig-variation').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  assert(await page.evaluate(()=>{
+    const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+    const footer=rect('.b-form-actions');
+    return rect('.ig-variation legend').bottom<=rect('.ig-variation label').top
+      &&rect('.ig-preview').bottom<=footer.top
+      &&Math.abs(footer.bottom-rect('.bike-dialog .dialogbody').bottom)<=1;
+  }));
   await page.screenshot({path:'qa/bike-browser-output/effort-'+width+'.png'});
   await page.locator('#b-target').fill('5,5');await page.locator('#b-target').scrollIntoViewIfNeeded();
   await page.screenshot({path:'qa/bike-browser-output/editor-'+width+'.png'});
@@ -79,12 +92,47 @@ try{
   await page.screenshot({path:'qa/bike-browser-output/progress-'+width+'.png'});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.locator('.ig-bars button').click();
+  assert.equal(await page.locator('.b-ride-details .b-week-tag [aria-hidden]').innerText(),'S50');
+  await page.locator('.b-ride-details').waitFor({state:'visible'});
+  await page.screenshot({path:'qa/bike-browser-output/details-'+width+'.png'});
+  assert(await page.locator('.b-ride-details').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await page.locator('[data-edit]').click();
   assert.equal(await page.locator('#b-effort').inputValue(),'7');
   await page.locator('input[value="large"]').check();
   await page.locator('dialog button[type="submit"]').click();
   await page.locator('dialog').waitFor({state:'detached'});
   assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).rides[0].resistanceVariation,BIKE_KEY),'large');
+  const settings=async()=>{
+    await page.locator('.settings-trigger').click();
+    const category=page.locator('[data-category="Aparência"]');
+    if(await category.getAttribute('open')===null)await category.locator('summary').first().click();
+  };
+  const go=async id=>page.locator('.retomar-section[data-page="'+id+'"]').click();
+  await settings();
+  await page.selectOption('#look-mode','separate');
+  assert.equal(await page.inputValue('#look-tab'),'bike');
+  await page.selectOption('#accent','coral');
+  await page.selectOption('#surface','solid');
+  assert(await page.isDisabled('#blur'));
+  await page.selectOption('#look-tab','gym');
+  assert(!await page.isDisabled('#blur'));
+  await page.selectOption('#accent','green');
+  await page.locator('#look-mode').scrollIntoViewIfNeeded();
+  await page.screenshot({path:'qa/bike-browser-output/appearance-'+width+'.png'});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.reload({waitUntil:'domcontentloaded'});
+  for(const [id,color] of [['bike','coral'],['plan','teal'],['gym','green']]){
+    await go(id);
+    assert.equal(await page.getAttribute('html','data-accent'),color);
+    assert.equal(await page.getAttribute('html','data-surface'),id==='bike'?'solid':'glass');
+  }
+  await settings();
+  await page.selectOption('#look-mode','shared');
+  await go('bike');
+  assert.equal(await page.getAttribute('html','data-accent'),'green');
+  await settings();
+  await page.selectOption('#look-mode','separate');
+  assert.equal(await page.inputValue('#accent'),'coral');
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r))}

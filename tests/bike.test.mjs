@@ -238,7 +238,7 @@ test('meta por tempo, distância, calorias ou sem meta, preservando cada sessão
   const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
   globalThis.window=w;globalThis.document=w.document;
   const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
-  initial.rides.push(ride);storage.setItem(BIKE_KEY,JSON.stringify(initial));
+  initial.profile.km='mi';initial.rides.push(ride);storage.setItem(BIKE_KEY,JSON.stringify(initial));
   const ui=createBikeUI({storage,render:()=>{document.querySelector('main').innerHTML=ui.page()},icon:()=>'',esc:x=>String(x??''),toast:()=>{},
     closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
   const data=()=>JSON.parse(storage.getItem(BIKE_KEY));
@@ -258,9 +258,16 @@ test('meta por tempo, distância, calorias ou sem meta, preservando cada sessão
     assert.equal(data().goal.kind,'distance');assert.equal(data().goal.value,4.5);
     assert.match(document.querySelector('.b-start-goal').textContent,/4,5 km/);
     ui.action('bike-profile',{});f=root.querySelector('form');
-    change(f,'km','mi');assert.match(f.querySelector('label[for="b-target"]').textContent,/mi/);
-    submit(f);assert.equal(data().goal.value,4.5);assert.equal(data().profile.km,'mi');
-    ui.action('bike-profile',{});f=root.querySelector('form');change(f,'km','km');submit(f);
+    assert.equal(f.elements.namedItem('km'),null);
+    assert.match(f.querySelector('label[for="b-target"]').textContent,/km/);
+    assert.equal(f.elements.showWeek.checked,true);
+    f.elements.showWeek.checked=false;submit(f);
+    assert.equal(data().profile.km,'km');assert.equal(data().profile.showWeek,false);
+    assert.equal(document.querySelector('.b-week-tag'),null);
+    ui.action('bike-profile',{});f=root.querySelector('form');
+    f.elements.showWeek.checked=true;f.elements.showWeek.dispatchEvent(new w.Event('change'));
+    change(f,'weekStyle','year');submit(f);
+    assert.match(document.querySelector('.b-week-tag').textContent,/\d{4}-S\d{2}/);
     assert.equal(data().goal.value,4.5);
     ui.action('bike-start',{});assert.equal(data().live.goal.kind,'distance');assert.equal(data().live.goal.value,4.5);
     let current=data();current.live.since=null;current.live.bank=600000;current.live.start=Date.now()-600000;
