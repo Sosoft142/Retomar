@@ -1,4 +1,4 @@
-import {day,shift,monday,average} from './bike.js';
+import {day,shift,sunday,average} from './bike.js';
 
 export const effortNames=['','Muito fácil','Fácil','Moderado','Um pouco difícil','Difícil','Bastante difícil','Muito difícil','Extremamente difícil','Quase máximo','Máximo'];
 export const levels=['','Muito leve','Leve','Intermediária','Pesada','Muito pesada'];
@@ -59,7 +59,7 @@ export function conditioning(r,rides){
 
 export const inRange=(rides,start,end)=>rides.filter(r=>day(r.start)>=start&&day(r.start)<=end);
 export function periods(today){
-  const week=monday(today),month=today.slice(0,7)+'-01',prevEnd=shift(month,-1);
+  const week=sunday(today),month=today.slice(0,7)+'-01',prevEnd=shift(month,-1);
   return {week:[week,today],month:[month,today],year:[today.slice(0,4)+'-01-01',today],
     lastWeek:[shift(week,-7),shift(week,-1)],lastMonth:[prevEnd.slice(0,7)+'-01',prevEnd]};
 }
@@ -75,16 +75,17 @@ export function volumeChange(rides,today){
   return Math.abs(now-usual)>=usual*.3?{now,usual}:null;
 }
 
-// Partir da data civil local e fazer aritmética de calendário em UTC, sem transições de horário.
-export function isoWeek(civil){
+// Domingo a sábado; a primeira semana é a que contém a primeira quinta-feira do ano.
+// Usar a data civil local e aritmética de calendário em UTC, sem transições de horário.
+export function calendarWeek(civil){
   const thursday=new Date(civil+'T00:00:00Z');
-  thursday.setUTCDate(thursday.getUTCDate()+4-(thursday.getUTCDay()||7));
+  thursday.setUTCDate(thursday.getUTCDate()+4-thursday.getUTCDay());
   const year=thursday.getUTCFullYear();
   const week=1+Math.floor((thursday.getTime()-Date.UTC(year,0,1))/604800000);
   return {year,week};
 }
 export function weekLabel(civil,style='short'){
-  const {week,year}=isoWeek(civil);
+  const {week,year}=calendarWeek(civil);
   const short='S'+String(week).padStart(2,'0');
   return style==='year'?year+'-'+short:style==='long'?'Semana '+week:short;
 }

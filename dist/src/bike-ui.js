@@ -1,5 +1,5 @@
-import {weekLabel,isoWeek,igp,aggregate,conditioning,inRange,periods,moving,volumeChange,effortNames,levels,variations,trends} from './bike-progress.js';
-import {BIKE_KEY,plans,initialBike,validateBike,day,rideTitles,local,shift,monday,clock,elapsed,toggleRide,phaseAt,duration,sampleStats,average,energyRate,bikeAlerts} from './bike.js';
+import {weekLabel,calendarWeek,igp,aggregate,conditioning,inRange,periods,moving,volumeChange,effortNames,levels,variations,trends} from './bike-progress.js';
+import {BIKE_KEY,plans,initialBike,validateBike,day,rideTitles,local,shift,sunday,clock,elapsed,toggleRide,phaseAt,duration,sampleStats,average,energyRate,bikeAlerts} from './bike.js';
 import {checkForm} from './forms.js';
 import {noteRideChanges} from './sync/bike-history.js';
 import {noteBikeSettingsChanges,BIKE_SETTINGS_RECOVERY} from './sync/bike-settings.js';
@@ -163,7 +163,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     stat('Calorias',xs.some(r=>r.kcal!=null)?fmt(sum(xs,r=>r.kcal))+' kcal':'—')+'</div>';
   function weekTag(civil){
     if(b.profile.showWeek===false)return '';
-    const {year,week}=isoWeek(civil);
+    const {year,week}=calendarWeek(civil);
     const full='Semana '+week+' de '+year;
     return '<span class="b-week-tag" title="'+full+'"><span aria-hidden="true">'+weekLabel(civil,b.profile.weekStyle)+'</span><span class="sr-only">'+full+'</span></span>';
   }
@@ -175,7 +175,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       '<details class="b-optional b-week-settings"><summary>Número da semana</summary>'+
       check('showWeek','Mostrar semana nos títulos e no resumo',p.showWeek!==false)+
       select('weekStyle','Formato',p.weekStyle??'short',{short:'Compacto · S05',long:'Por extenso · Semana 5',year:'Com ano · 2026-S05'})+
-      hint('Semana ISO de segunda a domingo. Cada pedal usa a data de início.')+'</details>'+
+      hint('Semana de domingo a sábado. A semana 1 contém a primeira quinta-feira do ano. Cada pedal usa a data de início.')+'</details>'+
       select('trend','Gráfico das últimas 4 semanas',p.trend??'igp',trends)+
       '<details class="b-optional"><summary>Referência de resistência</summary>'+
       hint('Use o mesmo nome e as mesmas posições do botão nos seus aparelhos. Se trocar de bike ou mudar a escala, escolha outro nome.')+
@@ -421,7 +421,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   const points=v=>v==null?'—':fmt(v)+' pts';
   const coverage=s=>s.missing?hint(`IGP de ${s.n} de ${s.n+s.missing} sessões. Só entram pedais com distância e esforço.`):'';
   function weeklyTrend(){
-    const key=b.profile.trend??'igp',first=monday(day());
+    const key=b.profile.trend??'igp',first=sunday(day());
     const weeks=Array.from({length:4},(_,i)=>{
       const begin=shift(first,-7*(3-i));
       return {begin,...aggregate(inRange(b.rides,begin,shift(begin,6)),key)};
@@ -429,7 +429,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     const max=Math.max(1,...weeks.map(w=>w.total??0));
     const show=v=>v==null?'—':key==='distance'?distance(v):fmt(v)+({time:' min',kcal:' kcal',igp:' pts',count:''})[key];
     return `<details class="b-optional"><summary>Evolução das últimas 4 semanas</summary>
-      <div class="b-week-trend">${hint(trends[key]+' · desde segunda-feira')}
+      <div class="b-week-trend">${hint(trends[key]+' · desde domingo')}
       ${weeks.map(w=>{
         const label=date(Date.parse(w.begin+'T12:00')),v=show(w.total);
         return `<div><div class="b-row"><span class="b-title-week">${weekTag(w.begin)}${label}</span><strong>${v}${w.missing?' *':''}</strong></div>
@@ -456,7 +456,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     const line=(name,v)=>`<div class="ig-line"><span>${name}</span><strong>${v}</strong></div>`;
     function compare(key,previous,label){
       const [begin,end]=dates[key],[start,last]=dates[previous];
-      const through=key==='week'?shift(start,(new Date(end+'T12:00').getDay()+6)%7):shift(start,Number(end.slice(-2))-1);
+      const through=key==='week'?shift(start,new Date(end+'T12:00').getDay()):shift(start,Number(end.slice(-2))-1);
       const countEnd=through>last?last:through;
       const a=aggregate(inRange(b.rides,begin,through>last?shift(end,Number(last.slice(-2))-Number(end.slice(-2))):end));
       const z=aggregate(inRange(b.rides,start,countEnd));

@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.16.1 — 27/12/2026
+- Bicicleta: semanas de domingo a sábado, com numeração consistente no histórico, metas, filtros, comparação e evolução; 27/12/2026 inicia S53. Sessões existentes preservadas. Cache v99.
+
 ## 1.15.20 — 27/12/2026
 - Sincronização criptografada da Academia com histórico diário, treinos, exercícios, ordem, preferências e cores. Cache v93.
 

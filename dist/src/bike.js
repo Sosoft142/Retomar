@@ -44,6 +44,7 @@ export function shift(date,n){
   const d=new Date(date+'T12:00');d.setDate(d.getDate()+n);return day(d);
 }
 export const monday=date=>shift(date,-((new Date(date+'T12:00').getDay()+6)%7));
+export const sunday=date=>shift(date,-new Date(date+'T12:00').getDay());
 export const clock=s=>[Math.floor(s/3600),Math.floor(s/60)%60,Math.floor(s)%60].map(pad).join(':');
 export const elapsed=(r,now=Date.now())=>Math.floor((r.bank+(r.since==null?0:Math.max(0,now-r.since)))/1000);
 export function toggleRide(r,now=Date.now()){
@@ -87,7 +88,7 @@ export function splits(r){
   return rows;
 }
 export function streak(rides,today=day(),weeks=false){
-  const key=weeks?monday:x=>x,step=weeks?7:1,dates=new Set(rides.map(r=>key(day(r.start))));
+  const key=weeks?sunday:x=>x,step=weeks?7:1,dates=new Set(rides.map(r=>key(day(r.start))));
   let cursor=key(today),count=0;
   if(!dates.has(cursor))cursor=shift(cursor,-step);
   while(dates.has(cursor)){count++;cursor=shift(cursor,-step)}

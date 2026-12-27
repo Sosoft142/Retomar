@@ -6,7 +6,7 @@ Revisão do código e testes com dois navegadores isolados e transporte Gist sim
 | --- | --- |
 | Planejamento: tarefas, áreas, hierarquia, ordem manual, prioridades, prazos e arquivamento | Sincronizados no arquivo principal, revisão por campo/grupo. |
 | Bicicleta: sessões finalizadas, edição, exclusão e IGP | Sincronização por sessão; exclusões por tombstone. |
-| Bicicleta: meta padrão, meta semanal, gráfico, semana ISO, resistência, perfil e planos legados | Sincronizados por campo/grupo. |
+| Bicicleta: meta padrão, meta semanal, gráfico, semana de domingo a sábado, resistência, perfil e planos legados | Sincronizados por campo/grupo. |
 | Academia: treinos, exercícios, personalização e marcações | Sincronizados por campo e por dia. |
 | Aparência compartilhada e por guia | Sincronizada; migração dos valores antigos, recuperação local e restauração com nova revisão. |
 | Desfoque atrás das janelas | Sincronizado por guia e perfil compartilhado, preservando a compatibilidade do arquivo de aparência anterior. |

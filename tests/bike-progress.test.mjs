@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {igp,conditioning,aggregate,moving,periods,volumeChange} from '../dist/src/bike-progress.js';
+import {igp,conditioning,aggregate,moving,periods,volumeChange,weekLabel,inRange} from '../dist/src/bike-progress.js';
 import {shift} from '../dist/src/bike.js';
 const today='2026-12-27';
 const ride=(ago,props={})=>({active:3600,distance:20,effort:5,resistanceLevel:3,resistanceVariation:'steady',
@@ -37,10 +37,23 @@ test('períodos locais, limites de ano e volume independente de esforço',()=>{
   assert.deepEqual(volumeChange([...xs,ride(1),ride(2)],today),{now:120,usual:60});
 });
 
-test('semana ISO local, domingo, segunda, semana 53 e ano ISO',async()=>{
-  const {weekLabel}=await import('../dist/src/bike-progress.js');
-  for(const [date,expected] of [['2026-12-26','2026-S52'],['2026-12-27','2026-S52'],['2026-12-28','2026-S53'],['2027-01-03','2026-S53'],['2027-01-04','2027-S01'],['2024-12-30','2025-S01']])
-    assert.equal(weekLabel(date,'year'),expected);
-  assert.equal(weekLabel('2027-01-04'),'S01');
-  assert.equal(weekLabel('2027-01-04','long'),'Semana 1');
+test('semana local de domingo a sábado, com ano determinado pela primeira quinta-feira',()=>{
+  for(const [date,expected] of [
+    ['2026-12-19','2026-S51'],['2026-12-20','2026-S52'],['2026-12-26','2026-S52'],
+    ['2026-12-27','2026-S53'],['2026-12-28','2026-S53'],['2027-01-01','2026-S53'],
+    ['2027-01-02','2026-S53'],['2027-01-03','2027-S01'],['2027-01-04','2027-S01'],
+    ['2024-12-28','2024-S52'],['2024-12-29','2025-S01'],['2025-01-04','2025-S01'],
+    ['2025-01-05','2025-S02']])
+    assert.equal(weekLabel(date,'year'),expected,date);
+  assert.equal(weekLabel('2026-12-27'),'S53');
+  assert.equal(weekLabel('2027-01-03','long'),'Semana 1');
+});
+test('domingo reinicia a meta e o filtro semanal, sem contar sessões de sábado',()=>{
+  const p=periods(today);
+  assert.deepEqual(p.week,['2026-12-27','2026-12-27']);
+  assert.deepEqual(p.lastWeek,['2026-12-20','2026-12-26']);
+  assert.deepEqual(inRange([ride(0),ride(1),ride(7),ride(8)],...p.week),[ride(0)]);
+  assert.deepEqual(inRange([ride(0),ride(1),ride(7),ride(8)],...p.lastWeek),[ride(1),ride(7)]);
+  assert.deepEqual(periods('2027-01-02').week,['2026-12-27','2027-01-02']);
+  assert.deepEqual(periods('2027-01-03').lastWeek,['2026-12-27','2027-01-02']);
 });
