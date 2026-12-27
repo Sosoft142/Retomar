@@ -275,6 +275,23 @@ try{
   assert.equal(await page.inputValue('#ambientPalette'),'warm');
   await go('plan');
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'original');
+  await go('gym');
+  const gear=page.locator('[data-action="gym-personalize"]');
+  const box=await gear.boundingBox();
+  assert(box.width===44&&box.height>=44&&box.x+box.width<=width);
+  await page.screenshot({path:'qa/bike-browser-output/gym-header-'+width+'.png'});
+  await gear.click();
+  assert.equal(await page.locator('#gym-guide-color').count(),0);
+  assert.equal(await page.locator('#gym-personalize-form .gym-backup').count(),1);
+  assert(await page.locator('dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+  await page.screenshot({path:'qa/bike-browser-output/gym-settings-'+width+'.png'});
+  await page.selectOption('#gym-pref-layout','list');
+  await page.locator('.gym-backup summary').click();
+  await page.locator('.gym-backup').evaluate(el=>el.scrollIntoView({block:'center'}));
+  await page.screenshot({path:'qa/bike-browser-output/gym-backup-'+width+'.png'});
+  await page.locator('#gym-personalize-form [type="submit"]').click();
+  await page.locator('dialog').waitFor({state:'detached'});
+  assert.equal(await page.locator('.gym-layout-list').count(),1);
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r))}

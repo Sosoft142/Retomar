@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.15.17**, cache offline **v90**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.18**, cache offline **v91**. Produção: https://sosoft142.github.io/Retomar/
+- Academia: configurações e backup na engrenagem. A guia segue Aparência e preserva cores por treino e exercício.
 - 14 paletas fixas, independentes do ritmo e da intensidade. A seleção automática anterior passa a Originais ou Quentes conforme a intensidade salva.
 - Quatro níveis de transparência com nova opção Alta transparência. Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
 - Sombras dos painéis em quatro níveis. Desfoque leve de 6 px. Padrões preservados em Suaves e Moderado.

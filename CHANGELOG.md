@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.15.18 — 27/12/2026
+- Academia: engrenagem de configurações, backup no painel e cor da guia centralizada em Aparência. Cache v91.
+
 ## 1.15.17 — 27/12/2026
 - 14 paletas fixas, independentes do ritmo e da intensidade. A seleção automática anterior passa a Originais ou Quentes conforme a intensidade salva.
 - Quatro níveis de transparência com nova opção Alta transparência. Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
