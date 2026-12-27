@@ -53,7 +53,11 @@ try{
   await page.screenshot({path:'qa/bike-browser-output/history-status-'+width+'.png'});
   await page.locator('[data-action="bike-retro"]').click();
   await page.locator('#b-end').fill('2026-12-10T00:20');
-  await page.locator('#b-total').fill('25,5');assert.equal(await page.locator('#b-start').inputValue(),'2026-12-09T23:54');
+  await page.locator('#b-totalHours').fill('0');await page.locator('#b-totalMinutes').fill('25');await page.locator('#b-totalSeconds').fill('30');assert.equal(await page.locator('#b-start').inputValue(),'2026-12-09T23:54');
+  const durationLayout=await page.locator('dialog .b-duration').first().locator('input').evaluateAll(els=>els.map(el=>{const r=el.getBoundingClientRect();return {type:el.type,mode:el.inputMode,left:r.left,right:r.right,width:r.width,height:r.height}}));
+  assert(durationLayout.length===3&&durationLayout.every(el=>el.type==='text'&&el.mode==='numeric'&&el.left>=0&&el.right<=width+1&&el.width>=44&&el.height>=44),JSON.stringify(durationLayout));
+  await page.locator('#b-totalSeconds').scrollIntoViewIfNeeded();
+  await page.screenshot({path:'qa/bike-browser-output/duration-'+width+'.png'});
   await page.locator('#b-distance').fill('5.25');assert.equal(await page.locator('#b-distance').inputValue(),'5,25');
   await page.locator('#b-kcal').fill('90,5');await page.locator('#b-goalMode').selectOption('custom');await page.locator('#b-kind').selectOption('distance');
   await page.locator('#b-target').fill('5,5');await page.locator('#b-target').scrollIntoViewIfNeeded();
@@ -61,7 +65,7 @@ try{
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.locator('dialog button[type="submit"]').click();await page.locator('dialog').waitFor({state:'detached'});
   const recorded=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).rides[0],BIKE_KEY);
-  assert.equal(recorded.total,1530);assert.equal(recorded.distance,5.25);assert.equal(recorded.kcal,90.5);assert.equal(recorded.goal.value,5.5);
+  assert.equal(recorded.total,1530);assert.equal(recorded.active,1530);assert.equal(recorded.distance,5.25);assert.equal(recorded.kcal,90.5);assert.equal(recorded.goal.value,5.5);
   assert.equal(await page.locator('[data-id="'+recorded.id+'"] .b-blob-goal.is-missed').count(),1);
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }

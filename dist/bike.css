@@ -299,3 +299,11 @@
 }
 @media(max-width:360px){.bike .b-start-actions>.btn .ui-icon{display:none}}
 @media(forced-colors:active){.bike .b-page-heading .b-settings-icon{border-color:ButtonText;color:ButtonText}}
+
+/* Duração por teclado numérico, sem seletor nativo de horários. */
+.bike .b-duration{min-width:0;margin:14px 0 0;padding:0;border:0}
+.bike .b-duration legend{font-weight:650;font-size:14px;padding:0;margin:0 0 7px}
+.bike .b-duration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.bike .b-duration-grid .field{min-width:0;margin:0}
+.bike .b-duration-grid .field input{text-align:center;padding-inline:4px;font-variant-numeric:tabular-nums}
+.bike .b-intensity-preview:empty{display:none}

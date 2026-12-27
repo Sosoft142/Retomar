@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.15.13 — 26/12/2026
+- Bicicleta: duração e pausas em horas, minutos e segundos digitáveis com teclado numérico; preserva os horários e segundos ao editar e finalizar. Exibe velocidade média e kcal/min de valores do console pelo tempo ativo, sem estimar dados ausentes. Cache v86.
+
 ## 1.15.12 — 26/12/2026
 - Configurações: categorias mantêm a expansão entre atualizações e retornos; foco, descrições e área de toque revisados. Backup e motor de sincronização preservados. Cache v85.
 

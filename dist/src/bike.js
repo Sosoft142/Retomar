@@ -70,6 +70,8 @@ export function sampleStats(samples,key){
   return values.length?{avg:values.reduce((a,b)=>a+b,0)/values.length,max:Math.max(...values)}:{avg:null,max:null};
 }
 export const average=r=>r.distance!=null&&r.active>0?r.distance*3600/r.active:null;
+// Taxa descritiva do console; a duração usada exclui pausas, sem estimar gasto ausente.
+export const energyRate=r=>Number.isFinite(r.kcal)&&r.kcal>=0&&Number.isFinite(r.active)&&r.active>0?r.kcal*60/r.active:null;
 export const goalValue=(r,g)=>g.kind==='time'?r.active:g.kind==='distance'?r.distance:(r.kcal??r.estimate);
 export function splits(r){
   const {split,step}=r.goal,rows=[];
