@@ -122,7 +122,7 @@
 }
 
 /* 1.14.1 — superfícies, navegação e leitura do painel da Bicicleta. */
-.tracker-shell[data-page=bike] .retomar-sections{margin-bottom:18px}
+.tracker-shell[data-page=bike] .retomar-sections{margin-bottom:var(--section-gap)}
 .bike :is(.b-card,.b-hero){
   border-radius:var(--panel-radius);box-shadow:var(--panel-shadow)
 }
@@ -172,7 +172,7 @@
   transition:background-color .16s ease,border-color .16s ease
 }
 @media(max-width:700px){
-  .tracker-shell[data-page=bike] .retomar-sections{margin-bottom:14px}
+  .tracker-shell[data-page=bike] .retomar-sections{margin-bottom:var(--section-gap)}
   .bike .b-tabs{width:100%}
   .bike .b-tabs button{padding:7px 5px;font-size:clamp(12px,3.4vw,14px)}
   .bike .b-hero-copy{max-width:60%}
