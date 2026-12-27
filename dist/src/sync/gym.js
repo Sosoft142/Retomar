@@ -119,20 +119,27 @@ export async function syncGym({storage,deviceId,adapter,gistId,secret,legacySecr
     const base=saved&&JSON.parse(saved),state=raw===null?null:migrateGym(JSON.parse(raw));
     const current=state?gymChanges(state,base?.gistId===gistId?base.doc:null,deviceId):null;
     const unchanged=()=>storage.getItem(GYM_KEY)===raw&&storage.getItem(BASE)===saved;
+    const previousCarry=carry;
     for(const doc of [current,remote])if(doc)carry=carry?mergeGym(carry,doc):doc;
     const gym=unpackGym(carry);
     if(!remote||rekey||!same(carry,remote)){
       const sealed=await sealGym(carry,secret);ensure();
       if(isEditing())return false;
-      if(await get()!==encrypted||!unchanged())continue;
+      if(await get()!==encrypted||!unchanged()){carry=previousCarry;continue}
       if(isEditing())return false;
       await adapter.request(path,{method:'PATCH',body:{files:{[GYM_FILE]:{content:sealed}}},signal});ensure();
       const latest=await get();if(!latest)continue;
       const verified=await unsealGym(latest,secret);ensure();
+      unpackGym(verified);
+      // Se outra edição ocorreu durante o envio, use o que foi enviado pelo
+      // aparelho como referência, inclusive para uma desmarcação rápida.
+      if(current&&!unchanged()&&storage.getItem(BASE)===saved){
+        storage.setItem(BASE,JSON.stringify({gistId,doc:current}));
+      }
       if(!same(carry,verified)){carry=mergeGym(carry,verified);continue}
     }
     if(isEditing())return false;
-    if(!unchanged())continue;
+    if(!unchanged()){carry=previousCarry;continue}
     const changed=!same(gym,state);
     if(changed&&raw!==null&&storage.getItem(GYM_KEY+':before-sync')===null)storage.setItem(GYM_KEY+':before-sync',raw);
     const meta=JSON.stringify({gistId,doc:carry});

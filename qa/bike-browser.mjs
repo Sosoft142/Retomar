@@ -387,5 +387,14 @@ try{
  await reloadGym(pc);
  await pc.locator('.gym-tab').first().click();
  assert(await pc.locator('[data-gym-check="'+exercise+'"]').isChecked());
- console.log('PASS Academia em dois navegadores isolados');
+ await pc.locator('[data-action="gym-personalize"]').click();
+ await pc.locator('.gym-backup summary').click();
+ await pc.locator('[data-action="gym-previous"]').scrollIntoViewIfNeeded();
+ await pc.screenshot({path:'qa/bike-browser-output/gym-recovery.png'});
+ const download=pc.waitForEvent('download');
+ await pc.locator('[data-action="gym-previous"]').click();
+ const copy=JSON.parse(await readFile(await (await download).path(),'utf8'));
+ assert(copy.workouts.some(w=>w.name==='Treino sincronizado'));
+ assert.equal(Object.keys(copy.sessions).length,0);
+ console.log('PASS Academia em dois navegadores isolados e cópia de recuperação');
 }finally{await browser.close();await new Promise(r=>server.close(r))}

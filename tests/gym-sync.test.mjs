@@ -52,3 +52,21 @@ test('Academia combina dois históricos existentes e conserva a cópia local ant
   files[GYM_FILE].truncated=true;await assert.rejects(sync(pc),/inválida/);
   assert.equal(pc.getItem(GYM_KEY),before);assert.equal(files[SYNC_FILE].content,'intacto');
 });
+
+test('desmarcar durante o envio preserva a alteração mais recente',async()=>{
+  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+  const files={[SYNC_FILE]:{content:'planejamento'}};
+  const state=initialGym();state.sessions[day]={[x]:true};storage.setItem(GYM_KEY,JSON.stringify(state));
+  let writes=0;
+  const adapter={async request(path,{method,body}){
+    if(method==='PATCH'){
+      Object.assign(files,structuredClone(body.files));
+      if(++writes===1){delete state.sessions[day][x];storage.setItem(GYM_KEY,JSON.stringify(state))}
+    }
+    return {public:false,files:structuredClone(files)};
+  }};
+  const args={storage,adapter,gistId:'a'.repeat(32),deviceId:'pc',secret:'teste-academia-local'};
+  assert(await syncGym(args));assert.equal(writes,2);
+  assert(await syncGym(args));assert.equal(writes,2);
+  assert(!JSON.parse(storage.getItem(GYM_KEY)).sessions[day]?.[x]);
+});
