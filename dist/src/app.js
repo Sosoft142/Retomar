@@ -1,4 +1,4 @@
-import {syncBackgrounds} from './sync/background.js';
+import {BACKGROUND_KEY,syncBackgrounds} from './sync/background.js';
 import {createBackground} from './background.js';
 import {createBikeUI} from './bike-ui.js';
 import {BIKE_ITEM} from './bike.js';
@@ -18,7 +18,7 @@ import {createWorkflowUI} from './workflow-ui.js';
 import {updateMarkup,updateFilterIndicator,taskAppearance,priorityIndicator,areaIndicator} from './rendering.js';
 import {createNavigation} from './navigation.js';
 import {CollectionWindow} from './collections.js';
-import {APP_ID,COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,validateState,stamp,updateItem,deleteItem,removeArea,groupItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
+import {COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,stamp,updateItem,deleteItem,removeArea,groupItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
 import {Repository,browserStorage,DATA_KEY,UI_KEY,DEVICE_KEY} from './repository.js';
 import {bindDrag} from './drag.js';
 import {createSyncUI} from './sync/ui.js';
@@ -26,7 +26,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.17.4';
+const VERSION='1.17.5';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -747,6 +747,7 @@ function exportBackup(){if(fatal){toast('Baixe a cópia para recuperação antes
 async function importFile(e){const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>5*1024*1024){toast('O arquivo excede o limite de 5 MB.');return}let candidate;try{candidate=migrateState(JSON.parse(await file.text()))}catch(err){toast('Backup não importado. '+(err instanceof SyntaxError?'O arquivo não é um JSON válido.':err.message));return}const count=rootItems(candidate).length,childCount=activeItems(candidate).filter(t=>t.parentId).length;const root=openModal('Restaurar backup',`<div class="formerror" role="alert"></div><p class="confirmtext">Este backup contém <strong>${count} ${count===1?'item':'itens'}</strong>${childCount?` e <strong>${childCount} ${childCount===1?'subitem':'subitens'}</strong>`:''} e <strong>${activeAreas(candidate).length} áreas</strong>. A restauração substituirá o planejamento deste aparelho.<br><br>Antes da troca, será solicitado o download de uma cópia dos dados atuais. Confira se o navegador permite o download.</p><div class="dialogactions"><button class="btn secondary" id="cancel-import">Cancelar</button><button class="btn primary" id="confirm-import">Restaurar backup</button></div>`);root.querySelector('#cancel-import').onclick=()=>closeModal(true);root.querySelector('#confirm-import').onclick=submitOnce(async e=>{e.target.disabled=true;try{if(repo.raw)download(repo.raw,'retomar-antes-da-restauracao-'+Date.now()+'.txt','text/plain');else download(JSON.stringify(repo.load(),null,2),'retomar-antes-da-restauracao-'+Date.now()+'.json');const ok=fatal?await mutate(()=>{},'Backup restaurado neste aparelho.',{replace:candidate}):await mutate(s=>Object.assign(s,restoreSnapshot(s,candidate,deviceId)),'Backup restaurado neste aparelho.');if(ok){archiveMode=false;area='all';scope='all';status='all';priorityFilter='all';query='';collections.reset();collapsedItems.clear();collapsedMatches.clear();persistSubitems();render();closeModal(true)}}catch(err){root.querySelector('.formerror').textContent=err.message}e.target.disabled=false})}
 function exampleModal(){const root=openModal('Experimentar o planejamento',`<p class="confirmtext">Adicionar quatro itens fictícios às suas áreas? Eles serão salvos neste aparelho e você poderá editá-los ou excluí-los depois.</p><div class="dialogactions"><button class="btn secondary" id="cancel-example">Cancelar</button><button class="btn primary" id="confirm-example">Adicionar exemplos</button></div>`);root.querySelector('#cancel-example').onclick=()=>closeModal(true);root.querySelector('#confirm-example').onclick=submitOnce(async()=>{const ok=await mutate(s=>{const areas=activeAreas(s),find=name=>areas.find(a=>a.name===name)?.id||areas[0].id;const next=new Date();next.setDate(next.getDate()+2);for(const data of [{title:'Separar os textos da semana',areaId:find('Estudos'),date:today(),time:'',status:'pending',priority:'high',notes:'Exemplo fictício · escolha por onde começar.'},{title:'Reservar um momento para caminhar',areaId:find('Saúde'),date:today(),time:'17:00',status:'pending',priority:'normal',notes:''},{title:'Organizar uma gaveta de cada vez',areaId:find('Casa'),date:localDate(next),time:'',status:'doing',priority:'normal',notes:''},{title:'Anotar ideias para um projeto pessoal',areaId:find('Pessoal'),date:'',time:'',status:'pending',priority:'normal',notes:'Sem pressa: a data pode ficar para depois.'}])updateItem(s,uid(),data,deviceId)},'Exemplos fictícios adicionados.');if(ok)closeModal(true)})}
 window.addEventListener('storage',e=>{
+  if(e.key===BACKGROUND_KEY){background.reload();showSyncedLook();syncUI?.changed();return;}
   if(![UI_KEY,BLUR_KEY].includes(e.key)||!e.newValue)return;
   try{
     const latest=readStoredUI(),data=readAppearance(latest);

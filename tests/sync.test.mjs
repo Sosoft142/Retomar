@@ -59,3 +59,12 @@ test('a confirmação global aguarda o histórico auxiliar e fica pendente se ho
  await h.engine.run();assert.equal(h.engine.status.kind,'pending');assert.equal(confirmed,0);
  await h.engine.run({manual:true});assert.equal(h.engine.status.kind,'confirmed');assert.equal(confirmed,1);h.engine.stop();
 });
+
+test('alteração de uma categoria durante a conferência de outra não é descartada',async()=>{
+ const h=await harness();let calls=0,confirmed=0;
+ h.engine.onConfirmed=()=>confirmed++;
+ h.engine.syncExtra=async()=>{if(++calls===1)h.engine.changed();return {ready:true,errors:[]}};
+ try{await h.engine.run();assert.equal(h.engine.status.kind,'pending');assert.equal(confirmed,0);assert.equal(h.engine.queued,true);
+ await h.engine.run();assert.equal(h.engine.status.kind,'confirmed');assert.equal(confirmed,1);assert.equal(calls,2);}
+ finally{h.engine.stop()}
+});

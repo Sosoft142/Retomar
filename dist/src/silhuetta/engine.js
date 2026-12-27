@@ -6,8 +6,6 @@ const APP_VERSION='2.9.43';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
-/* Instalação PWA — ação única em Configurações; sem alterar dados ou preferências. */
-const installPanel={html:()=>''};
 /* Settings icon: Feather Icons (https://github.com/feathericons/feather).
 The MIT License (MIT)
 
@@ -54,7 +52,6 @@ cloud:'<path d="M6 18h11.2A4 4 0 0 0 18 10a6 6 0 0 0-11.8.7A3.7 3.7 0 0 0 6 18Z"
 profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.2 2.1C12 12.5 12 13.5 12 14m0 3h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',chevron:'<path d="m9 18 6-6-6-6"/>',arrow:'<path d="M12 19V5m-6 6 6-6 6 6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',upload:'<path d="M12 17V4M7 9l5-5 5 5M4 17v4h16v-4"/>',heart:'<path d="M20.5 8.5c0 4.3-8.5 10-8.5 10s-8.5-5.7-8.5-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2Z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',scale:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 10a4 4 0 0 1 8 0M12 10l2-2"/>',waist:'<path d="M7 3c0 4 3 5 3 9 0 3-3 5-3 9m10-18c0 4-3 5-3 9 0 3 3 5 3 9M7 9h10M7 16h10"/>',chart:'<path d="M3 20V4m0 16h18M6 17l4-5 4 2 6-9"/>',check:'<path d="m5 12 4 4L19 6"/>',edit:'<path d="m4 18 12-12 3 3-12 12H4zM14 8l3 3"/>',trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-10h.01"/>'};
 function ico(name, size=20){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.heart}</svg>`;}
 const NAV=[['dashboard','Início','dashboard'],['measure','Medidas','measure'],['trends','Evolução','trends']];
-const AUX_NAV=[['settings','Configurações','settings'],['help','Como usar','help']];
 const DEFAULT=()=>({version:VERSION,meta:{updatedAt:nowStamp(),lastSyncAt:'',syncState:'local-only',historyMigratedV23:true},profile:{age:null,height:null,baselineWeight:null,startDate:'',months:12,hormoneMonths:null,workoutsPlanned:null,goalWeight:null,goalWaist:null,goalHip:null},macros:{protein:null,carbs:null,fat:null,calorieReference:null},measurements:{},metricEntries:{},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementWeekday:null,measurementFrequency:'weekly',measurementAnchor:'',appearance:null},nutritionLogs:{}});
 const MEASUREMENT_WEEKDAYS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 function isMeasurementWeekday(value){return Number.isInteger(value)&&value>=0&&value<=6;}
@@ -232,7 +229,7 @@ function captureNavigationScreen(){return normalizeNavigationScreen({...ui,openD
 function navigationFormContext(screen){return screen.view+(screen.view==='measure'?':'+screen.measureMode+':'+(screen.editEntryId||'new'):'');}
 function mayLeaveNavigation(from,to){
  const leavingToken=from.layer==='sync'&&to.layer!=='sync'&&RetomarSuite.hasCredentialDraft(document.getElementById('syncConnectArea'));
- const closingEditor=from.layer==='editor'&&!['editor','sync','drawer'].includes(to.layer)&&pendingFormChanges();
+ const closingEditor=from.layer==='editor'&&!['editor','sync'].includes(to.layer)&&pendingFormChanges();
  return !(leavingToken||closingEditor||(navigationFormContext(from.screen)!==navigationFormContext(to.screen)&&pendingFormChanges()))||confirm('Há alterações não salvas neste formulário. Deseja sair sem salvá-las?');
 }
 function applyNavigationRoute(route,options={}){
@@ -247,16 +244,12 @@ function applyNavigationRoute(route,options={}){
  if(panel)panel.hidden=!ui.favoritesOpen;if(customize)customize.setAttribute('aria-expanded',String(ui.favoritesOpen));
  const open=new Set(screen.openDetails);for(const details of document.querySelectorAll('#main details[id]'))details.open=open.has(details.id);
  if(route.layer==='sync')showSync();else hideSync();
- if(route.layer==='drawer')showMobileDrawer();else hideMobileDrawer();
  if(previous&&previous.view!==screen.view&&tabSwipe)clearTabSwipe();
  if(repaint&&previous?.view!==screen.view&&!options.initial){
   if(swipeEntryOffset)slideTabFrom(swipeEntryOffset);else enterContent(swipeSurface);
  }
  window.scrollTo({left:route.scroll.x,top:route.scroll.y,behavior:'instant'});renderedNavigationScreen=captureNavigationScreen();
 }
-function openMobileDrawer(){appNavigation.open('drawer');}
-function closeMobileDrawer(){if(appNavigation.layer==='drawer')appNavigation.close();else hideMobileDrawer();}
-
 // Keep OS edge gestures, vertical scrolling and interactive controls available.
 const mobileSwipeViewport=matchMedia('(max-width:850px)');
 const swipeSurface=document.getElementById('main');
@@ -347,7 +340,6 @@ function undoLastDeletion(){
 }
 // Only explicit navigation animates; renders and input handling never wait for motion.
 const REDUCED_MOTION=window.matchMedia('(prefers-reduced-motion: reduce)'),MOTION_BY_ELEMENT=new WeakMap(),ACTIVE_MOTION=new Set();
-let drawerMotionEpoch=0;
 function playMotion(element,frames,duration=160){
  if(!element)return null;MOTION_BY_ELEMENT.get(element)?.cancel();if(REDUCED_MOTION.matches||!motion()||typeof element.animate!=='function')return null;
  const animation=element.animate(frames,{duration,easing:'cubic-bezier(.2,.65,.3,1)'});MOTION_BY_ELEMENT.set(element,animation);ACTIVE_MOTION.add(animation);
@@ -356,41 +348,17 @@ function playMotion(element,frames,duration=160){
 function enterContent(element){return playMotion(element,[{opacity:.35,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],140);}
 REDUCED_MOTION.addEventListener?.('change',()=>{if(REDUCED_MOTION.matches)for(const animation of [...ACTIVE_MOTION])animation.cancel();});
 function setView(view,category){if(view==='profile')view='settings';if(view===ui.view&&!appNavigation.layer){render();if(category){const section=document.getElementById('suite-category-'+category);if(section)section.open=true;}window.scrollTo({top:0,behavior:'instant'});appNavigation.remember();return;}const screen={...captureNavigationScreen(),view};if(view==='settings'){const open=new Set([...expandedSettings].map(key=>'suite-category-'+key));if(category)open.add('suite-category-'+category);screen.openDetails=[...open];}appNavigation.navigate(screen,{guard:false});}
-function showMobileDrawer(){
- const d=document.getElementById('mobileDrawer');if(!d||(!d.hidden&&!d.inert))return;const hidden=d.hidden,panel=d.querySelector('.mobile-drawer-panel'),shade=d.querySelector('.mobile-drawer-shade'),start=hidden?{opacity:0,transform:'translateX(-12px)'}:{opacity:getComputedStyle(panel).opacity,transform:getComputedStyle(panel).transform},shadeStart=hidden?0:getComputedStyle(shade).opacity;
- drawerMotionEpoch++;d.hidden=false;d.inert=false;d.removeAttribute('aria-hidden');document.body.classList.add('drawer-open');document.querySelector('.mobile-menu-trigger[aria-controls]')?.setAttribute('aria-expanded','true');d.querySelector('.mobile-drawer-head [data-action=closeDrawer]')?.focus();
- playMotion(panel,[start,{opacity:1,transform:'translateX(0)'}],160);playMotion(shade,[{opacity:shadeStart},{opacity:1}],160);
-}
-function hideMobileDrawer(){
- const d=document.getElementById('mobileDrawer');if(!d||d.hidden||d.inert)return;const panel=d.querySelector('.mobile-drawer-panel'),shade=d.querySelector('.mobile-drawer-shade'),start={opacity:getComputedStyle(panel).opacity,transform:getComputedStyle(panel).transform},shadeStart=getComputedStyle(shade).opacity,epoch=++drawerMotionEpoch;
- d.inert=true;d.setAttribute('aria-hidden','true');document.body.classList.remove('drawer-open');document.querySelector('.mobile-menu-trigger[aria-controls]')?.setAttribute('aria-expanded','false');document.querySelector('.mobile-menu-trigger[aria-controls]')?.focus({preventScroll:true});
- // A cancelled close must not hide a drawer that has already reopened.
- const animation=playMotion(panel,[start,{opacity:0,transform:'translateX(-12px)'}],120);playMotion(shade,[{opacity:shadeStart},{opacity:0}],120);const finish=()=>{if(drawerMotionEpoch===epoch&&d.inert)d.hidden=true;};if(animation)animation.finished.then(finish,finish);else finish();
-}
-const SIDEBAR_PREF_KEY='silhueta.ui.sidebarCollapsed';
-function setSidebarCollapsed(collapsed){
- document.querySelector('.app')?.classList.toggle('sidebar-collapsed',collapsed);
- const toggle=document.getElementById('sidebarToggle');
- if(toggle){toggle.setAttribute('aria-expanded',String(!collapsed));toggle.setAttribute('aria-label',collapsed?'Expandir barra lateral':'Recolher barra lateral');toggle.title=collapsed?'Expandir barra lateral':'Recolher barra lateral';}
- try{localStorage.setItem(SIDEBAR_PREF_KEY,collapsed?'1':'0')}catch(e){}
-}
-function toggleSidebar(){setSidebarCollapsed(!document.querySelector('.app')?.classList.contains('sidebar-collapsed'))}
 let renderedNavView=null;
 function navRender(){
  if(renderedNavView===ui.view)return;
- for(const [id,items,buttonClass] of [
-  ['desktopNav',NAV,'nav-btn'],['desktopUtilityNav',AUX_NAV,'nav-btn'],
-  ['mobileNav',NAV,'mobile-link'],['mobileDrawerNav',NAV,'nav-btn'],['mobileDrawerUtilityNav',AUX_NAV,'nav-btn']
- ]){
-  const nav=document.getElementById(id);
-  if(renderedNavView===null)nav.innerHTML=items.map(([view,label,icon])=>`<button class="${buttonClass}" data-action="go" data-view="${view}" aria-label="${label}" title="${label}">${ico(icon)}<span>${label}</span></button>`).join('');
+ const nav=document.getElementById('desktopNav');
+ if(renderedNavView===null)nav.innerHTML=NAV.map(([view,label,icon])=>`<button class="nav-btn" data-action="go" data-view="${view}" aria-label="${label}" title="${label}">${ico(icon)}<span>${label}</span></button>`).join('');
   const previous=nav.querySelector('[aria-current="page"]');
   previous?.classList.remove('active');
   previous?.removeAttribute('aria-current');
   const active=nav.querySelector(`[data-view="${ui.view}"]`);
   active?.classList.add('active');
   active?.setAttribute('aria-current','page');
- }
  renderedNavView=ui.view;
 }
 function heading(title,desc,action=''){return `<div class="page-head"><div class="left"><h1 class="page-title">${title}</h1><p class="page-desc">${desc}</p></div>${action?`<div class="toolbar-flex">${action}</div>`:''}</div>`}
@@ -520,7 +488,7 @@ function anatomyGuide(){
  const selected=GUIDE_REGIONS.some(([k])=>k===ui.guideMetric)?ui.guideMetric:'waist';
  return `<details class="card anatomy-card anatomy-guide"><summary>Guia anatômico <span>Consultar onde e como medir</span></summary><div class="anatomy-guide-content"><p class="card-sub">Selecione uma região para consultar a ilustração e as instruções, sem sair desta página.</p><div class="anatomy-shell"><div class="guide-pick"><div class="guide-region-list">${GUIDE_REGIONS.map(([metric,label])=>`<button type="button" data-action="guideMetric" data-metric="${metric}" class="guide-region ${selected===metric?'selected':''}" aria-pressed="${selected===metric}"><span>${esc(label)}</span>${ico('chevron',13)}</button>`).join('')}</div><div class="guide-scroll-label">Deslize para ver outras regiões ↓</div></div><div class="guide-tip" role="region" aria-live="polite" aria-label="Como medir: ${esc(BODY_LABELS[selected])}">${guideFigure(selected)}</div></div></div></details>`;
 }
-function metricOptions(selected){const fav=state.preferences.quickMetrics;let options=METRIC_KEYS.map(metric=>`<option value="${metric}" ${selected===metric?'selected':''}>${esc(BODY_LABELS[metric])} (${metricUnit(metric)})</option>`).join('');return `<select name="quickMetric" id="quickMetric" required>${options}</select>`}
+function metricOptions(selected){const options=METRIC_KEYS.map(metric=>`<option value="${metric}" ${selected===metric?'selected':''}>${esc(BODY_LABELS[metric])} (${metricUnit(metric)})</option>`).join('');return `<select name="quickMetric" id="quickMetric" required>${options}</select>`}
 function quickLastMeasurementText(metric){const last=latestMetric(metric),label=BODY_LABELS[metric].toLocaleLowerCase('pt-BR');return last?'Último registro de '+label+': '+fmtMetric(metric,last.value)+(last.date?' em '+dateBR(last.date):' · data não informada')+'.':'Nenhuma medição de '+label+' registrada.';}
 function updateQuickLastMeasurement(){const reference=document.getElementById('quickLastMeasurement'),metric=document.getElementById('quickMetric')?.value;if(reference&&METRIC_KEYS.includes(metric))reference.textContent=quickLastMeasurementText(metric);}
 function measurement(){
@@ -616,15 +584,15 @@ function historyList(allEntries=allMetricEntries()){
 }
 
 const expandedSettings=new Set();
-function settings(){const p=state.profile,hasDate=!!p.startDate,weekday=state.preferences.measurementWeekday;
+function settings(){const weekday=state.preferences.measurementWeekday;
  return heading('Configurações','Aparência, rotina e preferências do aplicativo.')+
-  `<div class="settings-stack suite-settings">${installPanel.html()}<section class="card settings-section routine-settings" data-suite-group="routine" data-suite-glyph="preferences"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha a frequência para acompanhar a próxima medição na tela inicial.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementFrequency">Frequência das medições</label><select id="measurementFrequency" name="measurementFrequency">${Object.entries(MEASUREMENT_FREQUENCIES).map(([value,label])=>`<option value="${value}" ${state.preferences.measurementFrequency===value?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="field"><label for="measurementAnchor">Primeira data da rotina</label><input class="input-highlight" type="date" id="measurementAnchor" name="measurementAnchor" value="${state.preferences.measurementAnchor||nowISO()}" /><small>Quinzenal: a cada ${FORTNIGHT_DAYS} dias. Mensal: no mesmo dia do mês, usando o último dia nos meses mais curtos.</small></div><div class="settings-summary"><span class="small-muted">${upcomingMeasurement()?measurementRoutineLabel()+' · próxima data: '+dateBR(upcomingMeasurement().date):'Nenhuma rotina definida.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar rotina</button></div></form>${measurementCalendarSection()}</section>
+  `<div class="settings-stack suite-settings"><section class="card settings-section routine-settings" data-suite-group="routine" data-suite-glyph="preferences"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha a frequência para acompanhar a próxima medição na tela inicial.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementFrequency">Frequência das medições</label><select id="measurementFrequency" name="measurementFrequency">${Object.entries(MEASUREMENT_FREQUENCIES).map(([value,label])=>`<option value="${value}" ${state.preferences.measurementFrequency===value?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="field"><label for="measurementAnchor">Primeira data da rotina</label><input class="input-highlight" type="date" id="measurementAnchor" name="measurementAnchor" value="${state.preferences.measurementAnchor||nowISO()}" /><small>Quinzenal: a cada ${FORTNIGHT_DAYS} dias. Mensal: no mesmo dia do mês, usando o último dia nos meses mais curtos.</small></div><div class="settings-summary"><span class="small-muted">${upcomingMeasurement()?measurementRoutineLabel()+' · próxima data: '+dateBR(upcomingMeasurement().date):'Nenhuma rotina definida.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar rotina</button></div></form>${measurementCalendarSection()}</section>
  <section class="card settings-section" data-suite-group="tracking" data-suite-glyph="preferences"><h2>Preferências de acompanhamento</h2><div class="settings-links"><button type="button" class="btn btn-plain" data-action="retomar-appearance">Aparência do Retomar</button>${button('Metas corporais','trends','go','data-view="trends"','btn-plain')}</div></section><section class="card settings-section" data-suite-group="sync"><h2>Dados e sincronização</h2>${RetomarSuite.settingsSyncSummary()}<div class="settings-links"><button type="button" class="btn btn-plain" data-action="openSync">Gerenciar conexão</button></div><h3 class="suite-backup-heading">Cópia de segurança neste aparelho</h3><div class="suite-backup-actions">${button('Baixar backup','download','exportJSON','','btn-plain')}${button('Restaurar backup','upload','import','','btn-plain')}</div><details class="help-extra"><summary>Onde meus dados ficam?</summary><p class="small-muted">Os dados são salvos neste aparelho. A conexão com o GitHub mantém uma cópia criptografada. O backup JSON contém dados pessoais legíveis; guarde-o em local privado.</p></details><h3 class="suite-backup-heading">Exportação de medidas</h3><div class="suite-backup-actions">${button('Exportar CSV','download','exportCSV','','btn-plain')}</div><details class="help-extra"><summary>Sobre os dados do perfil antigo</summary><p class="small-muted">Idade, altura, peso de referência e demais informações anteriores continuam preservados nos dados salvos e nos backups, mas não são exigidos para registrar medidas.</p></details></section><section class="card settings-section" data-suite-group="help"><h2>Ajuda</h2><div class="settings-links">${button('Como acompanhar suas medidas','help','go','data-view="help"','btn-plain')}</div><details class="help-extra" id="measurementDateHelp"><summary>Sobre as datas</summary><p class="card-sub">Cada registro conserva sua data. Você pode medir a mesma região mais de uma vez no dia; o painel mostra o registro mais recente.</p></details></section></div><footer class="app-version suite-version" aria-label="Versão do aplicativo">Silhuetta · Versão <span data-app-version>${APP_VERSION}</span></footer>`;
 }
 /* Sincronização de duas vias, por campo, preservando dados existentes e backups legados. */
 const GIST_ID_KEY='silhueta.gist.id.v1',TOKEN_KEY='silhueta.github.token.v2',GIST_FILENAME='silhueta.enc.json',SYNC_CONFIRM_KEY='silhueta.ui.lastSyncConfirmation';
 const cloudKey=RetomarSuite.createRecoveryKey('silhueta');
-let gistConnectionEpoch=0,gistBusy=false,gistSessionToken='',syncVerifiedAt=0,syncStateKind='',syncDebounce=null,lastRemotePoll=0,lastVerifiedGist='',syncPending=false;
+let gistConnectionEpoch=0,gistBusy=false,gistSessionToken='',syncVerifiedAt=0,syncStateKind='',syncDebounce=null,lastRemotePoll=0,syncPending=false;
 let lastSyncConfirmation=readLastSyncConfirmation();
 function localRead(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function localWrite(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -727,8 +695,6 @@ async function remoteEnvelope(id,token){const gist=await githubGist('GET','/gist
 async function discoverGist(token){const saved=savedGistId();if(saved){try{return (await remoteEnvelope(saved,token)).gist.id}catch(e){if(!String(e.message).includes('404'))throw e;rememberGistId('')}}let candidates=[];for(let page=1;page<=100;page++){const items=await githubGist('GET','/gists?per_page=100&page='+page,token);if(!Array.isArray(items))throw Error('Não foi possível localizar o backup.');candidates.push(...items.filter(x=>x.files?.[GIST_FILENAME]));if(items.length<100)break;if(page===100)throw Error('Não foi possível conferir todas as cópias. Nenhuma cópia foi criada.')}if(!candidates.length)return '';const unique=[...new Set(candidates.map(x=>x.id))];if(unique.length!==1)throw Error('Há mais de um backup remoto. Confira os Gists antes de reconectar; nenhuma cópia foi alterada.');rememberGistId(unique[0]);return unique[0]}
 function confirmDiscardEdits(){return !pendingFormChanges()||confirm('Há alterações não salvas neste formulário. Deseja sair sem salvá-las?')}
 function pendingFormChanges(root=document.getElementById('main')){
- const colors=state.preferences.appearance||Appearance.defaults;
- if([...(root?.querySelectorAll('[data-appearance-field]')||[])].some(input=>input.value.toLowerCase()!==colors[input.dataset.appearanceField]))return true;
  return [...(root?.querySelectorAll('form')||[])].some(form=>[...form.elements].some(el=>{
   if(el.disabled||el.type==='submit'||el.type==='button'||el.type==='hidden')return false;
   if(el.type==='checkbox'||el.type==='radio')return el.checked!==el.defaultChecked;
@@ -741,7 +707,7 @@ async function syncNow(reason='manual'){if(!checkLocal()||!storageOK){setSyncSta
  return;
 }
  const connectionEpoch=gistConnectionEpoch;
- gistBusy=true;syncPending=false;let inputToken='';try{const {token,password}=getGistCredentials();inputToken=token;setSyncState('Conferindo nuvem…','progress');gistStatus('Verificando alterações neste aparelho e no Gist…');let id=await discoverGist(token);
+ gistBusy=true;syncPending=false;try{const {token,password}=getGistCredentials();setSyncState('Conferindo nuvem…','progress');gistStatus('Verificando alterações neste aparelho e no Gist…');let id=await discoverGist(token);
  if(connectionEpoch!==gistConnectionEpoch)return;
  if(!id){if(password!==token)throw Error('Nenhuma cópia protegida localizada para esta chave. Nenhuma cópia foi criada.');const newData=bootstrapClocks(normalizeStateData(state)),encrypted=await sealState(password,newData);if(connectionEpoch!==gistConnectionEpoch)return;const created=await githubGist('POST','/gists',token,{description:'Silhuetta — backup criptografado',public:false,files:{[GIST_FILENAME]:{content:JSON.stringify(encrypted)}}});if(connectionEpoch!==gistConnectionEpoch)return;if(!created.id)throw Error('Não foi possível criar o backup no GitHub.');id=created.id;rememberGistId(id);}
  let remote=await remoteEnvelope(id,token),remoteData=await unsealState(remote.content,password),merged=mergeSyncStates(state,remoteData),target=merged.data;
@@ -755,14 +721,11 @@ async function syncNow(reason='manual'){if(!checkLocal()||!storageOK){setSyncSta
  if(pendingFormChanges()){setSyncState('Formulário em edição — sincronize após salvar','dirty');gistStatus('Seus campos em edição foram preservados. Salve para atualizar a nuvem.');return;}
  // If this device was edited mid-request, schedule another round rather than hiding those changes.
  const fresh=mergeSyncStates(state,verified).data;if(syncComparable(fresh)!==syncComparable(verified)){syncPending=true;setSyncState('Alterações aguardando envio','dirty');gistStatus('Uma alteração local ainda precisa ser enviada.');return;}
- commitSyncState(target);syncVerifiedAt=Date.now();lastRemotePoll=Date.now();lastVerifiedGist=id;recordLastSyncConfirmation(id,new Date(syncVerifiedAt).toISOString());setSyncState('Nuvem atualizada e verificada','ok');gistStatus('Conferido agora com GitHub Gist. Outros aparelhos atualizam quando abertos ou enquanto estão ativos.');
+ commitSyncState(target);syncVerifiedAt=Date.now();lastRemotePoll=Date.now();recordLastSyncConfirmation(id,new Date(syncVerifiedAt).toISOString());setSyncState('Nuvem atualizada e verificada','ok');gistStatus('Conferido agora com GitHub Gist. Outros aparelhos atualizam quando abertos ou enquanto estão ativos.');
  }catch(e){if(connectionEpoch!==gistConnectionEpoch)return;syncVerifiedAt=0;setSyncState('Sincronização não confirmada','error');gistStatus(e.message||'Falha ao sincronizar.',true);document.getElementById('syncConnectArea').hidden=false;document.getElementById('syncMainButton').textContent='Tentar novamente'}finally{gistBusy=false;if(syncPending&&hasTokenSaved()){syncPending=false;setTimeout(()=>syncNow('retry'),2200)}}}
-async function runGist(action){if(action==='gistSync')return syncNow('manual')}
 function scheduleSync(delay=1400){if(!hasTokenSaved())return;clearTimeout(syncDebounce);syncVerifiedAt=0;setSyncState('Alterações aguardando envio','dirty');syncDebounce=setTimeout(()=>syncNow('save'),delay)}
 function refreshSyncIfNeeded(){if(!hasTokenSaved()||document.hidden||Date.now()-lastRemotePoll<12000)return;syncNow('poll')}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSyncIfNeeded()});window.addEventListener('online',()=>{if(hasTokenSaved())syncNow('online')});window.addEventListener('focus',()=>{if(hasTokenSaved())refreshSyncIfNeeded()});setInterval(()=>{if(hasTokenSaved()&&!document.hidden)refreshSyncIfNeeded()},45000);
-async function gistCopyBackup(){const t=JSON.stringify({app:'Silhuetta',exportDate:nowISO(),data:state},null,2);try{await navigator.clipboard.writeText(t);gistStatus('Backup JSON copiado para a área de transferência. Contém seus dados em texto legível.');toast('Backup copiado.')}catch(e){gistStatus('Não foi possível copiar. Use Como usar → Baixar backup JSON.',true)}}
-function gistRestoreBackup(){gistStatus('Use Como usar → Importar backup JSON para restaurar um arquivo.',false)}
 function gistRemoveToken(){if(!confirm('Desconectar este aparelho da sincronização? Os dados locais serão preservados.'))return;gistConnectionEpoch++;clearTimeout(syncDebounce);syncPending=false;localRemove(TOKEN_KEY);cloudKey.clear();gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();document.getElementById('syncConnectArea').hidden=false;document.getElementById('gistToken').value='';document.getElementById('gistOriginal').value='';document.getElementById('syncMainButton').textContent='Conectar e sincronizar';setSyncState('Não conectado');gistStatus('Desconectado. Os dados locais foram mantidos.')}
 function help(){return heading('Como usar','O essencial para registrar seus dados com segurança e entender os resultados.')+
  `<section class="howto-steps"><article class="howto-step"><span class="howto-num">1</span><div><h2>Comece por uma medição</h2><p>Em <strong>Medidas</strong>, escolha uma região, informe o valor e a data. Outros dados são opcionais.</p><button class="text-action" data-action="go" data-view="measure">Medir ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">2</span><div><h2>Consulte e ajuste os registros</h2><p>O histórico em <strong>Medidas</strong> permite consultar, editar ou excluir cada registro separadamente. Após excluir, você tem dez segundos para desfazer. O guia anatômico está disponível quando precisar.</p><button class="text-action" data-action="go" data-view="measure" data-measure-section="history">Consultar histórico ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">3</span><div><h2>Observe a evolução</h2><p>Em <strong>Evolução</strong>, os gráficos usam somente registros reais. Em Configurações, escolha medições semanais, quinzenais ou mensais. Você também pode definir metas opcionais de peso, cintura e quadril.</p><button class="text-action" data-action="go" data-view="trends">Ver evolução ${ico('chevron',15)}</button></div></article></section>`+
@@ -812,18 +775,9 @@ function fitReadableSelects(){
  for(const select of document.querySelectorAll('#main select[id]')){observedCaptionSelects.add(select);selectCaptionObserver?.observe(select);}
  updateSelectCaptions();
 }
-function render(options={}){return withMetricSnapshot(()=>{MOTION_BY_ELEMENT.get(document.getElementById('main'))?.cancel();const drafts=options.preserveDrafts?captureFormDrafts(options.excludeForm):null;const oldSettings=document.querySelector('#main .settings-stack');if(oldSettings){expandedSettings.clear();oldSettings.querySelectorAll('.suite-category[open]').forEach(el=>expandedSettings.add(el.dataset.suiteCategory));}navRender();const views={dashboard,measure:measurement,trends,settings,help};document.getElementById('main').innerHTML=(views[ui.view]||dashboard)();if(ui.view==='settings'){RetomarSuite.wrapSettingsGroups(document.getElementById('main'),expandedSettings);updateLastSyncConfirmation();RetomarSuite.updateSettingsSync();}document.title=({dashboard:'Painel',measure:'Medições',trends:'Evolução',nutrition:'Nutrição',settings:'Configurações',help:'Como usar'})[ui.view]+' · Silhuetta';restoreFormDrafts(drafts);updateScheduleFields();updateQuickLastMeasurement();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();renderedNavigationScreen=captureNavigationScreen();appNavigation?.remember();});}
+function render(options={}){return withMetricSnapshot(()=>{MOTION_BY_ELEMENT.get(document.getElementById('main'))?.cancel();const drafts=options.preserveDrafts?captureFormDrafts(options.excludeForm):null;const oldSettings=document.querySelector('#main .settings-stack');if(oldSettings){expandedSettings.clear();oldSettings.querySelectorAll('.suite-category[open]').forEach(el=>expandedSettings.add(el.dataset.suiteCategory));}navRender();const views={dashboard,measure:measurement,trends,settings,help};document.getElementById('main').innerHTML=(views[ui.view]||dashboard)();if(ui.view==='settings'){RetomarSuite.wrapSettingsGroups(document.getElementById('main'),expandedSettings);updateLastSyncConfirmation();RetomarSuite.updateSettingsSync();}restoreFormDrafts(drafts);updateScheduleFields();updateQuickLastMeasurement();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();renderedNavigationScreen=captureNavigationScreen();appNavigation?.remember();});}
 
 
-function saveAppearance(value,changedField=null){
- state.preferences.appearance=Appearance.clean(value);
-
- Appearance.updateControls(state.preferences.appearance,changedField);
- updateSelectCaptions();
- persist();
- const status=document.getElementById('appearanceStatus');
- if(status)status.textContent=storageOK?'Cores salvas neste aparelho. A nuvem conectada recebe as alterações automaticamente.':'Não foi possível salvar neste aparelho. Exporte um backup JSON antes de fechar.';
-}
 function inputObj(form){return Object.fromEntries(new FormData(form).entries())}
 function nutritionValue(key,raw){
  if(raw===null||raw===undefined||raw==='')return null;
@@ -968,8 +922,8 @@ function reset(){
  if(!confirm('Reiniciar apenas este aparelho? Seus dados locais serão apagados. O backup do GitHub Gist será preservado. Exporte um JSON antes de continuar.'))return;
  if(!confirm('Confirmar: apagar os registros deste aparelho e desconectar da sincronização?'))return;
  if(!prepareRecovery())return;
- // Do not propagate an empty state to the Gist. Reconnecting later restores the cloud copy.
- clearTimeout(syncDebounce);syncPending=false;
+ // Cancel any in-flight verification before resetting. Reconnecting restores the cloud copy.
+ gistConnectionEpoch++;clearTimeout(syncDebounce);syncPending=false;
  localRemove(TOKEN_KEY);cloudKey.clear();gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();clearDeletionUndo();localRemove(QUICK_METRIC_PREF_KEY);localRemove(MEASUREMENT_REMINDER_TIME_KEY);
  state=DEFAULT();ui.favoritesOpen=false;ui.quickMetric='weight';ui.editEntryId=null;ui.measureSection='register';ui.historyFilter='all';ui.historyPage=0;
  if(!persist({keepSync:true,suppressSync:true}))return;
@@ -980,7 +934,6 @@ document.addEventListener('click',e=>{const summary=e.target.closest('summary'),
  case'toggleDashboardCustomization':{ui.favoritesOpen=!ui.favoritesOpen;const panel=document.getElementById('dashboardCustomization');if(panel){panel.hidden=!ui.favoritesOpen;el.setAttribute('aria-expanded',String(ui.favoritesOpen));if(ui.favoritesOpen)enterContent(panel);}break;}
  case'undoDelete':undoLastDeletion();break;
  case'retomar-appearance':onAppearance();break;
- case'resetAppearance':saveAppearance(null);break;
  case'inspectChartPoint':inspectHistoryPoint(el);break;
  case'openGuide':{const guide=document.querySelector('.anatomy-guide');if(guide){guide.open=true;guide.scrollIntoView({behavior:'instant',block:'start'});guide.querySelector('summary').focus()}break}
  case'quickMetric':{const key=el.dataset.metric;if(METRIC_KEYS.includes(key)){if(!confirmDiscardEdits())break;rememberQuickMetric(key);ui.editEntryId=null;ui.measureMode='quick';ui.measureSection='register';setView('measure')}break}
@@ -993,28 +946,11 @@ document.addEventListener('click',e=>{const summary=e.target.closest('summary'),
  case'favMove':{const f=state.preferences.favoriteMetrics,key=el.dataset.metric,i=f.indexOf(key),n=i+Number(el.dataset.direction);if(i>=0&&n>=0&&n<f.length){[f[i],f[n]]=[f[n],f[i]];persist();render()}break}
  case'clearHistoryFilter':{ui.historyFilter='all';ui.historyPage=0;render({preserveDrafts:true});document.getElementById('historyFilter')?.focus({preventScroll:true});break;}
  case'historyPage':{const direction=Number(el.dataset.direction);if(![-1,1].includes(direction))break;ui.historyPage+=direction;render({preserveDrafts:true});document.getElementById('historySummary')?.focus({preventScroll:true});document.getElementById('historyBrowser')?.scrollIntoView({behavior:'instant',block:'start'});break;}
- case'toggleSidebar':toggleSidebar();break;case'openDrawer':openMobileDrawer();break;case'closeDrawer':closeMobileDrawer();break;case'openSync':openSync();break;case'closeSync':closeSync();break;case'gistSync':case'gistUpload':case'gistDownload':runGist(act);break;case'gistCopyBackup':gistCopyBackup();break;case'gistRestoreOpen':document.getElementById('syncRestoreBox').hidden=false;document.getElementById('gistRestoreText').focus();break;case'gistRestoreCancel':document.getElementById('syncRestoreBox').hidden=true;break;case'gistRestore':gistRestoreBackup();break;case'gistRemoveToken':gistRemoveToken();break;case'go':{if(el.dataset.view===ui.view&&el.closest('.nav-btn,.mobile-nav')){if(appNavigation.layer==='drawer')closeMobileDrawer();break;}if(confirmDiscardEdits()){if(el.dataset.view==='measure'&&!el.closest('.nav-btn,.mobile-nav'))ui.measureSection=el.dataset.measureSection==='history'?'history':'register';setView(el.dataset.view,el.dataset.settingsCategory)}break;}case'saveGoals':saveGoals();break;case'exportCSV':exportCSV();break;case'exportJSON':exportJSON();break;case'import':document.getElementById('importFile').click();break;case'reset':reset();break;}
+ case'openSync':openSync();break;case'closeSync':closeSync();break;case'gistSync':syncNow('manual');break;case'gistRemoveToken':gistRemoveToken();break;case'go':{if(el.dataset.view===ui.view&&el.closest('.nav-btn')){break;}if(confirmDiscardEdits()){if(el.dataset.view==='measure'&&!el.closest('.nav-btn'))ui.measureSection=el.dataset.measureSection==='history'?'history':'register';setView(el.dataset.view,el.dataset.settingsCategory)}break;}case'saveGoals':saveGoals();break;case'exportCSV':exportCSV();break;case'exportJSON':exportJSON();break;case'import':document.getElementById('importFile').click();break;case'reset':reset();break;}
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='measurementFrequency'){updateScheduleFields();updateSelectCaptions();appNavigation.remember();return;}
 
- if(e.target.id==='appearancePreset'){
-  const palette=Appearance.palette(e.target.value);
-  if(palette!==undefined)saveAppearance(palette);
-  else document.querySelector('.appearance-details').open=true;
-  return;
- }
- if(e.target.dataset.appearanceField){
-  const key=e.target.dataset.appearanceField;
-  if(!Appearance.hex(e.target.value)){
-   e.target.setAttribute('aria-invalid','true');
-   document.getElementById('appearanceStatus').textContent='Use um código de seis dígitos, como #205bd7.';
-   return;
-  }
-  document.querySelectorAll('[data-appearance-field="'+key+'"]').forEach(input=>input.removeAttribute('aria-invalid'));
-  saveAppearance({...Appearance.defaults,...state.preferences.appearance,[key]:e.target.value},key);
-  return;
- }
 queueMicrotask(()=>{if(observedCaptionSelects.has(e.target))updateSelectCaptions();appNavigation.remember();});if(e.target.dataset.action==='favToggle'){
    const key=e.target.dataset.metric,f=state.preferences.favoriteMetrics;
    if(e.target.checked&&!f.includes(key)){if(f.length>=8){toast('Selecione até oito indicadores.');e.target.checked=false;return}f.push(key)}
@@ -1028,13 +964,12 @@ document.addEventListener('submit',e=>{if(e.target.id==='measurementCalendarForm
 window.addEventListener('focus',updateMeasurementCountdown);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateMeasurementCountdown();});
 setInterval(updateMeasurementCountdown,60000);
-const mobileNavElement=document.getElementById('mobileNav'),updateMobileNavInset=()=>document.documentElement.style.setProperty('--mobile-nav-height',Math.ceil(mobileNavElement.getBoundingClientRect().height)+'px'),mobileNavSizeObserver=typeof ResizeObserver==='function'?new ResizeObserver(updateMobileNavInset):null;mobileNavSizeObserver?.observe(mobileNavElement);
 appNavigation=createSilhuetaNavigation({captureScreen:captureNavigationScreen,normalizeScreen:normalizeNavigationScreen,applyRoute:applyNavigationRoute,mayLeave:mayLeaveNavigation});appNavigation.start();updateLastSyncConfirmation();setSyncState(hasTokenSaved()?'Verificando nuvem…':'Não conectado',hasTokenSaved()?'ready':'');if(hasTokenSaved())setTimeout(()=>syncNow('startup'),500);
 
 document.addEventListener('keydown',e=>{
  const measureTab=e.target.closest('.measurement-tabs [role="tab"]');if(measureTab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const section=e.key==='Home'?'register':e.key==='End'?'history':measureTab.dataset.section==='register'?'history':'register';const nextTab=document.getElementById(section==='history'?'measureHistoryTab':'measureRegisterTab');nextTab?.click();nextTab?.focus();return;}
- if(e.key==='Escape'){e.preventDefault();if(!document.getElementById('syncModal').hidden)document.querySelector('[data-action=closeSync]').click();else if(!document.getElementById('mobileDrawer').hidden)document.querySelector('#mobileDrawer [data-action=closeDrawer]')?.click();return;}
- const drawer=document.getElementById('mobileDrawer'),sync=document.getElementById('syncModal'),active=!sync.hidden?sync.querySelector('.sync-dialog'):drawer&&!drawer.hidden&&!drawer.inert?drawer.querySelector('.mobile-drawer-panel'):null;if(e.key==='Tab'&&active)RetomarSuite.trapDialogTab(e,active);
+ if(e.key==='Escape'){e.preventDefault();if(!document.getElementById('syncModal').hidden)document.querySelector('[data-action=closeSync]').click();return;}
+ const sync=document.getElementById('syncModal'),active=!sync.hidden?sync.querySelector('.sync-dialog'):null;if(e.key==='Tab'&&active)RetomarSuite.trapDialogTab(e,active);
 });function refreshFromStorage(){
  if(!isActive()||pendingFormChanges()||gistBusy||localStorage.getItem(STORAGE_KEY)===rawLocal)return;
  storageBlocked=false;state=load();storageOK=!storageBlocked;lastSyncSnapshot=makeSyncSnapshot();

@@ -1,5 +1,11 @@
 # Histórico
 
+## 1.17.5
+
+- Remove código e estilos de navegação e aparência legada do Silhuetta independente, mantendo seus dados e a guia integrada.
+- Preserva alterações de fundo feitas em janelas diferentes, reduz realocações do canvas e mantém pendências de sincronização durante a conferência.
+- Remove importações e variáveis sem uso e adiciona testes de regressão.
+
 ## 1.17.4 — 27/12/2026
 - Silhuetta: centralizar ajuda, datas e CSV nas configurações, remover atalhos redundantes e corrigir os seletores de registro. Cache v104.
 

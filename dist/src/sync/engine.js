@@ -62,7 +62,9 @@ export class SyncEngine{
           this.emit('pending','Há alterações aguardando nova conferência.');this.queued=true;return;
         }
       }
-      this.queued=false;this.rewriteRemote=false;const confirmedAt=new Date().toISOString();this.onConfirmed({gistId:this.gistId,confirmedAt});this.emit('confirmed','A cópia deste aparelho foi conferida no GitHub.');return;
+      // A companion may have changed after its turn in syncExtra. Keep its queued round.
+      if(this.queued){this.emit('pending','Há alterações aguardando nova conferência.');return;}
+      this.rewriteRemote=false;const confirmedAt=new Date().toISOString();this.onConfirmed({gistId:this.gistId,confirmedAt});this.emit('confirmed','A cópia deste aparelho foi conferida no GitHub.');return;
     }
     this.emit('pending','Foram encontradas alterações durante a conferência. Uma nova rodada será feita.');this.queued=true;
   }

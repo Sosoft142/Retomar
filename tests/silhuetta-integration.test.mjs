@@ -23,6 +23,7 @@ test('Silhuetta nativo mantém histórico, registro, rotina e aparência dentro 
  try{
    await import('../dist/src/app.js');await settle();await page('silhuetta');
    const host=w.document.querySelector('.retomar-silhuetta');assert.ok(host);const root=host.shadowRoot;
+   assert.equal(root.querySelector('#mobileDrawer,#mobileNav,#desktopUtilityNav'),null);
    const q=s=>{const el=root.querySelector(s);assert.ok(el,s);return el};
    const click=async s=>{q(s).click();await settle()};
    assert.match(q('#main').textContent,/67/);assert.equal(root.querySelector('.dashboard-help'),null);assert.doesNotMatch(q('#main').textContent,/Como acompanhar suas medidas/);assert.equal(q('.silh-head h1').textContent,'Silhuetta');assert.doesNotMatch(q('#main').textContent,/Seu progresso|Minhas medidas/);assert.equal(q('#syncTrigger').hidden,true);assert.equal(w.document.querySelectorAll('.header-tools .sync-trigger').length,1);assert.deepEqual(JSON.parse(w.localStorage.getItem('silhueta.app.v1')),original);
