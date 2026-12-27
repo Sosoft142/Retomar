@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.17.4 — 27/12/2026
+- Silhuetta: centralizar ajuda, datas e CSV nas configurações, remover atalhos redundantes e corrigir os seletores de registro. Cache v104.
+
 ## 1.17.3 — 27/12/2026
 - Silhuetta: nuvem contextual única no topo, título principal sem duplicatas, painéis e superfícies internas com a transparência do Retomar. Planejamento: título no celular e seletor dimensionado para os quatro rótulos. Busca do Planejamento alinhada e tipografia dos cabeçalhos e cartões padronizada entre as quatro guias. Cache v103.
 

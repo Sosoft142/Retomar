@@ -42,7 +42,7 @@ try{for(const width of [320,360,390,1280]){
  const component=page.locator('.retomar-silhuetta');await component.locator('#main .metric-tile').first().waitFor();
  assert.equal(await component.locator('.silh-head h1').textContent(),'Silhuetta');
  assert.deepEqual(await component.locator('.silh-head h1').evaluate(titleStyle),planHeading);
- assert.doesNotMatch(await component.locator('#main').textContent(),/Seu progresso|Minhas medidas/);
+ assert.doesNotMatch(await component.locator('#main').textContent(),/Seu progresso|Minhas medidas|Como acompanhar suas medidas/);
  assert.equal(await page.locator('.header-tools .sync-trigger').count(),1);
  assert.equal(await component.locator('#syncTrigger').isVisible(),false);
  assert((await checkLabels()).every(v=>v.inside));
@@ -81,12 +81,32 @@ try{for(const width of [320,360,390,1280]){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  await page.screenshot({path:'qa/silhuetta-browser-output/home-'+width+'.png'});
  await measureButton.click();await component.locator('#quickForm').waitFor();
+ assert.equal(await component.locator('#measurementDateHelp').count(),0);
+ const segmentStyle=el=>{const b=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect(),st=getComputedStyle(el),parent=getComputedStyle(el.parentElement);return {contained:b.left>=p.left+2&&b.right<=p.right-2&&b.top>=p.top+2&&b.bottom<=p.bottom-2,radius:parseFloat(st.borderTopLeftRadius),clip:parent.overflow,bg:st.backgroundColor,text:st.color,accent:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),border:st.borderBottomWidth}};
+ for(const [selector,attribute] of [['#measureHistoryTab','aria-selected'],['#measureRegisterTab','aria-selected'],['.entry-mode [data-mode=batch]','aria-pressed'],['.entry-mode [data-mode=quick]','aria-pressed']]){
+  const b=component.locator(selector);await b.click();assert.equal(await b.getAttribute(attribute),'true');
+  const result=await b.evaluate(segmentStyle);assert(result.contained&&result.radius>=4&&result.clip==='hidden'&&result.border==='1px'&&result.bg!=='rgba(0, 0, 0, 0)',JSON.stringify(result));
+ }
+ await page.screenshot({path:'qa/silhuetta-browser-output/measure-'+width+'.png'});
+
  await component.locator('#quickMetric').selectOption('waist');await component.locator('#quickValue').fill('75');await component.locator('#quickDate').fill('2026-12-27');await component.locator('#quickForm button:has-text("Salvar")').click();
- await component.locator('#desktopNav [data-view=trends]').click();await component.locator('.chart-svg').first().waitFor();
+ await component.locator('#desktopNav [data-view=trends]').click();await component.locator('.chart-svg').first().waitFor();assert.equal(await component.locator('#main [data-action=exportCSV]').count(),0);
  assert.equal(await component.locator('.chart-point').count()>=3,true);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('silhueta.app.v1')).metricEntries.old.value),67);
  await page.screenshot({path:'qa/silhuetta-browser-output/trends-'+width+'.png',fullPage:true});
  await component.locator('[aria-label="Configurações do Silhuetta"]').click();await component.locator('#measurementScheduleForm').waitFor({state:'attached'});assert.doesNotMatch(await component.locator('#main').textContent(),/nutrição|macronutriente/i);
+ const help=component.locator('#suite-category-help'),sync=component.locator('#suite-category-sync');
+ if(!(await help.evaluate(e=>e.open)))await help.locator(':scope > summary').click();
+ await help.locator('#measurementDateHelp summary').click();
+ assert.match(await help.locator('#measurementDateHelp p').textContent(),/mais de uma vez no dia/);
+ assert.equal(await component.locator('#main [data-view=help]').count(),1);
+ if(!(await sync.evaluate(e=>e.open)))await sync.locator(':scope > summary').click();
+ const exportButton=component.locator('#main [data-action=exportCSV]');assert.equal(await exportButton.count(),1);
+ const [download]=await Promise.all([page.waitForEvent('download'),exportButton.click()]);
+ assert.equal(download.suggestedFilename(),'silhuetta_historico_completo.csv');
+ const csv=await readFile(await download.path(),'utf8');assert.match(csv,/Data,Região,Medida,Unidade,ID,Observações/);assert.match(csv,/Amostra fictícia/);assert.match(csv,/2026-12-27,Cintura,75/);
+ await page.screenshot({path:'qa/silhuetta-browser-output/settings-'+width+'.png',fullPage:true});
+
  await page.locator('[data-action=silhuetta-sync]').click();await component.locator('#syncModal').waitFor({state:'visible'});await page.screenshot({path:'qa/silhuetta-browser-output/sync-'+width+'.png'});await component.locator('#syncModal [data-action=closeSync]').last().click();await component.locator('#syncModal').waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);
  await page.locator('.retomar-sections [data-page=bike]').click();assert.equal(await component.count(),0);

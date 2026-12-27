@@ -114,3 +114,31 @@ dialog.sync-modal .sync-backdrop{background:transparent;backdrop-filter:none}
 .silh-surface .metric-title{font-size:14px;line-height:1.4}
 .silh-surface .sync-header h2{font:700 var(--subsection-title-size)/1.3 var(--heading);letter-spacing:-.025em}
 .silh-icon{border-radius:var(--control-radius)}
+
+/* Contained segmented control, no painted edges outside the glass frame.
+   Use exactly the selection attributes emitted by the measurement engine. */
+.silh-surface :is(.measurement-tabs,.entry-mode){
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;
+ border:1px solid var(--glass-border);border-radius:var(--panel-radius);
+ background:var(--glass);overflow:hidden;box-sizing:border-box
+}
+.silh-surface :is(.measurement-tabs,.entry-mode)>button{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;
+ min-height:44px;width:100%;margin:0;padding:9px 6px;
+ border:1px solid transparent;border-radius:max(4px,calc(var(--panel-radius) - 5px));
+ font:650 var(--control-text-size)/1.35 var(--font);color:var(--muted);
+ background:transparent;box-shadow:none;box-sizing:border-box
+}
+.silh-surface .measurement-tabs>button[aria-selected=true],
+.silh-surface .entry-mode>button[aria-pressed=true]{
+ background:var(--glass-strong);color:var(--accent);
+ border-color:color-mix(in srgb,var(--accent) 18%,var(--glass-border));
+ box-shadow:none
+}
+.silh-surface :is(.measurement-tabs,.entry-mode)>button:focus-visible{
+ outline:2px solid var(--accent);outline-offset:-2px
+}
+.silh-surface .measurement-layout.has-anatomy>.measure-main{grid-column:1/-1}
+.silh-surface #measurementDateHelp p{margin:4px 0 12px}
+
+.silh-surface .dashboard-secondary{grid-template-columns:minmax(0,1fr)}
