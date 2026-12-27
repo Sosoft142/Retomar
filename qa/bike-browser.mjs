@@ -302,7 +302,7 @@ try{
   await page.selectOption('#surface','solid');
   assert(await page.isDisabled('#blur'));
   assert.equal(await page.inputValue('#window-blur'),'normal');
-  for(const [level,filter] of [['off','none'],['light','blur(2px)'],['normal','blur(5px)'],['deep','blur(12px)']]){
+  for(const [level,filter] of [['off','none'],['soft','blur(1px)'],['light','blur(2px)'],['normal','blur(5px)'],['deep','blur(12px)']]){
     await page.selectOption('#window-blur',level);
     await page.locator('#preview-window-blur').click();
     assert.equal(await backdrop(),filter);
@@ -365,14 +365,14 @@ try{
  await phone.locator('.retomar-section[data-page="bike"]').click();
  assert.equal(await phone.getAttribute('html','data-accent'),'plum');
  assert.equal(await phone.getAttribute('html','data-window-blur'),'deep');
- await editLook(phone,'window-blur','light');
+ await editLook(phone,'window-blur','soft');
  await editLook(phone,'depth','deep');
  await pc.reload();
  await pc.locator('.sync-trigger[data-sync-state="confirmed"]').waitFor({timeout:12000});
  await pc.locator('.retomar-section[data-page="bike"]').click();
  assert.equal(await pc.getAttribute('html','data-depth'),'deep');
  assert.equal(await pc.getAttribute('html','data-accent'),'plum');
- assert.equal(await pc.getAttribute('html','data-window-blur'),'light');
+ assert.equal(await pc.getAttribute('html','data-window-blur'),'soft');
  console.log('PASS aparência em dois navegadores isolados');
  const gymButton='.retomar-section[data-page="gym"]';
  const confirmed=async page=>page.locator('.sync-trigger[data-sync-state="confirmed"]').waitFor({timeout:18000});

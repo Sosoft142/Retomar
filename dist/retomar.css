@@ -2095,6 +2095,7 @@ dialog,.view-options-dialog,.item-editor[open]{
 
 /* A janela permanece nítida. Só o conteúdo atrás dela recebe o filtro. */
 :root[data-window-blur=off] dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-window-blur=soft] dialog::backdrop{-webkit-backdrop-filter:blur(1px);backdrop-filter:blur(1px)}
 :root[data-window-blur=light] dialog::backdrop{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 :root[data-window-blur=normal] dialog::backdrop{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 :root[data-window-blur=deep] dialog::backdrop{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}

@@ -8,7 +8,7 @@ export const PERSONALIZATION_FILE='retomar-preferences.enc.json';
 export const BLUR_KEY=UI_KEY+':dialog-blur';
 export const PERSONALIZATION_RECOVERY=UI_KEY+':preferences-recovery';
 const META=UI_KEY+':preferences-sync';
-const tabs=['shared','plan','bike','gym'],levels=['off','light','normal','deep'];
+const tabs=['shared','plan','bike','gym'],levels=['off','soft','light','normal','deep'];
 const orders=['manual','priority','date','title','newest'];
 const same=(a,b)=>canonical(a)===canonical(b);
 const defaults=()=>({'blur.shared':'normal','blur.plan':null,'blur.bike':null,'blur.gym':null,
