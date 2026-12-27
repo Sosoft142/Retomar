@@ -23,3 +23,6 @@ export const unsealBikeHistory=(text,secret)=>unsealPayload(text,secret,BIKE_ENV
 const APPEARANCE_FORMAT='retomar-appearance-encrypted-v1';
 export const sealAppearance=(data,secret)=>sealPayload(data,secret,APPEARANCE_FORMAT,'A aparência');
 export const unsealAppearance=(text,secret)=>unsealPayload(text,secret,APPEARANCE_FORMAT);
+const GYM_FORMAT='retomar-academia-encrypted-v1';
+export const sealGym=(data,secret)=>sealPayload(data,secret,GYM_FORMAT,'A Academia');
+export const unsealGym=(text,secret)=>unsealPayload(text,secret,GYM_FORMAT);

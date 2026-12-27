@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.15.20 — 27/12/2026
+- Sincronização criptografada da Academia com histórico diário, treinos, exercícios, ordem, preferências e cores. Cache v93.
+
 ## 1.15.19 — 27/12/2026
 - Desfoque atrás das janelas com prévia e quatro níveis por aparelho, independente da transparência dos painéis. Cache v92.
 
