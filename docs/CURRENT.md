@@ -1,6 +1,6 @@
 # Estado atual — Retomar
 
-- Versão **1.16.0**, cache offline **v98**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.16.1**, cache offline **v99**. Produção: https://sosoft142.github.io/Retomar/
 - Fundos dinâmicos por guia com oito padrões, 17 paletas e controles de velocidade, opacidade, granulado e difusão. Sincronização criptografada por campo.
 - A abertura de janelas bloqueia a rolagem sem deslocar horizontalmente o conteúdo; a margem da barra de rolagem é preservada em navegadores com barra clássica.
 - Recurso de vídeo no topo retirado do aplicativo, código e cache. Gists antigos não são excluídos automaticamente.
@@ -15,7 +15,7 @@
 - Aparência com 20 destaques e 14 opções de fundo. Ritmo rápido com fator 0,38.
 - Aparência compartilhada ou por guia (Planejamento, Bicicleta e Academia). Padronizar aplica o visual em edição e preserva os perfis individuais.
 - Bicicleta: distâncias em km e velocidades em km/h, inclusive ao abrir perfis antigos em milhas.
-- Bicicleta: número opcional da semana ISO pela data local do início. Formato e visibilidade sincronizados entre aparelhos. Espaçamento do formulário e detalhes revistos.
+- Bicicleta: número opcional da semana de domingo a sábado pela data local do início; a semana 1 contém a primeira quinta-feira do ano. Meta, filtros, comparação e gráfico seguem a mesma regra. Formato e visibilidade sincronizados entre aparelhos. Espaçamento do formulário e detalhes revistos.
 - Bicicleta: Resumo e Evolução, IGP (20 km, 60 min ativos e esforço 5 = 100), variação constante por padrão. Escala e gráfico de 4 semanas locais. Nota, nível, escala usada e variação acompanham cada sessão. Sem estimar notas ausentes.
 - Cache offline restrito ao escopo e ao shell da versão atual; transportes compartilhados rejeitam respostas de conexões trocadas.
 - Planejamento: Expandir/Recolher todos os subitens junto a Selecionar; barra de subitens aceita arrastar para aninhar mesmo recolhida, mantendo o estado de expansão. Cabeçalho sem subtítulo.

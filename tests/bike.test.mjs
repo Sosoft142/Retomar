@@ -417,3 +417,35 @@ test('taxa de calorias por tempo ativo usa apenas valores do console',()=>{
   assert.equal(energyRate({active:900,kcal:0}),0);
   for(const r of [{active:0,kcal:10},{active:1200,kcal:null,estimate:90},{active:1200,kcal:-1},{active:NaN,kcal:100}])assert.equal(energyRate(r),null);
 });
+
+test('Bicicleta exibe domingo S53, reinicia a meta e agrupa histórico e evolução corretamente',t=>{
+  t.mock.timers.enable({apis:['Date'],now:new Date('2026-12-27T16:00:00')});
+  const w=new JSDOM('<main></main><aside></aside>',{url:'https://example.org/'}).window;
+  globalThis.window=w;globalThis.document=w.document;
+  const storage=w.localStorage,root=document.querySelector('aside'),initial=initialBike();
+  initial.rides=[
+    {...ride,id:'sat',start:+new Date('2026-12-26T20:00:00'),effort:5},
+    {...ride,id:'sun',start:+new Date('2026-12-27T15:00:00'),effort:5},
+    {...ride,id:'prevSun',start:+new Date('2026-12-20T10:00:00'),effort:5}
+  ];
+  initial.profile.trend='count';
+  storage.setItem(BIKE_KEY,JSON.stringify(initial));
+  const render=()=>{document.querySelector('main').innerHTML=ui.page()};
+  const ui=createBikeUI({storage,render,icon:()=>'',esc:x=>String(x??''),toast:()=>{},
+    closeModal:()=>{root.innerHTML=''},openModal:(_,html)=>{root.innerHTML=html;return root}});
+  const tag=el=>el.querySelector('.b-week-tag [aria-hidden]').textContent;
+  try{
+    render();
+    assert.equal(tag(document.querySelector('.b-weekly-goal')),'S53');
+    assert.match(document.querySelector('.b-weekly-goal').textContent,/1 de 3 sessões/);
+    assert.deepEqual([...document.querySelectorAll('.b-session-row button')].map(el=>el.dataset.id),['sun']);
+    const groups=[...document.querySelectorAll('.b-week-trend progress')];
+    assert.deepEqual(groups.map(el=>el.value),[0,0,2,1]);
+    ui.action('bike-period',{id:'all'});
+    const labels=Object.fromEntries([...document.querySelectorAll('.b-session-row button')].map(el=>[el.dataset.id,tag(el)]));
+    assert.deepEqual(labels,{sun:'S53',sat:'S52',prevSun:'S52'});
+    ui.action('bike-detail',{id:'sun'});
+    assert.equal(tag(root),'S53');
+    assert.equal(storage.getItem(BIKE_KEY),JSON.stringify(initial));
+  }finally{w.close();delete globalThis.document;delete globalThis.window;t.mock.timers.reset()}
+});
