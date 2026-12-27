@@ -142,13 +142,10 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="page"][data-page="settings"]');assert.doesNotMatch(node('#app').textContent,/Meu dia|Google Agenda/);assert.equal(w.localStorage.getItem(DATA_KEY),raw);assert.equal(w.localStorage.getItem(VIEWS_KEY),views);assert.equal(requests.length,0);
       await click('[data-action="home"]');fill('#search-input','');await settle();await click('[data-action="ordering"]');fill('#group-by','none');await submit();
     });
-    await t.test('configurações usam um único título por seção e preservam o formulário de vídeo',async()=>{
+    await t.test('configurações não exibem o recurso de vídeo removido',async()=>{
       await click('[data-action="page"][data-page="settings"]');
-      const section=node('#top-video-form').closest('.settings-category');
-      assert.equal(section.querySelector('summary').textContent,'Vídeo no topo');
-      assert.equal(section.querySelector('h2'),null);
-      assert.ok(section.querySelector('#top-video-file'));
-      assert.match(section.textContent,/Envie um vídeo do celular ou computador/);
+      assert.equal(w.document.querySelector('#top-video-form'),null);
+      assert.doesNotMatch(node('#app').textContent,/Vídeo no topo/);
       await click('[data-action="home"]');
     });
     await t.test('personalização local preserva as tarefas e mantém opções após trocar de página',async()=>{

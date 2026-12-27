@@ -2,6 +2,7 @@ import {weekLabel,isoWeek,igp,aggregate,conditioning,inRange,periods,moving,volu
 import {BIKE_KEY,plans,initialBike,validateBike,day,rideTitles,local,shift,monday,clock,elapsed,toggleRide,phaseAt,duration,sampleStats,average,energyRate,bikeAlerts} from './bike.js';
 import {checkForm} from './forms.js';
 import {noteRideChanges} from './sync/bike-history.js';
+import {noteBikeSettingsChanges,BIKE_SETTINGS_RECOVERY} from './sync/bike-settings.js';
 const fmt=(v,d=1)=>v==null?'—':v.toLocaleString('pt-BR',{maximumFractionDigits:d});
 const time=ms=>new Date(ms).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const date=(ms,time=false)=>new Date(ms).toLocaleString('pt-BR',{dateStyle:'short',...(time?{timeStyle:'short'}:{})});
@@ -39,14 +40,14 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   }
   function save(change,expected=raw){
     const next=structuredClone(b);change(next);
-    validateBike(next);const historyChanged=noteRideChanges(b,next,deviceId);
+    validateBike(next);const historyChanged=noteRideChanges(b,next,deviceId),settingsChanged=noteBikeSettingsChanges(b,next,deviceId);
     const json=JSON.stringify(next);
     try{
       if(storage.getItem(BIKE_KEY)!==expected)throw Error('stale');
       storage.setItem(BIKE_KEY,json);
       if(storage.getItem(BIKE_KEY)!==json)throw Error('stale');
     }catch(e){throw Error(e.message==='stale'?'Os dados mudaram em outra janela. Reabra esta tela antes de salvar.':'Não foi possível salvar. Confira o espaço disponível neste aparelho.')}
-    raw=json;b=next;error='';if(historyChanged)onChanged();
+    raw=json;b=next;error='';if(historyChanged||settingsChanged)onChanged();
   }
   load();
   window.addEventListener('storage',e=>{
@@ -84,7 +85,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     return f;
   }
   function backup(){
-    return `<details class="b-optional b-backup" ${error?'open':''}><summary>Dados e backup da bicicleta</summary>${hint('O histórico das sessões é sincronizado com o mesmo GitHub do Retomar, com criptografia. Sem conexão, as sessões ficam neste aparelho até a próxima sincronização. O cronômetro em andamento e as configurações da bicicleta são locais. O JSON do Planejamento não inclui a bicicleta; esta cópia inclui os seus dados pessoais. Guarde-a em local seguro.')}<div class="b-buttons">${btn('export','Baixar cópia')}<label class="btn">Restaurar cópia<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div></details>`;
+    return `<details class="b-optional b-backup" ${error?'open':''}><summary>Dados e backup da bicicleta</summary>${hint('O histórico das sessões é sincronizado com o mesmo GitHub do Retomar, com criptografia. Sem conexão, as sessões ficam neste aparelho até a próxima sincronização. As metas e preferências também são sincronizadas. O cronômetro em andamento, os agendamentos e os avisos e ajustes do aparelho continuam locais. O JSON do Planejamento não inclui a bicicleta; esta cópia inclui os seus dados pessoais. Guarde-a em local seguro.')}<div class="b-buttons">${btn('export','Baixar cópia')}${storage.getItem(BIKE_SETTINGS_RECOVERY)?btn('recovery','Cópia anterior à sincronização'):''}<label class="btn">Restaurar cópia<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div></details>`;
   }
   const goalText=g=>g.kind==='time'?fmt(g.value/60,2)+' min':g.kind==='distance'?distance(g.value):g.kind==='kcal'?fmt(g.value,2)+' kcal':'Sem meta';
   const goalLabel=g=>g.kind==='none'?'Sem meta':'Meta de '+goalText(g);
@@ -546,13 +547,15 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   function bindBackup(root){
     const exportButton=root.querySelector('[data-action="bike-export"]');
     if(exportButton)exportButton.onclick=()=>action('bike-export',{});
+    const recoveryButton=root.querySelector('[data-action="bike-recovery"]');
+    if(recoveryButton)recoveryButton.onclick=()=>action('bike-recovery',{});
     const input=root.querySelector('#bike-import');
     if(input)input.onchange=async()=>{
       const file=input.files[0],expected=raw;input.value='';if(!file)return;
       try{
         need(file.size<=8*1024*1024,'Arquivo muito grande.');
         const data=validateBike(JSON.parse(await file.text()));
-        if(!input.isConnected||!confirm('Substituir todos os dados da bicicleta, inclusive o pedal em andamento, por esta cópia com '+data.rides.length+' sessões? As mudanças no histórico serão sincronizadas quando você estiver conectado.'))return;
+        if(!input.isConnected||!confirm('Substituir todos os dados da bicicleta, inclusive o pedal em andamento, por esta cópia com '+data.rides.length+' sessões? As mudanças no histórico e nas configurações serão sincronizadas quando você estiver conectado.'))return;
         save(x=>{for(const k of Object.keys(x))delete x[k];Object.assign(x,data)},expected);
         period='all';nextGoal=null;closeModal(true);render();toast('Cópia restaurada.');
       }catch(e){toast(e.message)}
@@ -583,6 +586,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
         case 'detail':return details(rideBy(id));
         case 'view':view=id==='progress'?'progress':'summary';break;
         case 'period':if(['week','month','year','all'].includes(id))period=id;break;
+        case 'recovery':return download(storage.getItem(BIKE_SETTINGS_RECOVERY),'Retomar-bicicleta-recuperacao-'+day()+'.json');
         case 'export':return download(raw??JSON.stringify(b),'Retomar-bicicleta-'+day()+'.json');
       }
       render();

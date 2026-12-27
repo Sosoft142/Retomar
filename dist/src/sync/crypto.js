@@ -26,3 +26,7 @@ export const unsealAppearance=(text,secret)=>unsealPayload(text,secret,APPEARANC
 const GYM_FORMAT='retomar-academia-encrypted-v1';
 export const sealGym=(data,secret)=>sealPayload(data,secret,GYM_FORMAT,'A Academia');
 export const unsealGym=(text,secret)=>unsealPayload(text,secret,GYM_FORMAT);
+
+const BIKE_SETTINGS_FORMAT='retomar-bike-settings-encrypted-v1';
+export const sealBikeSettings=(data,secret)=>sealPayload(data,secret,BIKE_SETTINGS_FORMAT,'As configurações da bicicleta');
+export const unsealBikeSettings=(text,secret)=>unsealPayload(text,secret,BIKE_SETTINGS_FORMAT);
