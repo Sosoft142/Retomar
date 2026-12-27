@@ -163,6 +163,35 @@ try{
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'auto');
   await go('bike');
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'bloom');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.waitForSelector('html[data-motion="off"]');
+  const shadow=selector=>page.locator(selector).first().evaluate(el=>getComputedStyle(el).boxShadow);
+  const levels=new Set();
+  for(const depth of ['flat','soft','deep','medium']){
+    await settings();
+    await page.selectOption('#depth',depth);
+    const selected=await shadow('.retomar-sections');
+    assert.equal(selected==='none',depth==='flat');
+    assert.equal(await shadow('.settings-stack>.settingscard'),selected);
+    await go('bike');
+    assert.equal(await shadow('.b-start-card'),selected);
+    levels.add(selected);
+    await page.screenshot({path:'qa/bike-browser-output/shadow-'+depth+'-'+width+'.png',clip:{x:0,y:0,width:Math.min(width,760),height:505}});
+  }
+  assert.equal(levels.size,4);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await go('bike');
+  assert.equal(await page.getAttribute('html','data-depth'),'medium');
+  await go('plan');
+  assert.equal(await page.getAttribute('html','data-depth'),'soft');
+  await go('gym');
+  assert.equal(await page.getAttribute('html','data-depth'),'soft');
+  await settings();
+  await page.selectOption('#depth','flat');
+  await go('gym');
+  assert.equal(await shadow('.gym-page .gym-tab'),'none');
+  await go('bike');
+  assert.equal(await page.getAttribute('html','data-depth'),'medium');
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r))}

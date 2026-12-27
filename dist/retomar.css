@@ -1707,13 +1707,15 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
 /* 1.14 — superfícies e preferências locais */
 :root{
   --panel-blur:14px;--panel-radius:16px;--task-radius:13px;--tint:12%;
-  --panel-shadow:0 5px 17px -12px color-mix(in srgb,var(--accent) 40%,#223144),inset 0 1px 0 #ffffffa8;
+  --panel-ink:color-mix(in srgb,var(--accent) 24%,#223144);
+  --panel-shadow:0 3px 10px -4px color-mix(in srgb,var(--panel-ink) 18%,transparent),inset 0 1px 0 #ffffffa8;
 }
 :root[data-surface=light]{--glass:#ffffff80;--glass-strong:#ffffffd9}
 :root[data-blur=deep]{--panel-blur:25px}
 :root[data-blur=none]{--panel-blur:0px}
 :root[data-surface=solid]{--glass:#f8fbfd;--glass-strong:#fff;--panel-blur:0px}
-:root[data-depth=deep]{--panel-shadow:0 8px 22px -10px #18344a42,inset 0 1px 0 #fff}
+:root[data-depth=medium]{--panel-shadow:0 5px 15px -5px color-mix(in srgb,var(--panel-ink) 29%,transparent),inset 0 1px 0 #ffffffd9}
+:root[data-depth=deep]{--panel-shadow:0 8px 22px -6px color-mix(in srgb,var(--panel-ink) 40%,transparent),inset 0 1px 0 #fff}
 :root[data-depth=flat]{--panel-shadow:none}
 :root[data-rounding=small]{--panel-radius:9px;--task-radius:7px}
 :root[data-rounding=round]{--panel-radius:23px;--task-radius:19px}

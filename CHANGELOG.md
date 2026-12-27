@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.15.17 — 27/12/2026
+- Sombras dos painéis com novo nível Moderadas e intensidade progressiva nas três guias. Cache v90.
+
 ## 1.15.16 — 27/12/2026
 - Oito novas cores de destaque e doze novas paletas de fundo. Ritmo rápido cerca de 18% mais veloz. Cache v89.
 

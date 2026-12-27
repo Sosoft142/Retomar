@@ -19,7 +19,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.15.16';
+const VERSION='1.15.17';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -114,7 +114,7 @@ const appearanceChoices={
   taskTint:['Cores das tarefas',['soft','Suaves'],['strong','Intensas'],['none','Sem preenchimento']],
   surface:['Transparência dos painéis',['glass','Translúcidos'],['light','Mais transparentes'],['solid','Opacos']],
   blur:['Desfoque dos painéis',['normal','Moderado'],['deep','Forte'],['none','Sem desfoque']],
-  depth:['Sombras dos painéis',['soft','Suaves'],['deep','Marcadas'],['flat','Sem sombra']],
+  depth:['Sombras dos painéis',['soft','Suaves'],['medium','Moderadas'],['deep','Marcadas'],['flat','Sem sombra']],
   rounding:['Cantos dos painéis',['normal','Arredondados'],['small','Discretos'],['round','Mais arredondados']],
   shortcuts:['Atalhos dos aplicativos',['show','Exibir'],['hide','Ocultar']],
   tabBar:['Abas ao rolar no celular',['sticky','Manter no topo'],['scroll','Rolar com a página']],
