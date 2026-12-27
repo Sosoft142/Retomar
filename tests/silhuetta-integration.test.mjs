@@ -25,7 +25,7 @@ test('Silhuetta nativo mantém histórico, registro, rotina e aparência dentro 
    const host=w.document.querySelector('.retomar-silhuetta');assert.ok(host);const root=host.shadowRoot;
    const q=s=>{const el=root.querySelector(s);assert.ok(el,s);return el};
    const click=async s=>{q(s).click();await settle()};
-   assert.match(q('#main').textContent,/67/);assert.deepEqual(JSON.parse(w.localStorage.getItem('silhueta.app.v1')),original);
+   assert.match(q('#main').textContent,/67/);assert.equal(q('.silh-head h1').textContent,'Silhuetta');assert.doesNotMatch(q('#main').textContent,/Seu progresso|Minhas medidas/);assert.equal(q('#syncTrigger').hidden,true);assert.equal(w.document.querySelectorAll('.header-tools .sync-trigger').length,1);assert.deepEqual(JSON.parse(w.localStorage.getItem('silhueta.app.v1')),original);
    assert.equal(w.document.documentElement.dataset.accent,'ruby');assert.equal(w.document.documentElement.dataset.surface,'clear');
    const nativeMeasure=w.document.querySelector('.mobile-actions [data-action="silhuetta-measure"]');
    assert.equal(nativeMeasure.textContent,'Medir');assert.equal(w.document.querySelector('.desktop-add').textContent.trim(),'Medir');
@@ -39,7 +39,7 @@ test('Silhuetta nativo mantém histórico, registro, rotina e aparência dentro 
    assert.deepEqual(data.nutritionLogs,original.nutritionLogs);assert.deepEqual(data.macros,original.macros);
    await click('[data-view="settings"][aria-label="Configurações do Silhuetta"]');assert.ok(q('#measurementScheduleForm'));assert.ok(root.querySelector('[data-action="exportJSON"]'));assert.doesNotMatch(q('#main').textContent,/nutrição|macronutriente/i);
    await click('[data-action="go"][data-view="help"]');assert.doesNotMatch(q('#main').textContent,/nutrição|macronutriente/i);
-   await click('#syncTrigger');assert.equal(q('#syncModal').hidden,false);await click('#syncModal .sync-close');await settle();assert.equal(q('#syncModal').hidden,true);
+   w.document.querySelector('[data-action=silhuetta-sync]').click();await settle();assert.equal(q('#syncModal').hidden,false);await click('#syncModal .sync-close');await settle();assert.equal(q('#syncModal').hidden,true);
    await page('bike');assert.equal(w.document.querySelector('.retomar-silhuetta'),null);
    await page('silhuetta');assert.equal(w.document.querySelector('.retomar-silhuetta'),host);assert.equal(JSON.parse(w.localStorage.getItem('silhueta.app.v1')).metricEntries.old.value,67);
  }finally{for(const i of intervals)clearInterval(i);for(const i of timeouts)clearTimeout(i);globalThis.setInterval=nativeInterval;globalThis.setTimeout=nativeTimeout;w.close();for(const [key,desc] of originals)if(desc)Object.defineProperty(globalThis,key,desc);else delete globalThis[key]}

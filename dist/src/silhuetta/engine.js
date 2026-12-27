@@ -1,5 +1,5 @@
 // Silhuetta 2.9.43 — motor reutilizado com DOM isolado, dados e sincronização originais.
-export function startSilhuetta({document,window,RetomarSuite,Appearance,createSilhuetaNavigation,isActive,motion,onAppearance=()=>{}}){
+export function startSilhuetta({document,window,RetomarSuite,Appearance,createSilhuetaNavigation,isActive,motion,onAppearance=()=>{},onSyncStatus=()=>{},onSyncClose=()=>{}}){
 
 
 const APP_VERSION='2.9.43';
@@ -484,10 +484,10 @@ function recentMeasurements(entries){
 }
 function dashboard(){
  const active=allMetricEntries(),total=active.length,favs=state.preferences.favoriteMetrics;
- return `<div class="dashboard-home${total?' has-records':''}">`+heading('Seu progresso','Acompanhe suas medidas ao longo do tempo.')+
+ return `<div class="dashboard-home${total?' has-records':''}">` +
  (total?'':`<section class="ux-hero"><div class="ux-hero-copy"><span class="ux-step">PRÓXIMA AÇÃO</span><h2>Registre sua primeira medida</h2><p>Use o botão Medir, escolha uma região e informe o valor e a data.</p></div></section>`)+
  measurementScheduleCard()+
- `<div class="overview-heading"><div><h2>Minhas medidas</h2><p>Último registro de cada região.</p></div><button type="button" class="text-action dashboard-customize" id="customizeDashboardButton" data-action="toggleDashboardCustomization" aria-controls="dashboardCustomization" aria-expanded="${ui.favoritesOpen}">${ico('edit',16)} Personalizar</button></div>`+
+ `<div class="overview-heading"><button type="button" class="text-action dashboard-customize" id="customizeDashboardButton" data-action="toggleDashboardCustomization" aria-controls="dashboardCustomization" aria-expanded="${ui.favoritesOpen}">${ico('edit',16)} Personalizar</button></div>`+
  favoriteSettings()+
  `<div class="metrics-custom-grid">${favs.length?favs.map(metricTile).join(''):'<p class="subtle-empty">Selecione pelo menos uma medida em Personalizar.</p>'}</div>`+
  `<div class="dashboard-secondary ${total?'has-records':''}">${recentMeasurements(active)}${total?'</div><details class="card dashboard-help"><summary>Como acompanhar suas medidas</summary>':'<article class="card"><h2>Como funciona</h2>'}<div class="onboarding-min"><p><strong>1.</strong> Registre uma medida e a data.</p><p><strong>2.</strong> Compare seu histórico na aba Evolução.</p><p><strong>3.</strong> Defina metas apenas se desejar.</p></div><button class="text-action" data-action="go" data-view="help">Ver instruções →</button>${total?'</details>':'</article></div>'}</div>`;
@@ -648,6 +648,7 @@ function updateSyncTrigger(kind='',text=''){
     el.dataset.syncState=visible;
     el.setAttribute('aria-busy',String(visible==='syncing'));
     el.setAttribute('aria-label',label+'. '+detail+' Abrir sincronização.');
+    onSyncStatus({kind:visible,label:'Silhuetta: '+label+'. '+detail+' Abrir sincronização.'});
 }
 function setSyncState(text,kind=''){syncStateKind=kind;const el=document.getElementById('syncState');if(el){el.className='sync-state'+(kind?' sync-'+kind:'');const label=el.querySelector('span');if(label)label.textContent=text}updateSyncTrigger(kind,text)}
 function gistStatus(message,error=false){const el=document.getElementById('gistStatus');if(el){el.textContent=message;el.classList.toggle('sync-error',error)}if(error)toast('Confira o status da sincronização.')}
@@ -710,7 +711,7 @@ function syncComparable(d){return metricStable({fields:flattenSyncFields(d),cloc
 function commitSyncState(data){const previous=state;state=normalizeStateData(data);if(!persist({keepSync:true,preserveTimestamp:true,suppressSync:true})){state=previous;lastSyncSnapshot=makeSyncSnapshot();throw Error('Não foi possível confirmar a gravação local. Os dados anteriores foram mantidos.');}lastSyncSnapshot=makeSyncSnapshot();render();}
 function hasTokenSaved(){return !!(localRead(TOKEN_KEY)||gistSessionToken)}
 function showSync(){if(!document.getElementById('syncModal').hidden)return;document.getElementById('syncModal').hidden=false;document.getElementById('syncModal').showModal?.();document.body.classList.add('sync-open');const token=localRead(TOKEN_KEY),input=document.getElementById('gistToken');input.value='';document.getElementById('gistOriginal').value='';input.placeholder=token?'Token já conectado neste dispositivo':'Cole seu token clássico aqui';document.getElementById('gistRemember').checked=true;document.getElementById('syncConnectArea').hidden=hasTokenSaved()&&syncStateKind!=='error';document.getElementById('syncMainButton').textContent=hasTokenSaved()?'Sincronizar agora':'Conectar e sincronizar';if(gistBusy)setSyncState('Conferindo nuvem…','progress');else if(!['error','dirty'].includes(syncStateKind)){if(syncVerifiedAt)setSyncState('Nuvem verificada neste aparelho','ok');else if(hasTokenSaved())setSyncState('Aguardando confirmação da nuvem','ready');else setSyncState('Não conectado');}updateLastSyncConfirmation();document.querySelector('#syncModal .sync-close')?.focus({preventScroll:true});}
-function hideSync(){const modal=document.getElementById('syncModal');if(modal.hidden)return;modal.hidden=true;if(modal.open)modal.close?.();document.getElementById('gistOriginal').value='';document.getElementById('gistToken').value='';document.body.classList.remove('sync-open');document.getElementById('syncTrigger')?.focus({preventScroll:true});}
+function hideSync(){const modal=document.getElementById('syncModal');if(modal.hidden)return;modal.hidden=true;if(modal.open)modal.close?.();document.getElementById('gistOriginal').value='';document.getElementById('gistToken').value='';document.body.classList.remove('sync-open');onSyncClose();}
 function openSync(){appNavigation.open('sync');}
 function closeSync(){if(appNavigation.layer==='sync')appNavigation.close();else hideSync();}
 function currentToken(){return document.getElementById('gistToken')?.value.trim()||gistSessionToken||localRead(TOKEN_KEY)||''}
@@ -1055,6 +1056,6 @@ function startMeasurement(){
  appNavigation.navigate(screen,{guard:false});
 }
 function modalOpenForMeasurement(){return !document.getElementById('syncModal').hidden;}
-return {reactivate,startMeasurement,canLeave,discardDrafts,capture:()=>appNavigation.capture(),restore:route=>appNavigation.restore(route),canRestore:route=>appNavigation.canRestore(route),hasLayer:()=>!!appNavigation.layer,modalOpen:()=>!document.getElementById('syncModal').hidden};
+return {reactivate,startMeasurement,openSync,canLeave,discardDrafts,capture:()=>appNavigation.capture(),restore:route=>appNavigation.restore(route),canRestore:route=>appNavigation.canRestore(route),hasLayer:()=>!!appNavigation.layer,modalOpen:()=>!document.getElementById('syncModal').hidden};
 
 }
