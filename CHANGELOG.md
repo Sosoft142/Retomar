@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.17.1 — 27/12/2026
+- Silhuetta: ícone de traço fino do desenho original, lembrete compacto e ação de registro com o ícone do Retomar. Troca de posição com Academia; interface de nutrição retirada sem apagar dados legados dos backups. Cache v101.
+
 ## 1.17.0 — integração em revisão
 - Nova guia Silhuetta: medidas, evolução, histórico, nutrição, rotina, metas e backups; motor existente isolado por componente. Aparência e fundos por guia do Retomar, histórico e Gist do Silhuetta preservados. Cache v100.
 

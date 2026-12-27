@@ -13,7 +13,7 @@ await mkdir('qa/silhuetta-browser-output',{recursive:true});
 try{for(const width of [360,1280]){
  const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block',locale:'pt-BR',timezoneId:'America/Sao_Paulo'});
  await context.route('**/*',r=>r.request().url().startsWith(origin)||r.request().url().startsWith('data:')?r.continue():r.abort());
- const data={version:7,meta:{updatedAt:'2026-12-25T12:00:00Z',historyMigratedV23:true},profile:{startDate:'2026-12-20'},macros:{},measurements:{},metricEntries:{old:{metric:'weight',value:67,date:'2026-12-25',note:'Amostra fictícia',updatedAt:'2026-12-25T12:00:00Z'},waist:{metric:'waist',value:76,date:'2026-12-25',note:'',updatedAt:'2026-12-25T12:00:00Z'}},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementFrequency:'weekly'},nutritionLogs:{}};
+ const data={version:7,meta:{updatedAt:'2026-12-25T12:00:00Z',historyMigratedV23:true},profile:{startDate:'2026-12-20'},macros:{},measurements:{},metricEntries:{old:{metric:'weight',value:67,date:'2026-12-25',note:'Amostra fictícia',updatedAt:'2026-12-25T12:00:00Z'},waist:{metric:'waist',value:76,date:'2026-12-25',note:'',updatedAt:'2026-12-25T12:00:00Z'}},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementFrequency:'weekly',measurementWeekday:0},nutritionLogs:{}};
  await context.addInitScript(({data,UI_KEY,BACKGROUND_KEY})=>{
   localStorage.setItem('silhueta.app.v1',JSON.stringify(data));
   localStorage.setItem(UI_KEY,JSON.stringify({visualVersion:3,perSection:true,profiles:{silhuetta:{accent:'ruby',surface:'clear',rounding:'round',motion:'strong',depth:'medium',blur:'light'}}}));
@@ -22,6 +22,13 @@ try{for(const width of [360,1280]){
  const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));await page.goto(origin,{waitUntil:'domcontentloaded'});
  await page.locator('.retomar-sections [data-page=silhuetta]').click();
  const component=page.locator('.retomar-silhuetta');await component.locator('#main .metric-tile').first().waitFor();
+ assert.deepEqual(await page.locator('.retomar-sections [data-page]').evaluateAll(els=>els.map(e=>e.dataset.page)),['plan','bike','silhuetta','gym']);
+ const icon=page.locator('.retomar-section[data-page=silhuetta] svg');
+ assert.equal(await icon.locator('path').count(),6);
+ for(const bounds of await icon.locator('path').evaluateAll(paths=>paths.map(p=>{const b=p.getBBox();return [b.x,b.y,b.x+b.width,b.y+b.height,Number(getComputedStyle(p).strokeWidth.replace('px',''))]})))assert(bounds[0]>=0&&bounds[1]>=0&&bounds[2]<=24&&bounds[3]<=24&&bounds[4]<=1.5,JSON.stringify(bounds));
+ assert.deepEqual(await component.locator('#desktopNav [data-view]').evaluateAll(els=>els.map(e=>e.dataset.view)),['dashboard','measure','trends']);
+ assert.equal(await component.locator('.measure-register-button .ui-icon path').getAttribute('d'),'M12 5v14M5 12h14');
+ if(width===360){const card=await component.locator('#measurementSchedule').boundingBox();assert(card?.height<=86,JSON.stringify(card));}
  assert.equal(await page.locator('html').getAttribute('data-accent'),'ruby');
  assert.equal(await page.locator('html').getAttribute('data-surface'),'clear');
  const style=await component.locator('.metric-tile').first().evaluate(el=>({color:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderRadius,blur:getComputedStyle(el).backdropFilter}));
@@ -37,12 +44,10 @@ try{for(const width of [360,1280]){
  assert.equal(await component.locator('.chart-point').count()>=3,true);
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('silhueta.app.v1')).metricEntries.old.value),67);
  await page.screenshot({path:'qa/silhuetta-browser-output/trends-'+width+'.png',fullPage:true});
- await component.locator('#desktopNav [data-view=nutrition]').click();await component.locator('#nutritionForm').waitFor();
- await page.screenshot({path:'qa/silhuetta-browser-output/nutrition-'+width+'.png',fullPage:true});
- await component.locator('[aria-label="Configurações do Silhuetta"]').click();await component.locator('#measurementScheduleForm').waitFor({state:'attached'});
+ await component.locator('[aria-label="Configurações do Silhuetta"]').click();await component.locator('#measurementScheduleForm').waitFor({state:'attached'});assert.doesNotMatch(await component.locator('#main').textContent(),/nutrição|macronutriente/i);
  await component.locator('#syncTrigger').click();await component.locator('#syncModal').waitFor({state:'visible'});await page.screenshot({path:'qa/silhuetta-browser-output/sync-'+width+'.png'});await component.locator('#syncModal [data-action=closeSync]').last().click();await component.locator('#syncModal').waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);
  await page.locator('.retomar-sections [data-page=bike]').click();assert.equal(await component.count(),0);await page.locator('.retomar-sections [data-page=silhuetta]').click();assert.equal(await component.count(),1);
- console.log(width+'px: registros, gráficos, nutrição, sincronização, fundo e layout conferidos');
+ console.log(width+'px: registros, gráficos, rotina, sincronização, fundo e layout conferidos');
  await context.close();
 }}finally{await browser.close();server.close()}

@@ -62,3 +62,9 @@ test('falha isolada não bloqueia as outras categorias e mantém a indicação d
  assert(events.some(([id,kind])=>id==='b'&&kind==='confirmed'));
  assert(events.some(([id,kind])=>id==='c'&&kind==='pending'));
 });
+
+test('desfoque próprio da guia Silhuetta sincroniza com os demais aparelhos',async()=>{
+ const a=device(),b=device(),s=server();a.put(BLUR_KEY,{shared:'light',silhuetta:'deep',bike:'off'});
+ assert(await sync(a,s));assert(await sync(b,s,'B'));
+ assert.deepEqual(b.get(BLUR_KEY),{shared:'light',bike:'off',silhuetta:'deep'});
+});

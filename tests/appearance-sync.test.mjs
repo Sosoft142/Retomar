@@ -80,3 +80,14 @@ test('modo por guia legado sem perfil completo é recuperado sem apagar as cores
   assert.equal(look.fields['plan.accent'].value,'coffee');
   assert.equal(look.fields['gym.accent'].value,'coffee');
 });
+
+test('Silhuetta recebe todos os ajustes visuais de outra instalação sem substituir as demais guias',async()=>{
+ const files={[SYNC_FILE]:{content:'planning'}},adapter={async request(_,options={}){if(options.method==='PATCH')Object.assign(files,structuredClone(options.body.files));return {public:false,files:structuredClone(files)}}};
+ const patch={accent:'ruby',motion:'strong',motionEffects:{ambient:true,brand:false},surface:'clear',blur:'deep',depth:'flat',rounding:'small',shortcuts:'hide',tabBar:'scroll',addButton:'full',density:'relaxed',titleSize:'large',ambientPalette:'aurora',ambientSpeed:'fast',taskTint:'none'};
+ const devices={a:{perSection:true,profiles:{plan:{accent:'teal'},bike:{accent:'blue'},gym:{accent:'green'},silhuetta:patch}},b:{}};
+ const sync=id=>syncAppearanceFile({adapter,gistId:'a'.repeat(32),secret:'teste-silhuetta-tema',read:()=>readAppearance(devices[id]),apply:data=>{devices[id]=applyAppearance(devices[id],data)}});
+ assert(await sync('a'));assert(await sync('b'));
+ for(const [k,v] of Object.entries(patch))if(k!=='motionEffects')assert.deepEqual(devices.b.profiles.silhuetta[k],v,k);
+ assert.equal(devices.b.profiles.silhuetta.motionEffects.ambient,true);assert.equal(devices.b.profiles.silhuetta.motionEffects.brand,false);
+ assert.equal(devices.b.profiles.bike.accent,'blue');assert.equal(devices.b.profiles.gym.accent,'green');
+});
