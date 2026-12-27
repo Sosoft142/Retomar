@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.15.23**, cache offline **v96**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.24**, cache offline **v97**. Produção: https://sosoft142.github.io/Retomar/
+- A abertura de janelas bloqueia a rolagem sem deslocar horizontalmente o conteúdo; a margem da barra de rolagem é preservada em navegadores com barra clássica.
 - Recurso de vídeo no topo retirado do aplicativo, código e cache. Gists antigos não são excluídos automaticamente.
 - Preferências complementares em retomar-preferences.enc.json: desfoque de janelas, agrupamento e ordens do Planejamento, fuso escolhido e opções da central de lembretes. Adiamentos, filtros temporários, recolhimento e notificações push continuam locais. A conexão exibe a conferência de cada categoria, e erros em arquivos companheiros não impedem as restantes.
 - Academia sincronizada por campo e marcação diária em retomar-academia.enc.json. Backup manual v2 mantido. Cópia local antes da primeira substituição de dados existentes.

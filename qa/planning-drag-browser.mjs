@@ -8,7 +8,7 @@ import {DATA_KEY,UI_KEY} from '../dist/src/repository.js';
 const root=resolve('dist'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');let p=resolve(root,'.'+decodeURIComponent(url.pathname));if(p!==root&&!p.startsWith(root+sep))throw Error('invalid');if((await stat(p)).isDirectory())p=resolve(p,'index.html');res.setHeader('Content-Type',types[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('not found')}});
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+const browser=await chromium.launch({channel:'chrome',headless:true,ignoreDefaultArgs:['--hide-scrollbars'],args:['--no-sandbox']});
 await mkdir('qa/planning-drag-output',{recursive:true});
 try{
  for(const width of [320,360,768,1485]){
@@ -28,6 +28,31 @@ try{
   assert.equal(await select.evaluate(el=>el.nextElementSibling?.dataset.action),'expand-subitems');assert.equal(await expand.count(),1);
   assert.equal(await page.locator('#results-summary').isVisible(),false);assert.equal(await page.locator('.brandcaption').count(),0);
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(await page.locator('[data-drag-item="child"]').count(),0);
+  // Reproduce a long page with a classic scrollbar, including the small
+  // horizontal jump that otherwise occurs when a native dialog locks scrolling.
+  const scrollTestStyle=await page.addStyleTag({content:'#app::after{content:"";display:block;height:1200px}'+(!mobile?'html::-webkit-scrollbar{width:15px}':'')});
+  const geometry=()=>page.evaluate(()=>({
+   scrollY:window.scrollY,
+   rects:['.tracker-shell','.masthead','.retomar-sections','.ambient-background'].map(selector=>{
+    const {x,width}=document.querySelector(selector).getBoundingClientRect();return {x,width};
+   })
+  }));
+  const beforeModal=await geometry();
+  if(!mobile)assert(await page.evaluate(()=>innerWidth-document.body.clientWidth>=14),'A classic scrollbar gutter is required for this regression');
+  await page.locator('[data-action="ordering"]:visible').first().click();
+  await page.locator('dialog[open]').waitFor();
+  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).overflow),'hidden');
+  const duringModal=await geometry();
+  assert.equal(duringModal.scrollY,beforeModal.scrollY);
+  for(let i=0;i<beforeModal.rects.length;i++){
+   assert(Math.abs(beforeModal.rects[i].x-duringModal.rects[i].x)<.5,'Background shifted horizontally at '+width+' px');
+   assert(Math.abs(beforeModal.rects[i].width-duringModal.rects[i].width)<.5,'Background resized at '+width+' px');
+  }
+  if(!mobile)await page.screenshot({path:'qa/planning-drag-output/modal-stable-'+width+'.png'});
+  await page.locator('#close-modal').click();
+  await page.locator('dialog').waitFor({state:'detached'});
+  assert.deepEqual(await geometry(),beforeModal);
+  await scrollTestStyle.evaluate(el=>el.remove());
   await page.screenshot({path:'qa/planning-drag-output/before-'+width+'.png'});
   const source=page.locator('[data-drag-item="leaf"] .task-title');
   await source.scrollIntoViewIfNeeded();
