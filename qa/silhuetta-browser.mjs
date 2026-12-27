@@ -30,13 +30,13 @@ try{for(const width of [320,360,390,1280]){
  const checkLabels=()=>page.locator('.retomar-section').evaluateAll(buttons=>buttons.map(button=>{const el=button.querySelector('.section-label'),box=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return {text:el.textContent,inside:range.getClientRects().length===1&&r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1}}));
  assert((await checkLabels()).every(v=>v.inside),JSON.stringify(await checkLabels()));
 
- const titleStyle=el=>{const rect=el.getBoundingClientRect(),nav=document.querySelector('.retomar-sections').getBoundingClientRect(),st=getComputedStyle(el);return {font:st.fontSize,weight:st.fontWeight,family:st.fontFamily,line:st.lineHeight,left:Math.round(rect.left),offset:Math.round(rect.top+rect.height/2-nav.bottom)}};
+ const titleStyle=async el=>{await Promise.allSettled(document.querySelector(".tracker-shell>main").getAnimations().map(a=>a.finished));const rect=el.getBoundingClientRect(),nav=document.querySelector('.retomar-sections').getBoundingClientRect(),st=getComputedStyle(el);return {font:st.fontSize,weight:st.fontWeight,family:st.fontFamily,line:st.lineHeight,left:Math.round(rect.left),offset:Math.round(rect.top+rect.height/2-nav.bottom)}};
  const planHeading=await planTitle.evaluate(titleStyle);
  const search=page.locator('#search-input');
  const searchGeometry=await search.evaluate(el=>{const box=el.closest('.searchline'),icon=box.querySelector('svg'),area=document.querySelector('#area-filter'),r=el.getBoundingClientRect(),b=box.getBoundingClientRect(),i=icon.getBoundingClientRect();return {font:getComputedStyle(el).fontSize,areaFont:getComputedStyle(area).fontSize,left:r.left-b.left,right:b.right-r.right,gap:r.left-i.right,iconInset:i.left-b.left,center:Math.abs((r.top+r.bottom-b.top-b.bottom)/2),boxHeight:b.height,areaHeight:area.getBoundingClientRect().height,width:r.width,iconVisible:getComputedStyle(icon).display!=='none'}});
  assert.equal(searchGeometry.font,searchGeometry.areaFont);
  assert(searchGeometry.iconVisible&&searchGeometry.iconInset>=8&&searchGeometry.left>=30&&searchGeometry.right>=8&&searchGeometry.gap>=4&&searchGeometry.center<=1&&searchGeometry.width>=42&&Math.abs(searchGeometry.areaHeight-searchGeometry.boxHeight)<=1,JSON.stringify(searchGeometry));
- await search.fill('teste');assert.equal(await search.inputValue(),'teste');await search.fill('');
+ await search.fill('teste');assert.equal(await search.inputValue(),'teste');await search.fill('');await search.blur();
  await page.screenshot({path:'qa/silhuetta-browser-output/plan-'+width+'.png'});
  await page.locator('.retomar-sections [data-page=silhuetta]').click();
  const component=page.locator('.retomar-silhuetta');await component.locator('#main .metric-tile').first().waitFor();
