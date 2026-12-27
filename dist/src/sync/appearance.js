@@ -5,7 +5,7 @@ import {parseGistId,SYNC_FILE} from './gist.js';
 
 export const APPEARANCE_RECOVERY=UI_KEY+':appearance-recovery';
 export const APPEARANCE_FILE='retomar-appearance.enc.json';
-const tabs=['shared','plan','bike','gym'];
+const tabs=['shared','plan','bike','gym','silhuetta'];
 const effects=['pages','cards','ambient','brand','controls'];
 const choices={
   accent:'teal blue purple wine green ochre coral cyan indigo fuchsia orange lime ruby burgundy plum navy petrol forest coffee graphite',
@@ -52,6 +52,7 @@ function validate(data){
   }
   for(const path of allowed.keys()){
     const tab=path.split('.')[0];
+    if(tab==='silhuetta'&&!Object.keys(data.fields).some(key=>key.startsWith('silhuetta.')))continue;
     if((tab==='shared'||data.fields.perSection.value||Object.hasOwn(data.fields,tab+'.accent'))&&!Object.hasOwn(data.fields,path))invalid();
   }
   return data;
@@ -92,7 +93,7 @@ export function applyAppearance(ui,data){
     if(effect)profile.motionEffects={...profile.motionEffects,[effect]:r.value};
     else profile[key]=r.value;
   }
-  return next;
+  return normalizeAppearanceUI(next);
 }
 // Só os campos editados ganham revisão. Uma guia inativa mantém seu próprio histórico.
 export function editAppearance(before,ui,latest,device){

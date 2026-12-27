@@ -1,0 +1,46 @@
+/* Native Retomar skin: design tokens are inherited across the shadow boundary. */
+:host{display:block;min-width:0;--retomar-ink:var(--ink);--retomar-muted:var(--muted);--retomar-font:var(--font)}
+.silh-surface.silh-surface{background:transparent!important;color:var(--retomar-ink);font:14px/1.5 var(--retomar-font);min-width:0;min-height:0;--ink:var(--retomar-ink);--sub:var(--retomar-muted);--border:var(--line);--rose:var(--accent);--rose-dark:var(--accent);--rose-soft:var(--soft);--rose-pale:var(--soft);--lavender:var(--accent-end);--lavender-soft:var(--soft);--shadow:var(--panel-shadow);--font:var(--retomar-font)}
+.silh-surface [hidden]{display:none!important}
+.silh-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.silh-head h2{font:700 clamp(21px,4vw,26px)/1.25 var(--heading);margin:0;color:var(--ink)}
+.silh-tools{display:flex;align-items:center;gap:8px}
+.silh-icon{width:44px;height:44px;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--accent),transparent 75%);color:var(--accent);background:var(--soft);border-radius:calc(var(--panel-radius) - 3px)}
+.silh-icon svg{width:21px;height:21px;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.silh-nav.nav-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:0 0 20px;padding:5px;background:var(--glass);border:1px solid var(--glass-border);border-radius:var(--panel-radius);box-shadow:var(--panel-shadow);backdrop-filter:blur(var(--panel-blur))}
+.silh-nav .nav-btn{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:650;padding:10px 5px;text-align:center;border-radius:calc(var(--panel-radius) - 4px);color:var(--muted);background:transparent}
+.silh-nav .nav-btn.active{background:var(--glass-strong);color:var(--accent);box-shadow:var(--panel-shadow)}
+.silh-nav .nav-btn svg{width:18px;height:18px}
+#main{min-width:0;min-height:0;margin:0;padding:0 0 32px;background:none;overflow:visible}
+.silh-surface :is(h1,h2,h3,.page-title,.brand){font-family:var(--heading);color:var(--ink);letter-spacing:-.4px}
+.silh-surface .page-title{font-size:clamp(21px,4vw,28px);font-weight:700}
+.silh-surface :is(.page-desc,.card-sub,.small-muted,.help-mini,.metric-date,.metric-title,.fine-print){color:var(--muted)}
+.silh-surface :is(.card,.metric-tile,.measurement-schedule,.trends-intro,.dashboard-card,.settings-section,.nutrition-reference,.favorite-settings,.history-item,.history-date-group,.stat-card,.empty-state,.detail-panel,.guide-tip,.guide-region,.week-context,.inline-macro-form,.suite-category,.sync-summary){background:var(--glass-strong);border-color:var(--glass-border);border-radius:var(--panel-radius);box-shadow:var(--panel-shadow);backdrop-filter:blur(var(--panel-blur));color:var(--ink)}
+.silh-surface :is(.card,.metric-tile,.measurement-schedule,.trends-intro,.settings-section){padding:clamp(14px,3vw,23px)}
+.silh-surface :is(.card h2,.card h3,.metric-tile strong,.metric-tile h3,.nutrition-total strong,.measurement-schedule-copy strong){color:var(--ink);font-family:var(--heading)}
+.silh-surface :is(.btn,.sync-primary,.sync-link,.step-link,.text-action,.guide-region){font-family:var(--font);font-weight:650;border-radius:calc(var(--panel-radius) - 4px)}
+.silh-surface :is(.btn-primary,.sync-primary){background:linear-gradient(120deg,var(--accent),var(--accent-end));color:white;border-color:transparent;box-shadow:0 6px 16px -8px var(--accent)}
+.silh-surface :is(.btn-plain,.btn-soft,.text-action,.step-link){background:var(--glass-strong);color:var(--accent);border-color:var(--line);box-shadow:var(--panel-shadow)}
+.silh-surface .btn-danger{color:var(--red);background:var(--redsoft);border-color:var(--line)}
+.silh-surface :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea,.sync-input){background:var(--glass-strong);border:1px solid var(--line);color:var(--ink);border-radius:12px;max-width:100%;font-family:var(--font)}
+.silh-surface :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:var(--accent)}
+.silh-surface :is(button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.silh-surface :is(.entry-mode,.measurement-tabs,.week-chooser,.history-controls,.favorite-settings,.toolbar-flex){min-width:0}
+.silh-surface :is(.entry-mode,.measurement-tabs){background:var(--glass);border-color:var(--glass-border);border-radius:var(--panel-radius)}
+.silh-surface :is(.entry-mode button.active,.measurement-tabs [aria-selected=true],.guide-region.selected,.fav-choice:has(input:checked)){background:var(--soft);color:var(--accent);border-color:var(--accent)}
+.silh-surface .chart-svg{width:100%;max-width:100%}
+.silh-surface .sync-dialog{background:var(--dialog-surface,var(--glass-strong));border:1px solid var(--glass-border);border-radius:var(--dialog-radius,var(--panel-radius));box-shadow:var(--panel-shadow);color:var(--ink)}
+.silh-surface .sync-backdrop{backdrop-filter:blur(var(--window-blur,0px));background:rgba(32,52,63,.18)}
+.silh-surface .sync-dialog h2{color:var(--ink)}
+.silh-surface .retomar-sync-trigger[data-sync-state=confirmed]{color:var(--green)}
+.silh-surface .retomar-sync-trigger[data-sync-state=error]{color:var(--red)}
+.silh-surface .retomar-sync-trigger[data-sync-state=local],.silh-surface .retomar-sync-trigger[data-sync-state=pending]{color:var(--muted)}
+@media(max-width:480px){.silh-nav .nav-btn{font-size:11px;padding-inline:2px}.silh-surface .page-head{margin-bottom:14px}.silh-surface .card-head>div{min-width:0}.silh-surface .card{padding:14px}}
+dialog.sync-modal{margin:0;max-width:none;max-height:none;width:100%;height:100%;border:0;border-radius:0;background:transparent;padding:20px;box-sizing:border-box}
+dialog.sync-modal::backdrop{background:rgba(19,44,61,.24);backdrop-filter:blur(5px)}
+dialog.sync-modal .sync-backdrop{background:transparent;backdrop-filter:none}
+:host-context([data-window-blur=off]) dialog.sync-modal::backdrop{backdrop-filter:none}
+:host-context([data-window-blur=soft]) dialog.sync-modal::backdrop{backdrop-filter:blur(1px)}
+:host-context([data-window-blur=light]) dialog.sync-modal::backdrop{backdrop-filter:blur(2px)}
+:host-context([data-window-blur=deep]) dialog.sync-modal::backdrop{backdrop-filter:blur(12px)}
+@media(prefers-reduced-transparency:reduce){dialog.sync-modal::backdrop{backdrop-filter:none}}

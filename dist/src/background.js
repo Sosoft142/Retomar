@@ -118,7 +118,7 @@ export function createBackground(storage,notice,onChanged=()=>{}){
  function save(){try{const raw=JSON.stringify(saved);storage.setItem(key,raw);if(storage.getItem(key)!==raw)throw Error();onChanged()}catch{notice('O fundo ficará disponível apenas nesta sessão.')}}
  function mode(separate,tab,look){
   const v=config(separate?'shared':tab,look);
-  if(separate){for(const id of ['plan','bike','gym'])saved[id]??={...v}}
+  if(separate){for(const id of ['plan','bike','gym','silhuetta'])saved[id]??={...v}}
   else saved.shared={...v};
   save();
  }

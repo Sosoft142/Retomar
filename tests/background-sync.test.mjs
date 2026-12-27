@@ -29,3 +29,12 @@ test('fundos preservam mudanças independentes por controle e guia',async()=>{
   assert.equal(d.get(BACKGROUND_KEY).plan.pattern,0);
  }
 });
+
+test('quarta guia sincroniza fundo independente sem alterar as três anteriores',async()=>{
+ const a=device(),b=device(),s=server();
+ a.put(BACKGROUND_KEY,{shared:{pattern:1},gym:{speed:140},silhuetta:{pattern:3,palette:'coral',speed:175,power:40,grain:20,diff:30}});
+ assert.ok(await sync(a,s));assert.ok(await sync(b,s,'B'));
+ assert.deepEqual(a.get(BACKGROUND_KEY).silhuetta,b.get(BACKGROUND_KEY).silhuetta);
+ assert.deepEqual(b.get(BACKGROUND_KEY).gym,{speed:140});
+ assert.equal(b.get(BACKGROUND_KEY).shared.pattern,1);
+});

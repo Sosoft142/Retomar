@@ -1,0 +1,84 @@
+import {startSilhuetta} from './silhuetta/engine.js';
+import {shell} from './silhuetta/shell.js';
+import {Appearance} from './silhuetta/legacy-appearance.js';
+import {createSuite} from './silhuetta/suite.js';
+
+// Isolated DOM component, not an iframe. The Retomar document owns the appearance,
+// navigation, installation and animated background. Keep the Silhuetta schema unchanged.
+export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearance=()=>{},motion=()=>true}={}){
+  let host,shadow,engine,active=false,pendingRoute,ready=false;
+  function createNavigation({captureScreen,normalizeScreen,applyRoute,mayLeave}){
+    let current,applying=false,parentRoute=null;
+    const point=()=>({x:0,y:Math.max(0,window.scrollY||0)});
+    const update=()=>{if(current&&!applying)current={...current,screen:normalizeScreen(captureScreen()),scroll:point()}};
+    function show(route,options={}){
+      applying=true;current=route;
+      try{applyRoute(route,options)}finally{applying=false}
+      update();
+    }
+    function navigate(screen,{layer=null,replace=false,guard=true}={}){
+      update();const next={screen:normalizeScreen(screen),layer,scroll:layer?point():{x:0,y:0}};
+      if(guard&&!mayLeave(current,next))return;
+      if(current.layer===layer&&JSON.stringify(current.screen)===JSON.stringify(next.screen)){update();return}
+      if(layer&&!current.layer)parentRoute=structuredClone(current);
+      show(next,{navigating:true});if(ready)onNavigate({replace});
+    }
+    function close({skipGuard=false,after=null,previewRoute=null}={}){
+      if(!current?.layer){after?.();return}
+      const target=previewRoute||parentRoute||{...current,layer:null};
+      if(!skipGuard&&!mayLeave(current,target))return;
+      const consume=!!parentRoute;parentRoute=null;show({...target,layer:null});
+      if(ready&&consume&&onBack(after))return;
+      if(ready)onNavigate({replace:true});after?.();
+    }
+    return {
+      start(){current={screen:normalizeScreen(captureScreen()),layer:null,scroll:{x:0,y:0}};show(current,{initial:true})},
+      remember:update,navigate,open:(layer,screen=captureScreen())=>navigate(screen,{layer}),close,
+      capture(){update();return structuredClone(current)},
+      canRestore(route){return !route?.screen||mayLeave(current,{screen:normalizeScreen(route.screen),layer:route.layer||null})},
+      clearLayer(){if(current)current={...current,layer:null}},
+      restore(route){if(!route?.screen)return;parentRoute=null;const next={screen:normalizeScreen(route.screen),layer:['sync','editor','goals','macros','calendar'].includes(route.layer)?route.layer:null,scroll:{x:0,y:Number(route.scroll?.y)||0}};if(JSON.stringify(current)!==JSON.stringify(next))show(next,{traversing:true});},
+      get layer(){return current?.layer},get applying(){return applying},get moving(){return false}
+    };
+  }
+  function initialize(){
+    host=document.createElement('section');host.className='retomar-silhuetta';host.setAttribute('aria-label','Silhuetta');
+    shadow=host.attachShadow({mode:'open'});
+    const url=new URL('../silhuetta/',import.meta.url);
+    shadow.innerHTML='<link rel="stylesheet" href="'+new URL('layout.css',url).href+'"><link rel="stylesheet" href="'+new URL('retomar.css',url).href+'">'+shell;
+    const surface=shadow.querySelector('.silh-surface');
+    const localDocument={
+      querySelector:selector=>shadow.querySelector(selector),
+      querySelectorAll:selector=>shadow.querySelectorAll(selector),
+      getElementById:id=>shadow.getElementById(id),
+      createElement:(...args)=>document.createElement(...args),
+      addEventListener(type,listener,opts){(type==='visibilitychange'?document:shadow).addEventListener(type,listener,opts)},
+      body:surface,documentElement:surface,
+      get activeElement(){return shadow.activeElement||surface},
+      get hidden(){return document.hidden||!active},
+      get readyState(){return 'complete'},
+      get title(){return document.title},
+      set title(_){}
+    };
+    // Native events retain browser capabilities, while scroll changes are limited to the active guide.
+    const localWindow=new Proxy(window,{get(target,prop){
+      if(prop==='scrollTo')return (...args)=>{if(active)window.scrollTo(...args)};
+      const value=Reflect.get(target,prop,target);
+      return typeof value==='function'?value.bind(target):value;
+    }});
+    const RetomarSuite=createSuite(localDocument,localWindow);
+    engine=startSilhuetta({document:localDocument,window:localWindow,RetomarSuite,Appearance,createSilhuetaNavigation:createNavigation,isActive:()=>active,motion,onAppearance});
+    ready=true;
+  }
+  return {
+    mount(container){if(!container)return;active=true;if(!host)initialize();container.append(host);
+      if(pendingRoute){engine.restore(pendingRoute);pendingRoute=null;}engine.reactivate();},
+    unmount(){active=false;if(host?.isConnected)host.remove()},
+    canLeave(){if(!active||!engine)return true;if(!engine.canLeave())return false;engine.discardDrafts();return true},
+    canRestore(route){return !engine||engine.canRestore(route)},
+    modalOpen(){return !!(active&&engine?.modalOpen())},
+    capture(){return engine?.capture()||pendingRoute||null},
+    restore(route){if(active&&engine)engine.restore(route);else pendingRoute=route;},
+    get active(){return active},
+  };
+}

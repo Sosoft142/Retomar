@@ -5,7 +5,7 @@ import {parseGistId,SYNC_FILE} from './gist.js';
 
 export const BACKGROUND_FILE='retomar-backgrounds.enc.json';
 export const BACKGROUND_KEY=UI_KEY+':dynamic-background-v1';
-const tabs=['shared','plan','bike','gym'];
+const tabs=['shared','plan','bike','gym','silhuetta'];
 const controls=['pattern','palette','speed','power','grain','diff'];
 const palettes='original warm ocean ice mint grove lavender berry sunset aurora slate pearl uv coral flare acid plasma'.split(' ');
 const same=(a,b)=>canonical(a)===canonical(b);

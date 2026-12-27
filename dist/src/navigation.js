@@ -1,9 +1,9 @@
 // Só telas e janelas abertas ocupam o histórico. Dados e credenciais ficam fora dele.
 const KEY='retomarNavigationV1';
-export function createNavigation({target=window,capture,restore,hasModal,canCloseModal,dismissModal}){
+export function createNavigation({target=window,capture,restore,hasModal,canCloseModal,dismissModal,canLeaveView=()=>true}){
   const history=target.history;
-  let current=null,pending=null,queuedModal=false,restoring=false,enabled=true;
-  const key=view=>view.page+'|'+view.area+'|'+(view.archiveMode===true?'archived':'active');
+  let current=null,pending=null,queuedModal=false,restoring=false,enabled=true,nestedAfter=null;
+  const key=view=>view.page+'|'+view.area+'|'+(view.archiveMode===true?'archived':'active')+(view.page==='silhuetta'?'|'+JSON.stringify([view.silhuettaRoute?.screen?.view||'dashboard',view.silhuettaRoute?.screen?.measureSection||'register',view.silhuettaRoute?.screen?.editEntryId||null,view.silhuettaRoute?.layer||null]):'');
   const read=state=>{
     const entry=state?.[KEY];
     return entry&&typeof entry.session==='string'&&Number.isSafeInteger(entry.index)&&entry.index>=0&&entry.view&&typeof entry.view.page==='string'&&typeof entry.view.area==='string'?entry:null;
@@ -48,8 +48,8 @@ export function createNavigation({target=window,capture,restore,hasModal,canClos
   function popped(event){
     const next=read(event.state);
     if(!enabled||!next||next.session!==current?.session)return;
-    if(pending){current=next;pending=null;flush();return}
-    if(hasModal()&&!canCloseModal()){
+    if(pending){current=next;pending=null;flush();const after=nestedAfter;nestedAfter=null;after?.();return}
+    if((hasModal()&&!canCloseModal())||!canLeaveView(next.view)){
       const delta=current.index-next.index;
       if(delta){pending='restore';history.go(delta)}
       return;
@@ -67,5 +67,5 @@ export function createNavigation({target=window,capture,restore,hasModal,canClos
     target.addEventListener('popstate',popped);target.addEventListener('scroll',scrolled,{passive:true});
     target.addEventListener('beforeunload',leaving);
   }
-  return {start,record,modalOpened,modalClosed,dispose(){target.removeEventListener('popstate',popped);target.removeEventListener('scroll',scrolled);target.removeEventListener('beforeunload',leaving)}};
+  return {start,record,backNested(after){if(!enabled||!current||current.index<=0||pending)return false;nestedAfter=after;pending='nested-close';history.back();return true},replaceView(){if(current){current={...current,view:capture()};replace()}},modalOpened,modalClosed,dispose(){target.removeEventListener('popstate',popped);target.removeEventListener('scroll',scrolled);target.removeEventListener('beforeunload',leaving)}};
 }
