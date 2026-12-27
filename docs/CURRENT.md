@@ -1,7 +1,10 @@
 # Estado atual — Retomar
 
-- Versão **1.15.16**, cache offline **v89**. Produção: https://sosoft142.github.io/Retomar/
-- Aparência com 20 destaques e 15 opções de fundo. Ritmo rápido com fator 0,38.
+- Versão **1.15.17**, cache offline **v90**. Produção: https://sosoft142.github.io/Retomar/
+- 14 paletas fixas, independentes do ritmo e da intensidade. A seleção automática anterior passa a Originais ou Quentes conforme a intensidade salva.
+- Quatro níveis de transparência com nova opção Alta transparência. Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
+- Sombras dos painéis em quatro níveis. Desfoque leve de 6 px. Padrões preservados em Suaves e Moderado.
+- Aparência com 20 destaques e 14 opções de fundo. Ritmo rápido com fator 0,38.
 - Aparência local compartilhada ou por guia (Planejamento, Bicicleta e Academia). Padronizar aplica o visual em edição e preserva os perfis individuais.
 - Bicicleta: distâncias em km e velocidades em km/h, inclusive ao abrir perfis antigos em milhas.
 - Bicicleta: número opcional da semana ISO pela data local do início. Formato e visibilidade nas preferências de cada aparelho. Espaçamento do formulário e detalhes revistos.

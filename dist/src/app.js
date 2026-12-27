@@ -19,7 +19,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.15.16';
+const VERSION='1.15.17';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -40,6 +40,12 @@ const repo=new Repository(storage);
 let fatal='',state,deviceId,ui={accent:'teal',visualVersion:3,motion:'subtle'};
 try{state=repo.load()}catch(e){fatal=e.message;state=initialState()}
 try{const savedUI=JSON.parse(storage.getItem(UI_KEY)||'{}');ui={...ui,...savedUI};if(Object.hasOwn(ui,'theme')){delete ui.theme;storage.setItem(UI_KEY,JSON.stringify(ui))}if(savedUI.visualVersion!==3){ui.accent='teal';ui.visualVersion=3;storage.setItem(UI_KEY,JSON.stringify(ui))}deviceId=storage.getItem(DEVICE_KEY);if(!deviceId){deviceId=uid();storage.setItem(DEVICE_KEY,deviceId)}}catch{deviceId=uid()}
+// Resolve uma vez o visual antigo, antes de qualquer mudança de intensidade.
+for(const prefs of [ui,...Object.values(ui.profiles||{})]){
+  if(prefs&&typeof prefs==='object'&&(!prefs.ambientPalette||prefs.ambientPalette==='auto')){
+    prefs.ambientPalette=prefs.motion==='strong'?'warm':'original';
+  }
+}
 for(const key of ['dayLayout','dayStatus','expandedItems'])delete ui[key];
 let archiveMode=false;
 let page='plan',area='all',status='all',scope='all',query='',priorityFilter='all',sortOrder=['manual','priority','date','title','newest'].includes(ui.order)?ui.order:'manual',toastTimer,returnFocus,modalDirty=false;
@@ -112,17 +118,19 @@ const appearanceChoices={
   density:['Espaçamento da lista',['compact','Compacto'],['relaxed','Confortável']],
   titleSize:['Tamanho dos títulos das tarefas',['regular','Padrão'],['large','Maior']],
   taskTint:['Cores das tarefas',['soft','Suaves'],['strong','Intensas'],['none','Sem preenchimento']],
-  surface:['Transparência dos painéis',['glass','Translúcidos'],['light','Mais transparentes'],['solid','Opacos']],
-  blur:['Desfoque dos painéis',['normal','Moderado'],['deep','Forte'],['none','Sem desfoque']],
-  depth:['Sombras dos painéis',['soft','Suaves'],['deep','Marcadas'],['flat','Sem sombra']],
+  surface:['Transparência dos painéis',['solid','Opacos'],['glass','Translúcidos'],['light','Mais transparentes'],['clear','Alta transparência']],
+  blur:['Desfoque dos painéis',['none','Sem desfoque'],['light','Leve'],['normal','Moderado'],['deep','Forte']],
+  depth:['Sombras dos painéis',['flat','Sem sombra'],['soft','Suaves'],['medium','Moderadas'],['deep','Marcadas']],
   rounding:['Cantos dos painéis',['normal','Arredondados'],['small','Discretos'],['round','Mais arredondados']],
   shortcuts:['Atalhos dos aplicativos',['show','Exibir'],['hide','Ocultar']],
   tabBar:['Abas ao rolar no celular',['sticky','Manter no topo'],['scroll','Rolar com a página']],
   addButton:['Adicionar ao rolar no celular',['compact','Somente ícone'],['full','Ícone e texto']]
 };
 function choice(key){
-  const [,first,...rest]=appearanceChoices[key];
-  return rest.some(([value])=>value===look()[key])?look()[key]:first[0];
+  const [, ...options]=appearanceChoices[key];
+  const selected=look()[key];
+  const fallback=({surface:'glass',blur:'normal',depth:'soft'})[key]??options[0][0];
+  return options.some(([value])=>value===selected)?selected:fallback;
 }
 function appearanceOptions(){
   return Object.entries(appearanceChoices).filter(([key])=>!ui.perSection||profileTab==='plan'||!['density','titleSize','taskTint','addButton'].includes(key)).map(([key,[label,...options]])=>
@@ -146,7 +154,7 @@ function syncVisualMotion(){
   const root=document.documentElement;
   root.dataset.motion=motionEnabled()?(look().motion==='strong'?'strong':'subtle'):'off';
   for(const key of Object.keys(motionEffects))root.dataset['fx'+key[0].toUpperCase()+key.slice(1)]=String(effectEnabled(key));
-  root.dataset.ambientPalette=look().ambientPalette||'auto';
+  root.dataset.ambientPalette=look().ambientPalette||'original';
   root.dataset.ambientSpeed=look().ambientSpeed||'normal';
   const typing=document.activeElement?.matches('input,textarea,select');
   root.dataset.pageHidden=String(document.hidden);
@@ -161,7 +169,7 @@ function motionOptions(){
   const select=(id,label,value,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options.map(([key,name])=>`<option value="${key}" ${key===value?'selected':''}>${name}</option>`).join('')}</select></div>`;
   return select('motion','Intensidade do movimento',look().motion,[['strong','Intensa'],['subtle','Suave'],['off','Desativada']])+
     `<fieldset class="motion-effects"><legend>Tipos de movimento</legend>${Object.entries(motionEffects).map(([key,label])=>`<label class="video-option"><input type="checkbox" data-effect="${key}" ${look().motionEffects?.[key]!==false?'checked':''}>${label}</label>`).join('')}</fieldset>`+
-    select('ambientPalette','Cores do fundo',look().ambientPalette||'auto',[['auto','Conforme a intensidade'],['original','Originais'],['warm','Quentes · pêssego e coral'],
+    select('ambientPalette','Cores do fundo',look().ambientPalette||'original',[['original','Originais'],['warm','Quentes · pêssego e coral'],
     ['ocean','Oceano · azul e ciano'],
     ['ice','Gelo · azul e prata'],
     ['mint','Menta · verde e água'],

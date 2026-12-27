@@ -1660,10 +1660,10 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .ambient-one{animation-duration:calc(18s * var(--ambient-tempo))}
 .ambient-two{animation-duration:calc(26s * var(--ambient-tempo))}
 .ambient-background::after{animation-duration:calc(80s * var(--ambient-tempo))}
-:is(:root[data-ambient-palette=warm],:root[data-motion=strong][data-ambient-palette=auto]) .ambient-one{
+:root[data-ambient-palette=warm] .ambient-one{
   background:radial-gradient(ellipse at 14% 9%,#ffaa7a99,transparent 55%),radial-gradient(ellipse at 74% 90%,#ef759a66,transparent 46%)
 }
-:is(:root[data-ambient-palette=warm],:root[data-motion=strong][data-ambient-palette=auto]) .ambient-two{
+:root[data-ambient-palette=warm] .ambient-two{
   background:radial-gradient(ellipse at 85% 22%,#f4c56b88,transparent 56%),radial-gradient(ellipse at 16% 80%,#e48b9066,transparent 45%)
 }
 :root[data-motion=strong] .ambient-one{animation-name:warm-drift}
@@ -1707,13 +1707,17 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
 /* 1.14 — superfícies e preferências locais */
 :root{
   --panel-blur:14px;--panel-radius:16px;--task-radius:13px;--tint:12%;
-  --panel-shadow:0 5px 17px -12px color-mix(in srgb,var(--accent) 40%,#223144),inset 0 1px 0 #ffffffa8;
+  --panel-ink:color-mix(in srgb,var(--accent) 24%,#223144);
+  --panel-shadow:0 3px 10px -4px color-mix(in srgb,var(--panel-ink) 18%,transparent),inset 0 1px 0 #ffffffa8;
 }
-:root[data-surface=light]{--glass:#ffffff80;--glass-strong:#ffffffd9}
+:root[data-surface=light]{--glass:rgba(255,255,255,.36);--glass-strong:rgba(255,255,255,.50);--sticky-panel:rgba(255,255,255,.91);--muted:#485e6e}
+:root[data-surface=clear]{--glass:rgba(255,255,255,.18);--glass-strong:rgba(255,255,255,.25);--sticky-panel:rgba(255,255,255,.91);--muted:#3c5261}
+:root[data-blur=light]{--panel-blur:6px}
 :root[data-blur=deep]{--panel-blur:25px}
 :root[data-blur=none]{--panel-blur:0px}
 :root[data-surface=solid]{--glass:#f8fbfd;--glass-strong:#fff;--panel-blur:0px}
-:root[data-depth=deep]{--panel-shadow:0 8px 22px -10px #18344a42,inset 0 1px 0 #fff}
+:root[data-depth=medium]{--panel-shadow:0 5px 15px -5px color-mix(in srgb,var(--panel-ink) 29%,transparent),inset 0 1px 0 #ffffffd9}
+:root[data-depth=deep]{--panel-shadow:0 8px 22px -6px color-mix(in srgb,var(--panel-ink) 40%,transparent),inset 0 1px 0 #fff}
 :root[data-depth=flat]{--panel-shadow:none}
 :root[data-rounding=small]{--panel-radius:9px;--task-radius:7px}
 :root[data-rounding=round]{--panel-radius:23px;--task-radius:19px}
@@ -1727,7 +1731,7 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
   -webkit-backdrop-filter:blur(var(--panel-blur));backdrop-filter:blur(var(--panel-blur))
 }
 @media(prefers-reduced-transparency:reduce){
-  :root:root{--glass:#f8fbfd;--glass-strong:#fff;--panel-blur:0px}
+  :root:root{--sticky-panel:#fff;--glass:#f8fbfd;--glass-strong:#fff;--panel-blur:0px}
 }
 .retomar-sections{position:relative;isolation:isolate}
 .retomar-section{position:relative;isolation:isolate;border-radius:calc(var(--panel-radius) - 5px)}
@@ -1741,7 +1745,7 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
 @media(max-width:700px){
   :root[data-tab-bar=sticky]{scroll-padding-top:calc(68px + env(safe-area-inset-top))}
   :root[data-tab-bar=sticky] .retomar-sections{position:sticky;top:calc(4px + env(safe-area-inset-top));z-index:8}
-  :root.is-scrolled[data-tab-bar=sticky] .retomar-sections{background:var(--glass-strong);border-color:#fff}
+  :root.is-scrolled[data-tab-bar=sticky] .retomar-sections{background:var(--sticky-panel,var(--glass-strong));border-color:#fff}
   .mobile-actions .btn.primary{gap:0;padding-inline:14px}
   .mobile-actions .btn.primary>.ui-icon{width:20px;height:20px;flex:none}
   .mobile-actions .btn>span{white-space:nowrap;overflow:hidden;max-width:9em;margin-left:7px}

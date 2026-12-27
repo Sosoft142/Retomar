@@ -1,5 +1,10 @@
 # Histórico
 
+## 1.15.17 — 27/12/2026
+- 14 paletas fixas, independentes do ritmo e da intensidade. A seleção automática anterior passa a Originais ou Quentes conforme a intensidade salva.
+- Quatro níveis de transparência com nova opção Alta transparência. Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
+- Sombras dos painéis com novo nível Moderadas e intensidade progressiva nas três guias. Novo desfoque Leve de 6 px. Cache v90.
+
 ## 1.15.16 — 27/12/2026
 - Oito novas cores de destaque e doze novas paletas de fundo. Ritmo rápido cerca de 18% mais veloz. Cache v89.
 
