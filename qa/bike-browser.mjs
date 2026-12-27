@@ -3,6 +3,7 @@ import {createServer} from 'node:http';
 import {readFile,stat,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
+import {UI_KEY} from '../dist/src/repository.js';
 import {initialBike,BIKE_KEY,plans} from '../dist/src/bike.js';
 const root=resolve('dist'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost');let p=resolve(root,'.'+decodeURIComponent(url.pathname));if(p!==root&&!p.startsWith(root+sep))throw Error('invalid');if((await stat(p)).isDirectory())p=resolve(p,'index.html');res.setHeader('Content-Type',types[extname(p)]||'application/octet-stream');res.end(await readFile(p))}catch{res.statusCode=404;res.end('not found')}});
@@ -148,7 +149,8 @@ try{
     assert(!layers.includes('none'),id);
     palettes.add(layers.join('|'));
   }
-  assert.equal(palettes.size,14); // Automático e original coincidem no modo suave.
+  assert.equal(palettes.size,14);
+  assert.equal(await page.locator('#ambientPalette option[value="auto"]').count(),0);
   await page.selectOption('#accent','plum');
   await page.selectOption('#ambientPalette','bloom');
   await page.selectOption('#ambientSpeed','fast');
@@ -160,7 +162,7 @@ try{
   assert.equal(await duration(),'6.84s');
   await page.screenshot({path:'qa/bike-browser-output/palette-'+width+'.png'});
   await go('plan');
-  assert.equal(await page.getAttribute('html','data-ambient-palette'),'auto');
+  assert.equal(await page.getAttribute('html','data-ambient-palette'),'original');
   await go('bike');
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'bloom');
   await settings();
@@ -173,12 +175,31 @@ try{
     assert.equal(await duration(),time);
     assert.deepEqual(await gradients(),originalColors);
   }
-  await page.selectOption('#motion','strong');
-  assert.deepEqual(await gradients(),originalColors);
-  await page.selectOption('#ambientPalette','auto');
-  const warmColors=await gradients();
-  await page.selectOption('#motion','subtle');
-  assert.notDeepEqual(await gradients(),warmColors);
+  const checked=await page.evaluate(()=>{
+    const select=(id,value)=>{
+      const el=document.getElementById(id);
+      el.value=value;
+      el.dispatchEvent(new Event('change',{bubbles:true}));
+    };
+    const layers=()=>[getComputedStyle(document.querySelector('.ambient-one')).backgroundImage,
+      getComputedStyle(document.querySelector('.ambient-two')).backgroundImage,
+      getComputedStyle(document.querySelector('.ambient-background'),'::after').backgroundImage].join('|');
+    let count=0;
+    for(const option of document.querySelectorAll('#ambientPalette option')){
+      select('ambientPalette',option.value);
+      const colors=layers();
+      for(const motion of ['strong','off','subtle']){
+        select('motion',motion);
+        for(const speed of ['slow','normal','fast']){
+          select('ambientSpeed',speed);
+          if(layers()!==colors)throw Error([option.value,motion,speed].join('/'));
+          count++;
+        }
+      }
+    }
+    return count;
+  });
+  assert.equal(checked,126);
   await page.selectOption('#ambientPalette','bloom');
   await go('bike');
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -239,6 +260,21 @@ try{
   assert.equal(await shadow('.gym-page .gym-tab'),'none');
   await go('bike');
   assert.equal(await page.getAttribute('html','data-depth'),'medium');
+  assert.equal(await page.getAttribute('html','data-ambient-palette'),'bloom');
+  await page.evaluate(key=>{
+    const data=JSON.parse(localStorage.getItem(key));
+    Object.assign(data.profiles.bike,{motion:'strong',ambientPalette:'auto'});
+    Object.assign(data.profiles.plan,{motion:'subtle',ambientPalette:'auto'});
+    localStorage.setItem(key,JSON.stringify(data));
+  },UI_KEY);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await go('bike');
+  assert.equal(await page.getAttribute('html','data-ambient-palette'),'warm');
+  await settings();
+  await page.selectOption('#motion','subtle');
+  assert.equal(await page.inputValue('#ambientPalette'),'warm');
+  await go('plan');
+  assert.equal(await page.getAttribute('html','data-ambient-palette'),'original');
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r))}

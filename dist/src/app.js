@@ -40,6 +40,12 @@ const repo=new Repository(storage);
 let fatal='',state,deviceId,ui={accent:'teal',visualVersion:3,motion:'subtle'};
 try{state=repo.load()}catch(e){fatal=e.message;state=initialState()}
 try{const savedUI=JSON.parse(storage.getItem(UI_KEY)||'{}');ui={...ui,...savedUI};if(Object.hasOwn(ui,'theme')){delete ui.theme;storage.setItem(UI_KEY,JSON.stringify(ui))}if(savedUI.visualVersion!==3){ui.accent='teal';ui.visualVersion=3;storage.setItem(UI_KEY,JSON.stringify(ui))}deviceId=storage.getItem(DEVICE_KEY);if(!deviceId){deviceId=uid();storage.setItem(DEVICE_KEY,deviceId)}}catch{deviceId=uid()}
+// Resolve uma vez o visual antigo, antes de qualquer mudança de intensidade.
+for(const prefs of [ui,...Object.values(ui.profiles||{})]){
+  if(prefs&&typeof prefs==='object'&&(!prefs.ambientPalette||prefs.ambientPalette==='auto')){
+    prefs.ambientPalette=prefs.motion==='strong'?'warm':'original';
+  }
+}
 for(const key of ['dayLayout','dayStatus','expandedItems'])delete ui[key];
 let archiveMode=false;
 let page='plan',area='all',status='all',scope='all',query='',priorityFilter='all',sortOrder=['manual','priority','date','title','newest'].includes(ui.order)?ui.order:'manual',toastTimer,returnFocus,modalDirty=false;
@@ -148,7 +154,7 @@ function syncVisualMotion(){
   const root=document.documentElement;
   root.dataset.motion=motionEnabled()?(look().motion==='strong'?'strong':'subtle'):'off';
   for(const key of Object.keys(motionEffects))root.dataset['fx'+key[0].toUpperCase()+key.slice(1)]=String(effectEnabled(key));
-  root.dataset.ambientPalette=look().ambientPalette||'auto';
+  root.dataset.ambientPalette=look().ambientPalette||'original';
   root.dataset.ambientSpeed=look().ambientSpeed||'normal';
   const typing=document.activeElement?.matches('input,textarea,select');
   root.dataset.pageHidden=String(document.hidden);
@@ -163,7 +169,7 @@ function motionOptions(){
   const select=(id,label,value,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options.map(([key,name])=>`<option value="${key}" ${key===value?'selected':''}>${name}</option>`).join('')}</select></div>`;
   return select('motion','Intensidade do movimento',look().motion,[['strong','Intensa'],['subtle','Suave'],['off','Desativada']])+
     `<fieldset class="motion-effects"><legend>Tipos de movimento</legend>${Object.entries(motionEffects).map(([key,label])=>`<label class="video-option"><input type="checkbox" data-effect="${key}" ${look().motionEffects?.[key]!==false?'checked':''}>${label}</label>`).join('')}</fieldset>`+
-    select('ambientPalette','Cores do fundo',look().ambientPalette||'auto',[['auto','Conforme a intensidade'],['original','Originais'],['warm','Quentes · pêssego e coral'],
+    select('ambientPalette','Cores do fundo',look().ambientPalette||'original',[['original','Originais'],['warm','Quentes · pêssego e coral'],
     ['ocean','Oceano · azul e ciano'],
     ['ice','Gelo · azul e prata'],
     ['mint','Menta · verde e água'],

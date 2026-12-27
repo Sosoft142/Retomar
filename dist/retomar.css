@@ -1660,10 +1660,10 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .ambient-one{animation-duration:calc(18s * var(--ambient-tempo))}
 .ambient-two{animation-duration:calc(26s * var(--ambient-tempo))}
 .ambient-background::after{animation-duration:calc(80s * var(--ambient-tempo))}
-:is(:root[data-ambient-palette=warm],:root[data-motion=strong][data-ambient-palette=auto]) .ambient-one{
+:root[data-ambient-palette=warm] .ambient-one{
   background:radial-gradient(ellipse at 14% 9%,#ffaa7a99,transparent 55%),radial-gradient(ellipse at 74% 90%,#ef759a66,transparent 46%)
 }
-:is(:root[data-ambient-palette=warm],:root[data-motion=strong][data-ambient-palette=auto]) .ambient-two{
+:root[data-ambient-palette=warm] .ambient-two{
   background:radial-gradient(ellipse at 85% 22%,#f4c56b88,transparent 56%),radial-gradient(ellipse at 16% 80%,#e48b9066,transparent 45%)
 }
 :root[data-motion=strong] .ambient-one{animation-name:warm-drift}
