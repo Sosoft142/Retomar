@@ -297,6 +297,33 @@ try{
   await page.locator('#gym-personalize-form [type="submit"]').click();
   await page.locator('dialog').waitFor({state:'detached'});
   assert.equal(await page.locator('.gym-layout-list').count(),1);
+  const backdrop=()=>page.locator('dialog[open]').evaluate(el=>getComputedStyle(el,'::backdrop').backdropFilter);
+  await settings();
+  await page.selectOption('#surface','solid');
+  assert(await page.isDisabled('#blur'));
+  assert.equal(await page.inputValue('#window-blur'),'normal');
+  for(const [level,filter] of [['off','none'],['light','blur(2px)'],['normal','blur(5px)'],['deep','blur(12px)']]){
+    await page.selectOption('#window-blur',level);
+    await page.locator('#preview-window-blur').click();
+    assert.equal(await backdrop(),filter);
+    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    await page.screenshot({path:'qa/bike-browser-output/modal-'+level+'-'+width+'.png'});
+    await page.locator('#end-preview').click();
+    await page.locator('dialog').waitFor({state:'detached'});
+  }
+  await page.screenshot({path:'qa/bike-browser-output/blur-settings-'+width+'.png'});
+  await page.reload({waitUntil:'domcontentloaded'});
+  await go('gym');await gear.click();
+  assert.equal(await backdrop(),'blur(12px)');
+  await page.locator('#gym-cancel').click();
+  await go('bike');await page.locator('[data-action="bike-profile"]').click();
+  assert.equal(await backdrop(),'blur(5px)');
+  await page.locator('#close-modal').click();
+  await go('gym');await settings();
+  await page.selectOption('#look-mode','shared');
+  await go('plan');
+  await page.locator('[data-action="new"]:visible').first().click();
+  assert.equal(await backdrop(),'blur(12px)');
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }
  // Dois navegadores isolados, somente o transporte do Gist é simulado.

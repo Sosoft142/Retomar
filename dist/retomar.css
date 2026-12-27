@@ -2104,3 +2104,17 @@ dialog,.view-options-dialog,.item-editor[open]{
  .gym-header .gym-section-actions>.btn{font-size:13px;gap:4px;padding-inline:6px}
  .gym-header .page-heading h1{font-size:21px}
 }
+
+/* A janela permanece nítida. Só o conteúdo atrás dela recebe o filtro. */
+:root[data-window-blur=off] dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-window-blur=light] dialog::backdrop{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+:root[data-window-blur=normal] dialog::backdrop{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+:root[data-window-blur=deep] dialog::backdrop{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.settings-fields .window-blur-field{grid-column:1/-1;min-width:0}
+.window-blur-field>div{display:flex;align-items:center;gap:10px}
+.window-blur-field select{flex:1;min-width:0}
+.window-blur-field .btn{min-height:44px;white-space:nowrap}
+.window-blur-field .field-help{margin:6px 0 0}
+@media(prefers-reduced-transparency:reduce){
+  :root[data-window-blur] dialog::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
