@@ -26,7 +26,8 @@ try{for(const width of [320,360,390,1280]){
  const originalAction=await mainAdd.evaluate(buttonStyle);
  const planTitle=page.locator('.planning-overview .page-heading h1');assert.equal(await planTitle.textContent(),'Planejamento');
  assert(await planTitle.evaluate(el=>el.getBoundingClientRect().width>50&&el.getBoundingClientRect().height>10&&getComputedStyle(el).clipPath==='none'));
- const checkLabels=()=>page.locator('.retomar-section').evaluateAll(buttons=>buttons.map(button=>{const el=button.querySelector('.section-label'),box=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return {text:el.textContent,inside:r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1}}));
+ await page.evaluate(()=>document.fonts.ready);
+ const checkLabels=()=>page.locator('.retomar-section').evaluateAll(buttons=>buttons.map(button=>{const el=button.querySelector('.section-label'),box=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return {text:el.textContent,inside:range.getClientRects().length===1&&r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1}}));
  assert((await checkLabels()).every(v=>v.inside),JSON.stringify(await checkLabels()));
 
  await page.screenshot({path:'qa/silhuetta-browser-output/plan-'+width+'.png'});
