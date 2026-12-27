@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.15.19**, cache offline **v92**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.20**, cache offline **v93**. Produção: https://sosoft142.github.io/Retomar/
+- Academia sincronizada por campo e marcação diária em retomar-academia.enc.json. Backup manual v2 mantido. Cópia local antes da primeira substituição de dados existentes.
 - Desfoque atrás das janelas local, compartilhado ou por guia. Prévia em Aparência.
 - Aparência compartilhada e perfis sincronizados por campo em arquivo criptografado separado no Gist. Movimento reduzido segue o sistema de cada aparelho.
 - Academia: configurações e backup na engrenagem. A guia segue Aparência e preserva cores por treino e exercício.

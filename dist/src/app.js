@@ -1,6 +1,7 @@
 import {createBikeUI} from './bike-ui.js';
 import {BIKE_ITEM} from './bike.js';
 import {readAppearance,applyAppearance,editAppearance,syncAppearanceFile} from './sync/appearance.js';
+import {syncGym} from './sync/gym.js';
 import {syncBikeHistory} from './sync/bike-history.js';
 const sections=['plan','bike','gym'];
 import {createTopVideo} from './top-video-ui.js';
@@ -20,7 +21,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.15.19';
+const VERSION='1.15.20';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -84,9 +85,10 @@ function readStoredLook(){
 }
 async function syncExtras(args){
   if(!await syncBikeHistory({...args,storage,onApply:()=>bikeUI?.reload()}))return false;
-  return syncAppearanceFile({...args,read:readStoredLook,apply:data=>{
+  if(!await syncAppearanceFile({...args,read:readStoredLook,apply:data=>{
     persistLook(applyAppearance(ui,data));showSyncedLook();
-  }});
+  }}))return false;
+  return syncGym({...args,storage,deviceId,onApply:()=>{if(page==='gym')render()}});
 }
 const profileNames={plan:'Planejamento',bike:'Bicicleta',gym:'Academia'};
 let profileTab='plan';
@@ -748,7 +750,7 @@ function restoreView(view){
 }
 bikeUI=createBikeUI({storage,esc,icon,openModal,closeModal,toast,render,download,deviceId,onChanged:()=>syncUI?.changed()});
 if(linkedId===BIKE_ITEM||(!linkedId&&bikeUI.hasLive()))page='bike';
-gymUI=createGymUI({storage,esc,icon,openModal,closeModal,toast,render,download});
+gymUI=createGymUI({storage,esc,icon,openModal,closeModal,toast,render,download,onChanged:()=>syncUI?.changed()});
 bindSwipe(document.querySelector('#app'),{
   isBlocked:()=>!!document.querySelector('dialog[open]')||document.documentElement.classList.contains('drag-active')||!!workflowUI?.selecting,
   motion:()=>effectEnabled('pages'),

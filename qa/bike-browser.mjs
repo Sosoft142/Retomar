@@ -370,4 +370,22 @@ try{
  assert.equal(await pc.getAttribute('html','data-depth'),'deep');
  assert.equal(await pc.getAttribute('html','data-accent'),'plum');
  console.log('PASS aparência em dois navegadores isolados');
+ const gymButton='.retomar-section[data-page="gym"]';
+ const confirmed=async page=>page.locator('.sync-trigger[data-sync-state="confirmed"]').waitFor({timeout:18000});
+ const reloadGym=async page=>{await page.reload();await confirmed(page);await page.locator(gymButton).click()};
+ await pc.locator(gymButton).click();
+ await pc.locator('[data-action="gym-new-workout"]').click();
+ await pc.locator('#gym-workout-form [name="name"]').fill('Treino sincronizado');
+ await pc.locator('#gym-workout-form [type="submit"]').click();
+ await pc.locator('dialog').waitFor({state:'detached'});
+ await confirmed(pc);
+ await reloadGym(phone);
+ assert.equal(await phone.locator('.gym-tab').filter({hasText:'Treino sincronizado'}).count(),1);
+ await phone.locator('.gym-tab').first().click();
+ const check=phone.locator('[data-gym-check]').first(),exercise=await check.getAttribute('data-gym-check');
+ await check.check();await confirmed(phone);
+ await reloadGym(pc);
+ await pc.locator('.gym-tab').first().click();
+ assert(await pc.locator('[data-gym-check="'+exercise+'"]').isChecked());
+ console.log('PASS Academia em dois navegadores isolados');
 }finally{await browser.close();await new Promise(r=>server.close(r))}
