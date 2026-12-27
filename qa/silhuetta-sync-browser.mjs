@@ -39,7 +39,7 @@ try{
  // Make a new measurement, adjust the routine, then send to the same encrypted Gist.
  await b.ui.locator('#desktopNav [data-view=measure]').click();await b.ui.locator('#quickMetric').selectOption('waist');await b.ui.locator('#quickValue').fill('74');await b.ui.locator('#quickDate').fill('2026-12-27');await b.ui.locator('#quickForm button:has-text("Salvar")').click();await confirmSync(b);
  // Change schedule. Open section if collapsed.
- await b.ui.locator('[aria-label="Configurações do Silhuetta"]').click();const section=b.ui.locator('#suite-category-routine');if(!(await section.evaluate(el=>el.open)))await section.locator('summary').click();
+ await b.ui.locator('[aria-label="Configurações do Silhuetta"]').click();const section=b.ui.locator('#suite-category-routine');if(!(await section.evaluate(el=>el.open)))await section.locator(':scope > summary').click();
  await b.ui.locator('#measurementFrequency').selectOption('monthly');await b.ui.locator('#measurementAnchor').fill('2026-12-27');await b.ui.locator('#measurementScheduleForm button[type=submit]').click();await confirmSync(b);
  await manual(a,k=>{const d=JSON.parse(localStorage.getItem(k)||'null');return d?.preferences.measurementFrequency==='monthly'&&Object.values(d.metricEntries).some(x=>x.metric==='waist'&&x.value===74)});
  remote=await a.read();assert.equal(remote.preferences.measurementAnchor,'2026-12-27');assert.equal(remote.metricEntries.old.value,67);assert.equal(remote.metricEntries.deleted.deleted,true);assert.deepEqual(remote.nutritionLogs,seed.nutritionLogs);assert.deepEqual(remote.macros,seed.macros);
