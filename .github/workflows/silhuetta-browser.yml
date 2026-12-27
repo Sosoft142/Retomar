@@ -20,6 +20,7 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.51.1
       - run: node qa/silhuetta-browser.mjs
+      - run: node qa/silhuetta-sync-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
