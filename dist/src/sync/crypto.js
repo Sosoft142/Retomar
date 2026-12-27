@@ -30,3 +30,7 @@ export const unsealGym=(text,secret)=>unsealPayload(text,secret,GYM_FORMAT);
 const BIKE_SETTINGS_FORMAT='retomar-bike-settings-encrypted-v1';
 export const sealBikeSettings=(data,secret)=>sealPayload(data,secret,BIKE_SETTINGS_FORMAT,'As configurações da bicicleta');
 export const unsealBikeSettings=(text,secret)=>unsealPayload(text,secret,BIKE_SETTINGS_FORMAT);
+
+const PERSONALIZATION_FORMAT='retomar-preferences-encrypted-v1';
+export const sealPersonalization=(data,secret)=>sealPayload(data,secret,PERSONALIZATION_FORMAT,'As preferências');
+export const unsealPersonalization=(text,secret)=>unsealPayload(text,secret,PERSONALIZATION_FORMAT);

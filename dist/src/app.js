@@ -1,10 +1,12 @@
 import {createBikeUI} from './bike-ui.js';
 import {BIKE_ITEM} from './bike.js';
-import {readAppearance,applyAppearance,editAppearance,syncAppearanceFile} from './sync/appearance.js';
+import {readAppearance,applyAppearance,editAppearance,syncAppearanceFile,normalizeAppearanceUI,preserveAppearance,restoreAppearance,APPEARANCE_RECOVERY} from './sync/appearance.js';
 import {syncGym} from './sync/gym.js';
 import {syncBikeHistory} from './sync/bike-history.js';
 const sections=['plan','bike','gym'];
 import {syncBikeSettings} from './sync/bike-settings.js';
+import {syncPersonalization,BLUR_KEY,PERSONALIZATION_RECOVERY,restoreBlurPreferences} from './sync/personalization.js';
+import {syncCompanions} from './sync/companions.js';
 import {bindSwipe} from './swipe.js';
 import {createGymUI} from './gym-ui.js';
 import {clearRetiredPreferences} from './retired-preferences.js';
@@ -21,7 +23,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.15.21';
+const VERSION='1.15.22';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -40,13 +42,8 @@ clearRetiredPreferences(storage);
 const repo=new Repository(storage);
 let fatal='',state,deviceId,ui={accent:'teal',visualVersion:3,motion:'subtle'};
 try{state=repo.load()}catch(e){fatal=e.message;state=initialState()}
-try{const savedUI=JSON.parse(storage.getItem(UI_KEY)||'{}');ui={...ui,...savedUI};if(Object.hasOwn(ui,'theme')){delete ui.theme;storage.setItem(UI_KEY,JSON.stringify(ui))}if(savedUI.visualVersion!==3){ui.accent='teal';ui.visualVersion=3;storage.setItem(UI_KEY,JSON.stringify(ui))}deviceId=storage.getItem(DEVICE_KEY);if(!deviceId){deviceId=uid();storage.setItem(DEVICE_KEY,deviceId)}}catch{deviceId=uid()}
-// Resolve uma vez o visual antigo, antes de qualquer mudança de intensidade.
-for(const prefs of [ui,...Object.values(ui.profiles||{})]){
-  if(prefs&&typeof prefs==='object'&&(!prefs.ambientPalette||prefs.ambientPalette==='auto')){
-    prefs.ambientPalette=prefs.motion==='strong'?'warm':'original';
-  }
-}
+try{const savedUI=JSON.parse(storage.getItem(UI_KEY)||'{}');ui={...ui,...savedUI};if(Object.hasOwn(ui,'theme')){delete ui.theme;storage.setItem(UI_KEY,JSON.stringify(ui))}if(savedUI.visualVersion!==3){ui.visualVersion=3;storage.setItem(UI_KEY,JSON.stringify(ui))}deviceId=storage.getItem(DEVICE_KEY);if(!deviceId){deviceId=uid();storage.setItem(DEVICE_KEY,deviceId)}}catch{deviceId=uid()}
+ui=normalizeAppearanceUI(ui);
 for(const key of ['dayLayout','dayStatus','expandedItems'])delete ui[key];
 let archiveMode=false;
 let page='plan',area='all',status='all',scope='all',query='',priorityFilter='all',sortOrder=['manual','priority','date','title','newest'].includes(ui.order)?ui.order:'manual',toastTimer,returnFocus,modalDirty=false;
@@ -58,6 +55,12 @@ let subitemOrder=['manual','priority','date','title','newest'].includes(ui.subit
 let groupBy=['area','priority','none','date'].includes(ui.groupBy)?ui.groupBy:'none';
 const layout='compact';
 let previousLook=readAppearance(ui);
+function readStoredUI(){
+  const raw=storage.getItem(UI_KEY);
+  const latest=normalizeAppearanceUI(raw===null?applyAppearance(ui,previousLook):JSON.parse(raw));
+  for(const key of ['dayLayout','dayStatus','expandedItems'])delete latest[key];
+  return latest;
+}
 function persistLook(next){
   const raw=JSON.stringify(next);
   storage.setItem(UI_KEY,raw);
@@ -66,11 +69,13 @@ function persistLook(next){
 }
 function saveLook(){
   try{
-    const stored=JSON.parse(storage.getItem(UI_KEY)||'null');
-    const latest=stored?.lookRevisions?stored:ui;
-    persistLook(editAppearance(previousLook,ui,latest,deviceId));
+    const latest=readStoredUI();
+    const edited=editAppearance(previousLook,ui,latest,deviceId);
+    persistLook(applyAppearance(latest,readAppearance(edited)));
     syncUI?.changed();
-  }catch{toast('Não foi possível salvar a aparência. Tente novamente.')}
+  }catch{
+    ui=applyAppearance(ui,previousLook);showSyncedLook();toast('Não foi possível salvar a aparência. Tente novamente.');
+  }
 }
 function showSyncedLook(){
   if(document.getElementById('look-fields')){
@@ -78,17 +83,25 @@ function showSyncedLook(){
   }
   syncAppearance();syncVisualMotion();
 }
-function readStoredLook(){
-  const stored=JSON.parse(storage.getItem(UI_KEY)||'null');
-  return stored?.lookRevisions?readAppearance(stored):readAppearance(ui);
+function readStoredLook(){return readAppearance(readStoredUI());}
+function receivePreferences(){
+  const latest=readStoredUI();ui=latest;previousLook=readAppearance(ui);
+  groupBy=['area','priority','none','date'].includes(ui.groupBy)?ui.groupBy:'none';
+  sortOrder=['manual','priority','date','title','newest'].includes(ui.order)?ui.order:'manual';
+  subitemOrder=['manual','priority','date','title','newest'].includes(ui.subitemOrder)?ui.subitemOrder:'manual';
+  dialogBlur=readDialogBlur();planningUI?.reload();collections.reset();render();
 }
 async function syncExtras(args){
-  if(!await syncBikeHistory({...args,storage,onApply:()=>bikeUI?.reload()}))return false;
-  if(!await syncBikeSettings({...args,storage,deviceId,onApply:()=>bikeUI?.reload()}))return false;
-  if(!await syncAppearanceFile({...args,read:readStoredLook,apply:data=>{
-    persistLook(applyAppearance(ui,data));showSyncedLook();
-  }}))return false;
-  return syncGym({...args,storage,deviceId,onApply:()=>{if(page==='gym')render()}});
+  return syncCompanions([
+    ['bikeHistory','Histórico da bicicleta',()=>syncBikeHistory({...args,storage,onApply:()=>bikeUI?.reload()})],
+    ['bikeSettings','Configurações da bicicleta',()=>syncBikeSettings({...args,storage,deviceId,onApply:()=>bikeUI?.reload()})],
+    ['appearance','Aparência',()=>syncAppearanceFile({...args,read:readStoredLook,apply:data=>{
+      const latest=readStoredUI();preserveAppearance(storage,readAppearance(latest),data);
+      persistLook(applyAppearance(latest,data));showSyncedLook();
+    }})],
+    ['preferences','Desfoque e preferências',()=>syncPersonalization({...args,storage,deviceId,onApply:receivePreferences})],
+    ['gym','Academia',()=>syncGym({...args,storage,deviceId,onApply:()=>{if(page==='gym')render()}})]
+  ],args);
 }
 const profileNames={plan:'Planejamento',bike:'Bicicleta',gym:'Academia'};
 let profileTab='plan';
@@ -111,33 +124,53 @@ function lookFields(){return `<div class="settings-fields" id="look-fields">${pr
     ['petrol','Azul-petróleo'],
     ['forest','Verde-floresta'],
     ['coffee','Café'],
-    ['graphite','Grafite']].map(([v,l])=>`<option value="${v}" ${(look().accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>${motionOptions()}${appearanceOptions()}${dialogBlurField()}</div>`}
+    ['graphite','Grafite']].map(([v,l])=>`<option value="${v}" ${(look().accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>${motionOptions()}${appearanceOptions()}${dialogBlurField()}${appearanceRecoveryField()}</div>`}
 function refreshLook(id){
   document.getElementById('look-fields').outerHTML=lookFields();
   bindProfiles();syncAppearance();syncVisualMotion();
   document.getElementById(id)?.focus({preventScroll:true});
 }
-const dialogBlurKey=UI_KEY+':dialog-blur';
+const dialogBlurKey=BLUR_KEY;
 const dialogLevels={off:'Desligado',light:'Leve',normal:'Moderado',deep:'Forte'};
-let dialogBlur={};
-try{
+function readDialogBlur(){
+  const result={};
   const saved=JSON.parse(storage.getItem(dialogBlurKey)||'{}');
-  for(const id of ['shared',...Object.keys(profileNames)]){
-    if(Object.hasOwn(dialogLevels,saved?.[id]))dialogBlur[id]=saved[id];
-  }
-}catch{}
+  for(const id of ['shared',...Object.keys(profileNames)])if(Object.hasOwn(dialogLevels,saved?.[id]))result[id]=saved[id];
+  return result;
+}
+let dialogBlur={};try{dialogBlur=readDialogBlur()}catch{}
 function currentDialogBlur(){
   return (ui.perSection&&dialogBlur[profileTab])||dialogBlur.shared||'normal';
 }
 function saveDialogBlur(){
-  try{storage.setItem(dialogBlurKey,JSON.stringify(dialogBlur))}
-  catch{toast('O desfoque das janelas vale apenas nesta sessão.')}
+  try{
+    const raw=JSON.stringify(dialogBlur);storage.setItem(dialogBlurKey,raw);
+    if(storage.getItem(dialogBlurKey)!==raw)throw Error('storage');
+    syncUI?.changed();
+  }catch{try{dialogBlur=readDialogBlur()}catch{}showSyncedLook();toast('Não foi possível salvar o desfoque.')}
+}
+function appearanceRecoveryField(){
+  let appearance=false,blur=false;
+  try{appearance=!!storage.getItem(APPEARANCE_RECOVERY);blur=!!storage.getItem(PERSONALIZATION_RECOVERY)}catch{}
+  if(!appearance&&!blur)return '';
+  return `<div class="field" style="grid-column:1/-1"><details class="settings-details"><summary>Recuperar aparência anterior</summary><p>Uma cópia local foi conservada antes da substituição pela nuvem. A restauração será enviada aos demais aparelhos.</p><div class="settings-buttons">${appearance?'<button type="button" class="btn secondary" data-action="restore-appearance">Restaurar aparência</button>':''}${blur?'<button type="button" class="btn secondary" data-action="restore-window-blur">Restaurar desfoque</button>':''}</div></details></div>`;
+}
+function recoverLook(blur=false){
+  const root=openModal(blur?'Restaurar desfoque anterior':'Restaurar aparência anterior',`<p class="confirmtext">Substituir os ajustes atuais pela cópia local anterior? Esta mudança também será sincronizada nos outros aparelhos.</p><div class="dialogactions"><button class="btn secondary" id="cancel-look-recovery">Cancelar</button><button class="btn primary" id="confirm-look-recovery">Restaurar</button></div>`);
+  root.querySelector('#cancel-look-recovery').onclick=()=>closeModal();
+  root.querySelector('#confirm-look-recovery').onclick=()=>{
+    try{
+      if(blur){if(!restoreBlurPreferences(storage,deviceId))throw Error('Os ajustes mudaram em outra janela. Tente novamente.');dialogBlur=readDialogBlur();}
+      else{const latest=readStoredUI(),backup=JSON.parse(storage.getItem(APPEARANCE_RECOVERY));persistLook(applyAppearance(latest,restoreAppearance(readAppearance(latest),backup,deviceId)));}
+      closeModal(true);receivePreferences();syncUI?.changed();toast('Ajustes anteriores restaurados.');
+    }catch(error){toast(error.message||'Não foi possível restaurar os ajustes.');}
+  };
 }
 function dialogBlurField(){
   return `<div class="field window-blur-field"><label for="window-blur">Desfoque atrás das janelas</label>
     <div><select id="window-blur" aria-describedby="window-blur-hint">${Object.entries(dialogLevels).map(([id,name])=>`<option value="${id}" ${id===currentDialogBlur()?'selected':''}>${name}</option>`).join('')}</select>
     <button type="button" class="btn secondary" id="preview-window-blur">Ver efeito</button></div>
-    <p id="window-blur-hint" class="field-help">Ajusta o fundo ao abrir uma janela do Retomar neste aparelho.</p></div>`;
+    <p id="window-blur-hint" class="field-help">Ajusta o fundo ao abrir uma janela do Retomar. A preferência acompanha a sincronização.</p></div>`;
 }
 function bindProfiles(){
   const windowBlur=document.getElementById('window-blur');
@@ -257,13 +290,12 @@ const today=()=>deadlines?.today||dateInZone(new Date(),planningUI?.timeZone());
 const isTaskOverdue=t=>deadlines.forItem(t).overdue;
 const dateLabel=(date,opts={day:'numeric',month:'short'})=>new Date(date+'T12:00:00').toLocaleDateString('pt-BR',opts).replace('.','');
 const statusLabel=STATUS_LABELS;
-function saveUI(){
+function saveUI(...keys){
   try{
-    const latest=readStoredLook();
-    if(JSON.stringify(latest)!==JSON.stringify(previousLook)){
-      ui=applyAppearance(ui,latest);previousLook=latest;showSyncedLook();
-    }
-    storage.setItem(UI_KEY,JSON.stringify(ui));
+    const latest=readStoredUI(),appearance=readAppearance(latest),changed=JSON.stringify(appearance)!==JSON.stringify(previousLook);
+    for(const key of keys)if(Object.hasOwn(ui,key))latest[key]=ui[key];
+    persistLook(latest);if(changed)showSyncedLook();
+    if(keys.some(k=>['groupBy','order','subitemOrder'].includes(k)))syncUI?.changed();
   }catch{toast('A preferência vale apenas nesta sessão.')}
 }
 function toast(message,action){clearTimeout(toastTimer);const el=document.querySelector('#toasts');el.dataset.page=page;el.innerHTML=`<div class="toast"><span>${esc(message)}</span>${action?`<button id="toast-action">${esc(action.label)}</button>`:''}</div>`;if(action)document.querySelector('#toast-action').onclick=()=>{el.innerHTML='';action.run()};toastTimer=setTimeout(()=>el.innerHTML='',action?9000:5500)}
@@ -338,7 +370,7 @@ function areaTabs(){return `<section class="area-selector" aria-label="Filtrar p
 
 function indexChildren(){const archived=archiveMode&&['plan','agenda'].includes(page);if(indexedState===state&&indexedArchive===archived)return;indexedState=state;indexedArchive=archived;childIndex=new Map();for(const t of (archived?archivedItems(state):visibleItems(state)))if(t.parentId){if(!childIndex.has(t.parentId))childIndex.set(t.parentId,[]);childIndex.get(t.parentId).push(t)}}
 const childrenOf=id=>childIndex.get(id)||[];
-function persistSubitems(){delete ui.expandedItems;delete ui.dayLayout;delete ui.dayStatus;ui.collapsedItems=[...collapsedItems].filter(id=>state.items[id]&&!state.items[id].deleted&&!state.items[id].parentId).slice(-500);saveUI()}
+function persistSubitems(){delete ui.expandedItems;delete ui.dayLayout;delete ui.dayStatus;ui.collapsedItems=[...collapsedItems].filter(id=>state.items[id]&&!state.items[id].deleted&&!state.items[id].parentId).slice(-500);saveUI('collapsedItems')}
 function filterOptions(){return {status,scope,query,priority:priorityFilter,order:sortOrder,today:today(),isOverdue:isTaskOverdue}}
 function isExpanded(t){return !collapsedItems.has(t.id)||(filtersActive()&&!collapsedMatches.has(t.id))}
 function matchingSubitems(t){const children=childrenOf(t.id),options=filterOptions();return (!filtersActive()||selectItems([t],options).length>0)?children:selectItems(children,options)}
@@ -404,7 +436,7 @@ function openViewOptions(kind){
     if(filters){status=root.querySelector('#status-filter').value;scope=root.querySelector('#scope-filter').value;priorityFilter=root.querySelector('#priority-filter').value}
     else{
       groupBy=root.querySelector('#group-by').value;sortOrder=root.querySelector('#sort-filter').value;subitemOrder=root.querySelector('#subitem-sort-filter').value;
-      ui.layout=layout;ui.groupBy=groupBy;ui.order=sortOrder;ui.subitemOrder=subitemOrder;saveUI();
+      ui.layout=layout;ui.groupBy=groupBy;ui.order=sortOrder;ui.subitemOrder=subitemOrder;saveUI('layout','groupBy','order','subitemOrder');
     }
     collapsedMatches.clear();collections.reset();render();closeModal(true);
   });
@@ -470,7 +502,7 @@ function renderAreas(){return `${pageHeading('Áreas','Organize nomes, cores e p
 function installSection(){const info=installation.snapshot();return `<section id="retomar-install-section" class="pwa-install" ${info.hidden?'hidden':''} aria-labelledby="install-heading"><h2 id="install-heading">Aplicativo</h2><p class="pwa-install-status" id="install-status" role="status" aria-live="polite">${esc(info.message)}</p><button type="button" id="install-app-button" class="pwa-install-action" data-action="install" aria-describedby="install-status" ${info.guide?'aria-controls="pwa-install-guide" aria-expanded="false"':''} ${info.enabled||info.guide?'':'disabled'}>${icon('download')}<span data-install-label>${esc(info.label)}</span></button><div class="pwa-install-guide" id="pwa-install-guide" hidden>${installationGuide(navigator)}<p>Se a opção não aparecer, abra o endereço fora do navegador interno de outro aplicativo. Os dados locais não são alterados por este botão.</p></div></section>`;}
 function updateInstallControls(){const section=document.querySelector('#retomar-install-section');if(!section)return;const info=installation.snapshot(),button=section.querySelector('#install-app-button'),guide=section.querySelector('#pwa-install-guide');section.hidden=info.hidden;section.querySelector('#install-status').textContent=info.message;button.disabled=!info.enabled&&!info.guide;button.querySelector('[data-install-label]').textContent=info.label;if(info.guide){button.setAttribute('aria-controls','pwa-install-guide');button.setAttribute('aria-expanded',String(!guide.hidden));}else{guide.hidden=true;button.removeAttribute('aria-controls');button.removeAttribute('aria-expanded');}}
 function backupSection(){return `<div class="settings-backup"><h3>Cópia de segurança neste aparelho</h3><p>Baixe uma cópia ou restaure um planejamento.</p><div class="settings-buttons"><button class="btn secondary" data-action="export">${icon('download')} Baixar backup</button><button class="btn secondary" data-action="import">${icon('upload')} Restaurar backup</button></div><input hidden type="file" id="backup-file" accept="application/json,.json"><details class="settings-details"><summary>Onde meus dados ficam?</summary><p>Os itens são salvos neste navegador. A conexão com o GitHub mantém uma cópia criptografada para sincronizar entre aparelhos. O JSON baixado contém os dados legíveis e não inclui credenciais.</p></details></div>`}
-function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${installSection()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha um visual único ou personalize cada guia.</p></div></div>${lookFields()}<p class="field-help">O desfoque atrás das janelas é salvo neste aparelho. As demais opções acompanham a sincronização. Cada aparelho respeita o movimento reduzido do sistema.</p></section>${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Toque no título, na área, no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. No fim do formulário de uma nova tarefa, abra Criar ou editar áreas. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha o agrupamento e a ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section></div><p class="version">Retomar · Versão ${VERSION}</p>`}
+function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${installSection()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha um visual único ou personalize cada guia.</p></div></div>${lookFields()}<p class="field-help">As opções de aparência, incluindo o desfoque atrás das janelas, acompanham a sincronização. Cada aparelho respeita o movimento reduzido do sistema.</p></section>${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Toque no título, na área, no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. No fim do formulário de uma nova tarefa, abra Criar ou editar áreas. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha o agrupamento e a ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section></div><p class="version">Retomar · Versão ${VERSION}</p>`}
 function bindApp(){
   if(page==='settings')document.querySelectorAll('.settings-stack>.settingscard').forEach(card=>{
     const titleElement=card.querySelector('h2'),title=titleElement?.textContent;if(!title)return;
@@ -513,11 +545,12 @@ function bindApp(){
   const search=document.querySelector('#search-input');if(search)search.oninput=e=>{query=e.target.value;collapsedMatches.clear();collections.reset();refreshResults()};
   bindDrag(document.querySelector('#app'),{onDrop:applyDrop,onMove:moveByDelta,onAnnounce:announceMove});
   bindProfiles();
-  document.querySelectorAll('.subitem-order').forEach(el=>el.onchange=e=>{const id=e.target.id;subitemOrder=e.target.value;ui.subitemOrder=subitemOrder;saveUI();collections.reset();refreshResults();document.getElementById(id)?.focus()});
+  document.querySelectorAll('.subitem-order').forEach(el=>el.onchange=e=>{const id=e.target.id;subitemOrder=e.target.value;ui.subitemOrder=subitemOrder;saveUI('subitemOrder');collections.reset();refreshResults();document.getElementById(id)?.focus()});
   const file=document.querySelector('#backup-file');if(file)file.onchange=importFile;
 }
 function refreshResults(){beginView();indexChildren();workflowUI?.reconcile();const workflowTools=document.querySelector('#workflow-toolbar');if(workflowTools)workflowTools.outerHTML=workflowUI.toolbar(subitemsControl());updateFilterIndicator(document.querySelector('.filter-toggle'),[status!=='all',scope!=='all',priorityFilter!=='all'].filter(Boolean).length);navigation?.record();const summary=document.querySelector('#results-summary');if(summary)summary.outerHTML=orderToolbar();const selection=document.querySelector('#view-selection');if(selection)selection.outerHTML=viewSelection();const archiveTools=document.querySelector('#archive-toolbar');if(archiveTools)archiveTools.outerHTML=archiveToolbar();const results=document.querySelector('#task-results');const changed=updateMarkup(results,page==='agenda'?renderTimeline():planningResults());if(changed)bindApp();navigation?.record();syncVisualMotion()}
 async function action(name,d={}){
+  if(name==='restore-appearance'||name==='restore-window-blur'){recoverLook(name==='restore-window-blur');return}
   if(name.startsWith('bike-')){bikeUI.action(name,d);return}
   if(name.startsWith('gym-')){await gymUI.action(name,d);return;}
   if(name.startsWith('workflow-')){if(fatal){toast('Recupere os dados antes de editar.');return;}try{await workflowUI.action(name,d)}catch(e){toast(e.message)}return;}
@@ -579,7 +612,7 @@ async function archiveCompleted(){
   if(ok)showUndo('Concluídas arquivadas.');
 }
 function announceMove(message){document.querySelector('#drag-announcement').textContent=message}
-function manualOrder(subitem=false){if(subitem){subitemOrder='manual';ui.subitemOrder='manual'}else{sortOrder='manual';ui.order='manual'}saveUI()}
+function manualOrder(subitem=false){if(subitem){subitemOrder='manual';ui.subitemOrder='manual'}else{sortOrder='manual';ui.order='manual'}saveUI(subitem?'subitemOrder':'order')}
 function nextId(list,targetId,position){const at=list.findIndex(x=>x.id===targetId);return position==='before'?targetId:list[at+1]?.id||null}
 function visibleCardPositions(){
   const positions=new Map();
@@ -695,7 +728,7 @@ function itemModal(id,defaultArea,defaultPriority,defaultParent,defaultDate=''){
   root.querySelector('#notify-item')?.addEventListener('click',()=>{if(closeModal())planningUI.action('planning-push-item',{id})});
   form.onsubmit=submitOnce(async e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(form));fields.title=fields.title.trim();fields.notes=(fields.notes||'').trim();fields.time=fields.time||'';fields.color=root.querySelector('#item-auto-color').checked?'':root.querySelector('#item-color').value;if(existing&&!Object.hasOwn(existing,'color')&&fields.color==='')delete fields.color;
     schedule.validate();if(!checkForm(form))return;if(revision)fields.expectedRevision=revision;
-    const savedId=id||uid(),submit=form.querySelector('[type=submit]');submit.disabled=true;const ok=await mutate(s=>{if(fields.areaId!==''&&(!s.areas[fields.areaId]||s.areas[fields.areaId].deleted))throw Error('Esta área foi removida. Reabra o formulário e escolha outra área.');updateItem(s,savedId,fields,deviceId)},parentId?'Subitem salvo neste aparelho.':'Item salvo neste aparelho.');if(ok){if(!id&&!parentId){ui.lastTaskArea=fields.areaId;saveUI();if(area!=='all'&&area!==fields.areaId){area=fields.areaId;render()}}if(!id&&archiveMode){archiveMode=false;render()}if(parentId){if(!id&&!matchingSubitems(state.items[parentId]).some(child=>child.id===savedId)){status='all';scope='all';priorityFilter='all';query='';collections.reset();showUndo('Subitem salvo. Filtros limpos para exibi-lo.')}collapsedItems.delete(parentId);collapsedMatches.delete(parentId);persistSubitems();render()}closeModal(true)}else submit.disabled=false;
+    const savedId=id||uid(),submit=form.querySelector('[type=submit]');submit.disabled=true;const ok=await mutate(s=>{if(fields.areaId!==''&&(!s.areas[fields.areaId]||s.areas[fields.areaId].deleted))throw Error('Esta área foi removida. Reabra o formulário e escolha outra área.');updateItem(s,savedId,fields,deviceId)},parentId?'Subitem salvo neste aparelho.':'Item salvo neste aparelho.');if(ok){if(!id&&!parentId){ui.lastTaskArea=fields.areaId;saveUI('lastTaskArea');if(area!=='all'&&area!==fields.areaId){area=fields.areaId;render()}}if(!id&&archiveMode){archiveMode=false;render()}if(parentId){if(!id&&!matchingSubitems(state.items[parentId]).some(child=>child.id===savedId)){status='all';scope='all';priorityFilter='all';query='';collections.reset();showUndo('Subitem salvo. Filtros limpos para exibi-lo.')}collapsedItems.delete(parentId);collapsedMatches.delete(parentId);persistSubitems();render()}closeModal(true)}else submit.disabled=false;
   });
   root.querySelector('#delete-item')?.addEventListener('click',async()=>{if(!confirm(`Excluir “${t.title}”${!t.parentId&&childrenOf(t.id).length?' e seus subitens':''}? Você poderá desfazer enquanto esta for a última alteração da sessão.`))return;const ok=await mutate(s=>{const current=s.items[id];if(itemRevisionKey(current)!==revision)throw Error('O item mudou em outra janela. Reabra antes de excluir.');deleteItem(s,id,deviceId)});if(ok){closeModal(true);showUndo('Item excluído.')}});
 }
@@ -706,12 +739,14 @@ function exportBackup(){if(fatal){toast('Baixe a cópia para recuperação antes
 async function importFile(e){const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>5*1024*1024){toast('O arquivo excede o limite de 5 MB.');return}let candidate;try{candidate=migrateState(JSON.parse(await file.text()))}catch(err){toast('Backup não importado. '+(err instanceof SyntaxError?'O arquivo não é um JSON válido.':err.message));return}const count=rootItems(candidate).length,childCount=activeItems(candidate).filter(t=>t.parentId).length;const root=openModal('Restaurar backup',`<div class="formerror" role="alert"></div><p class="confirmtext">Este backup contém <strong>${count} ${count===1?'item':'itens'}</strong>${childCount?` e <strong>${childCount} ${childCount===1?'subitem':'subitens'}</strong>`:''} e <strong>${activeAreas(candidate).length} áreas</strong>. A restauração substituirá o planejamento deste aparelho.<br><br>Antes da troca, será solicitado o download de uma cópia dos dados atuais. Confira se o navegador permite o download.</p><div class="dialogactions"><button class="btn secondary" id="cancel-import">Cancelar</button><button class="btn primary" id="confirm-import">Restaurar backup</button></div>`);root.querySelector('#cancel-import').onclick=()=>closeModal(true);root.querySelector('#confirm-import').onclick=submitOnce(async e=>{e.target.disabled=true;try{if(repo.raw)download(repo.raw,'retomar-antes-da-restauracao-'+Date.now()+'.txt','text/plain');else download(JSON.stringify(repo.load(),null,2),'retomar-antes-da-restauracao-'+Date.now()+'.json');const ok=fatal?await mutate(()=>{},'Backup restaurado neste aparelho.',{replace:candidate}):await mutate(s=>Object.assign(s,restoreSnapshot(s,candidate,deviceId)),'Backup restaurado neste aparelho.');if(ok){archiveMode=false;area='all';scope='all';status='all';priorityFilter='all';query='';collections.reset();collapsedItems.clear();collapsedMatches.clear();persistSubitems();render();closeModal(true)}}catch(err){root.querySelector('.formerror').textContent=err.message}e.target.disabled=false})}
 function exampleModal(){const root=openModal('Experimentar o planejamento',`<p class="confirmtext">Adicionar quatro itens fictícios às suas áreas? Eles serão salvos neste aparelho e você poderá editá-los ou excluí-los depois.</p><div class="dialogactions"><button class="btn secondary" id="cancel-example">Cancelar</button><button class="btn primary" id="confirm-example">Adicionar exemplos</button></div>`);root.querySelector('#cancel-example').onclick=()=>closeModal(true);root.querySelector('#confirm-example').onclick=submitOnce(async()=>{const ok=await mutate(s=>{const areas=activeAreas(s),find=name=>areas.find(a=>a.name===name)?.id||areas[0].id;const next=new Date();next.setDate(next.getDate()+2);for(const data of [{title:'Separar os textos da semana',areaId:find('Estudos'),date:today(),time:'',status:'pending',priority:'high',notes:'Exemplo fictício · escolha por onde começar.'},{title:'Reservar um momento para caminhar',areaId:find('Saúde'),date:today(),time:'17:00',status:'pending',priority:'normal',notes:''},{title:'Organizar uma gaveta de cada vez',areaId:find('Casa'),date:localDate(next),time:'',status:'doing',priority:'normal',notes:''},{title:'Anotar ideias para um projeto pessoal',areaId:find('Pessoal'),date:'',time:'',status:'pending',priority:'normal',notes:'Sem pressa: a data pode ficar para depois.'}])updateItem(s,uid(),data,deviceId)},'Exemplos fictícios adicionados.');if(ok)closeModal(true)})}
 window.addEventListener('storage',e=>{
-  if(e.key!==UI_KEY||!e.newValue)return;
+  if(![UI_KEY,BLUR_KEY].includes(e.key)||!e.newValue)return;
   try{
-    const data=readStoredLook();
-    if(JSON.stringify(data)===JSON.stringify(previousLook))return;
-    ui=applyAppearance(ui,data);previousLook=data;showSyncedLook();syncUI?.changed();
-  }catch{toast('Não foi possível atualizar a aparência desta janela.')}
+    const latest=readStoredUI(),data=readAppearance(latest);
+    const lookChanged=JSON.stringify(data)!==JSON.stringify(previousLook);
+    const orderChanged=['groupBy','order','subitemOrder'].some(k=>latest[k]!==ui[k]);
+    if(e.key===BLUR_KEY||orderChanged){receivePreferences();syncUI?.changed();}
+    else if(lookChanged){ui=latest;previousLook=data;showSyncedLook();syncUI?.changed();}
+  }catch{toast('Não foi possível atualizar as preferências desta janela.')}
 });
 window.addEventListener('storage',e=>{if(e.key!==DATA_KEY)return;try{state=repo.load();fatal='';render();syncUI?.changed();if(document.querySelector('dialog'))toast('O planejamento foi atualizado em outra janela. Seu formulário foi preservado.')}catch(err){fatal=err.message;syncUI?.localFailure(err.message);render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{state=repo.load();fatal=''}catch(e){fatal=e.message;syncUI?.localFailure(e.message)}planningUI?.reload();bikeUI?.reload();render();syncUI?.resume()}});
@@ -724,7 +759,7 @@ window.addEventListener('beforeunload',e=>{if(modalDirty){e.preventDefault();e.r
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(()=>{});
 syncUI=createSyncUI({repo,syncExtra:syncExtras,icon,esc,openModal,closeModal,toast,onExport:exportBackup,onApply:next=>{state=next;fatal='';render()},isBlocked:()=>!!fatal||modalDirty});
 if(fatal)syncUI.localFailure(fatal);
-planningUI=createPlanningUI({storage,getState:()=>state,icon,esc,openModal,closeModal,toast,
+planningUI=createPlanningUI({storage,getState:()=>state,icon,esc,openModal,closeModal,toast,onChanged:()=>syncUI?.changed(),
   onOpen:open=>{if(open){page='reminders';window.scrollTo(0,0)}render()},
   onEdit:id=>{const t=state.items[id];if(!t||t.deleted)return;if(fatal){toast('Recupere os dados antes de editar.');return}itemModal(id)},
   onClockChange:()=>{if(page==='bike'){bikeUI.refresh();return}if(page==='gym'){gymUI.refreshDate();return}if(page==='plan'||page==='agenda'){const focus=document.hasFocus()?document.activeElement:null;refreshResults();if(focus&&!focus.isConnected)restoreUIFocus(focus)}},
