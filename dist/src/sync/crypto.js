@@ -20,3 +20,6 @@ export const sealState=(state,secret)=>sealPayload(validateState(state),secret,E
 export const unsealState=async(text,secret)=>migrateState(await unsealPayload(text,secret,ENVELOPE_FORMAT));
 export const sealBikeHistory=(history,secret)=>sealPayload(history,secret,BIKE_ENVELOPE_FORMAT,'O histórico da bicicleta');
 export const unsealBikeHistory=(text,secret)=>unsealPayload(text,secret,BIKE_ENVELOPE_FORMAT);
+const APPEARANCE_FORMAT='retomar-appearance-encrypted-v1';
+export const sealAppearance=(data,secret)=>sealPayload(data,secret,APPEARANCE_FORMAT,'A aparência');
+export const unsealAppearance=(text,secret)=>unsealPayload(text,secret,APPEARANCE_FORMAT);
