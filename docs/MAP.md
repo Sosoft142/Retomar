@@ -5,7 +5,6 @@ Lista de melhorias acordadas e próximas etapas: [IMPROVEMENTS.md](IMPROVEMENTS.
 | Objetivo | Fonte | Testes relacionados |
 | --- | --- | --- |
 | Bicicleta, sessões, agenda e gráficos | `dist/src/bike.js`, `bike-ui.js`, `dist/bike.css`, `app.js`, `push*.js` | `bike`, `push`, `workflow-ui`, `service-worker` e navegador offline |
-| Vídeo no topo e envio/sincronização | `top-video.js`, `top-video-ui.js`, integração em `app.js` e `sync/ui.js` | `top-video`; navegador com MP4 em PC/360 px |
 | Academia, roteiro, edição, links e miniaturas | `dist/src/gym*.js`, `retomar.css` e integração em `app.js` | `gym`, `gym-ui-regressions`, `workflow-ui`; navegador em PC e 360 px |
 | Personalização da Academia e gestos entre guias/treinos | `gym.js`, `gym-ui.js`, `swipe.js`, integração em `app.js`, `retomar.css` | `gym`, `gym-ui-regressions`, `swipe`, `workflow-ui`, `drag`; navegador em PC e 360 px |
 | Itens e subitens reunidos, filtros, arquivo e paginação | `dist/src/app.js`, `domain.js`, `collections.js`, `retomar.css` | `subitems`, `workflow-ui`, `responsive-ui` |
@@ -21,7 +20,7 @@ Lista de melhorias acordadas e próximas etapas: [IMPROVEMENTS.md](IMPROVEMENTS.
 | Lembretes internos e fuso | `dist/src/planning.js`, `planning-ui.js` | `planning`, `planning-ui` |
 | Preferências e ajustes push | `dist/src/push.js`, `push-ui.js` | `push`, `push-customization` |
 | Envio e implantação push — endpoint publicado | `server/`, `server/deployment.mjs` | `push`, `push-customization`, `push-deployment` |
-| Gist, criptografia, combinação e conexão (inclui histórico da bicicleta em `sync/bike-history.js`) | `dist/src/sync/` | `sync`, `connection`, `transport`, `sync-ui` |
+| Gist, criptografia, combinação e conexão (inclui histórico em `sync/bike-history.js` e preferências em `sync/bike-settings.js`) | `dist/src/sync/` | `sync`, `connection`, `transport`, `sync-ui` |
 | Instalação e cache offline | `dist/src/pwa.js`, `dist/service-worker.js`, manifest | `pwa`, `service-worker`; verificar instalação quando alterada |
 | Ferramentas de desenvolvimento | `scripts/`, `.github/workflows/pages.yml` | `workflow-tools`; `npm run verify` |
 

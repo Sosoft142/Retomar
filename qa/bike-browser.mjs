@@ -372,6 +372,34 @@ try{
  console.log('PASS aparência em dois navegadores isolados');
  const gymButton='.retomar-section[data-page="gym"]';
  const confirmed=async page=>page.locator('.sync-trigger[data-sync-state="confirmed"]').waitFor({timeout:18000});
+ const editBike=async(page,fn)=>{
+   await page.locator('.retomar-section[data-page="bike"]').click();
+   await page.locator('[data-action="bike-profile"]').click();
+   await fn(page);
+   await page.locator('.b-form-actions [type="submit"]').click();
+   await page.locator('dialog').waitFor({state:'detached'});
+   await confirmed(page);
+ };
+ await editBike(pc,async p=>{
+   await p.selectOption('#b-kind','kcal');
+   await p.fill('#b-target','350');
+   await p.fill('#b-weekly','5');
+ });
+ await phone.reload();await confirmed(phone);
+ await editBike(phone,async p=>{
+   assert.equal(await p.inputValue('#b-kind'),'kcal');
+   assert.equal(await p.inputValue('#b-target'),'350');
+   assert.equal(await p.inputValue('#b-weekly'),'5');
+   await p.selectOption('#b-trend','distance');
+ });
+ await pc.reload();await confirmed(pc);
+ await pc.locator('.retomar-section[data-page="bike"]').click();
+ await pc.locator('[data-action="bike-profile"]').click();
+ assert.equal(await pc.inputValue('#b-trend'),'distance');
+ assert.equal(await pc.inputValue('#b-target'),'350');
+ await pc.screenshot({path:'qa/bike-browser-output/bike-settings-sync.png'});
+ await pc.locator('#close-modal').click();
+ console.log('PASS configurações da bicicleta em dois navegadores isolados');
  const reloadGym=async page=>{await page.reload();await confirmed(page);await page.locator(gymButton).click()};
  await pc.locator(gymButton).click();
  await pc.locator('[data-action="gym-new-workout"]').click();
