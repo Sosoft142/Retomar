@@ -307,3 +307,32 @@
 .bike .b-duration-grid .field{min-width:0;margin:0}
 .bike .b-duration-grid .field input{text-align:center;padding-inline:4px;font-variant-numeric:tabular-nums}
 .bike .b-intensity-preview:empty{display:none}
+
+/* IGP e evolução */
+.bike .ig-tabs,.bike .ig-variation{display:flex;gap:4px;border:0;padding:4px;background:var(--soft);border-radius:var(--control-radius);min-width:0;margin:0}
+.bike .ig-tabs .btn,.bike .ig-variation label{flex:1;justify-content:center;min-width:0;margin:0;position:relative}
+.bike .ig-tabs .btn:not(.primary){background:transparent;border-color:transparent}
+.bike .b-periods{grid-template-columns:repeat(4,minmax(0,1fr))}
+.bike .b-periods .btn{padding-inline:2px;font-size:13px}
+.bike .ig-variation legend{font-size:13px;font-weight:650;padding:4px}
+.bike .ig-variation input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.bike .ig-variation span{display:grid;place-items:center;min-height:44px;font-size:13px;border:1px solid transparent;border-radius:var(--control-radius);color:var(--ink)}
+.bike .ig-variation input:checked+span{background:var(--glass-strong);border-color:var(--accent);font-weight:700}
+.bike .ig-variation input:focus-visible+span{outline:2px solid var(--accent)}
+.bike .ig-preview,.bike .ig-label{display:block;font-size:14px;color:var(--ink);margin:4px 0}
+.bike .ig-label{font-weight:700}
+.ig-note{margin:14px 0;padding:12px;background:var(--soft);border-radius:var(--control-radius);font-size:14px}
+.ig-note p{margin:4px 0 0}
+.ig-line{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;margin-top:10px}
+.ig-best{display:block;width:100%;margin-top:6px}
+.ig-scroll{overflow-x:auto;padding:26px 0;max-width:100%;margin-top:12px}
+.ig-bars{display:flex;min-width:100%;width:max-content;height:120px;position:relative;background:linear-gradient(transparent 99%,var(--line) 99%)}
+.ig-bars:before{content:'';position:absolute;bottom:var(--base);inset-inline:0;border-top:1px dashed var(--muted);pointer-events:none}
+.ig-bars button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;flex:1;min-width:62px;padding:0 4px;height:100%;border:0;background:none;color:var(--ink);font-size:12px;cursor:pointer;font-weight:650}
+.ig-bars i{border-radius:5px 5px 0 0;background:linear-gradient(var(--accent),var(--accent-end));width:26px;flex-shrink:0}
+.ig-bars small{position:absolute;top:103%;font-size:12px}
+.ig-bars button span{background:var(--glass-strong);padding:1px 3px;border-radius:5px}
+@media(max-width:420px){
+ .bike .b-periods .btn,.bike .ig-variation span{font-size:12px}
+ .bike .b-periods{grid-template-columns:1.3fr 1fr 1fr 1.1fr;gap:3px}
+}

@@ -128,6 +128,8 @@ export function validateBike(b){
   check(b?.version===1&&(b.live===null||typeof b.live==='object')&&goal(b.goal)&&list(b.plans)&&list(b.rides)&&list(b.agenda));
   const p=b.profile;
   check(['km','mi'].includes(p.km)&&['kg','lb'].includes(p.mass)&&opt(p.kg,1,700)&&opt(p.cm,30,280)&&opt(p.age,1,120)&&['','m','f'].includes(p.sex)&&str(p.level)&&Array.isArray(p.fields)&&p.fields.length>0&&p.fields.every(k=>Object.hasOwn(metrics,k))&&typeof p.awake==='boolean'&&[0,3,5,7,14].includes(p.idle));
+  check((p.trend==null||['igp','time','distance','kcal','count'].includes(p.trend))&&(p.scale==null||str(p.scale,40))&&
+    (p.levelNotes==null||Array.isArray(p.levelNotes)&&p.levelNotes.length===5&&p.levelNotes.every(x=>str(x,60))));
   const hidden=b.hiddenPlans??[];
   check(Array.isArray(hidden)&&new Set(hidden).size===hidden.length&&hidden.every(id=>plans.some(p=>p.id===id&&id!=='free')));
   check(list([...plans.filter(p=>!hidden.includes(p.id)),...b.plans])&&b.plans.every(validPlan)&&b.agenda.every(a=>date(a.at)&&validPlan(a.plan)&&typeof a.notify==='boolean'));
@@ -138,6 +140,8 @@ export function validateBike(b){
       if(r.appointment)check(id(r.appointment.id)&&date(r.appointment.at)&&validPlan(r.appointment.plan)&&typeof r.appointment.notify==='boolean');
     }
     else check(num(r.active,1,1e9)&&num(r.total,r.active,1e9)&&str(r.notes,3000)&&str(r.mood,80)&&opt(r.effort,1,10)&&['rpmMax','speedMax','estimate','speedAvg'].every(k=>opt(r[k])));
+    if(r.resistanceLevel!=null)check(Number.isInteger(r.resistanceLevel)&&num(r.resistanceLevel,1,5)&&
+      ['steady','small','large'].includes(r.resistanceVariation)&&str(r.resistanceProfileId,40));
     let t=0,d=0;
     for(const s of r.samples){
       check(reading(s)&&num(s.at,t,r===b.live?1e9:r.active)&&opt(s.distance,d));

@@ -84,3 +84,11 @@ test('conflito de revisão é determinístico e tombstone vence uma revisão ant
  const b={version:1,clock:2,records:[{id:'A',counter:2,deviceId:'B',deleted:true,ride:null}]};
  assert.deepEqual(mergeHistory(a,b),mergeHistory(b,a));assert.equal(mergeHistory(a,b).records[0].deleted,true);
 });
+
+test('esforço e regulagem atravessam a sincronização criptografada nos dois sentidos',async()=>{
+ const r={...ride('scored'),effort:7,resistanceLevel:4,resistanceVariation:'steady',resistanceProfileId:'Bike A'};
+ const a=device([r]),b=device(),s=server();
+ await sync(a,s);await sync(b,s);assert.deepEqual(b.read().rides,[r]);
+ b.edit(x=>x.rides[0].resistanceVariation='large','B');
+ await sync(b,s);await sync(a,s);assert.deepEqual(a.read().rides,[{...r,resistanceVariation:'large'}]);
+});
