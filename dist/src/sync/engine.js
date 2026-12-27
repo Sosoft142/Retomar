@@ -50,11 +50,15 @@ export class SyncEngine{
       const saved=await this.repo.commit(s=>{this.ensure();if(this.isEditing()){deferred=true;throw Error('edição em andamento')}const next=mergeLocal(s,verified);if(comparable(s)!==comparable(next)){Object.assign(s,next);applied=true}},{skipUnchanged:true}).catch(e=>{if(deferred)return null;throw e});
       this.ensure();if(deferred){this.defer();return}if(applied)this.onApply(saved);
       if(comparable(saved)!==comparable(verified)){this.emit('pending','Há uma nova alteração local aguardando envio.');this.queued=true;return}
+      this.rewriteRemote=false;
       if(this.syncExtra){
         if(this.defer())return;
         const ready=await this.syncExtra({adapter:this.adapter,gistId:this.gistId,secret:this.secret,signal:this.controller.signal,ensure:()=>this.ensure(),isEditing:this.isEditing});
         this.ensure();if(this.defer())return;
-        if(!ready||comparable(this.repo.load())!==comparable(verified)){
+        if(ready?.errors?.length){
+          this.emit('error','Sincronização parcial. '+ready.errors.join(' '));return;
+        }
+        if(!ready||(typeof ready==='object'&&!ready.ready)||comparable(this.repo.load())!==comparable(verified)){
           this.emit('pending','Há alterações aguardando nova conferência.');this.queued=true;return;
         }
       }

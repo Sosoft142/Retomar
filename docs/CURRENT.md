@@ -1,10 +1,11 @@
 # Estado atual — Retomar
 
-- Versão **1.15.21**, cache offline **v94**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.22**, cache offline **v95**. Produção: https://sosoft142.github.io/Retomar/
 - Recurso de vídeo no topo retirado do aplicativo, código e cache. Gists antigos não são excluídos automaticamente.
+- Preferências complementares em retomar-preferences.enc.json: desfoque de janelas, agrupamento e ordens do Planejamento, fuso escolhido e opções da central de lembretes. Adiamentos, filtros temporários, recolhimento e notificações push continuam locais. A conexão exibe a conferência de cada categoria, e erros em arquivos companheiros não impedem as restantes.
 - Academia sincronizada por campo e marcação diária em retomar-academia.enc.json. Backup manual v2 mantido. Cópia local antes da primeira substituição de dados existentes.
-- Desfoque atrás das janelas local, compartilhado ou por guia. Prévia em Aparência.
-- Aparência compartilhada e perfis sincronizados por campo em arquivo criptografado separado no Gist. Movimento reduzido segue o sistema de cada aparelho.
+- Desfoque atrás das janelas sincronizado, compartilhado ou por guia. Prévia em Aparência.
+- Aparência compartilhada e perfis sincronizados por campo em arquivo criptografado separado no Gist. Migração preserva ajustes antigos personalizados diante de padrões sem revisão; cópia de recuperação antes de substituição remota, com restauração explícita. Movimento reduzido segue o sistema de cada aparelho.
 - Academia: configurações e backup na engrenagem. A guia segue Aparência e preserva cores por treino e exercício.
 - 14 paletas fixas, independentes do ritmo e da intensidade. A seleção automática anterior passa a Originais ou Quentes conforme a intensidade salva.
 - Quatro níveis de transparência com nova opção Alta transparência. Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
@@ -28,7 +29,7 @@
 - Configurações: categorias expansíveis conservam o estado durante a atualização da interface e ao retornar; descrições, foco e área de toque revisados. Aplicativo no início, com convite quando disponível e orientações específicas para Android, iOS e computador; oculto na janela instalada. Dados e sincronização reúne o backup já existente. Preservadas as regras de salvamento e a identidade PWA.
 - Hierarquia visual compartilhada: cabeçalhos de seção, ações, estados dos cartões e controles de diálogo; Planejamento mantém a barra compacta mobile. Academia agrupa ações no cabeçalho; Bicicleta usa o mesmo rodapé de confirmação/cancelamento e aproveita melhor a largura. As preferências de superfície, cantos, sombra, tonalidade e densidade continuam aplicadas.
 - Academia e Bicicleta usam os cantos, sombras e superfícies da Aparência; seleção dos treinos, progresso, abas internas e cronômetro têm estados mais distintos. As cores personalizadas da Academia são preservadas e a ilustração da Bicicleta acompanha a cor de destaque.
-- Aparência local com densidade, títulos, tonalidade, transparência, desfoque, sombras, cantos, atalhos, abas e botão móvel configuráveis. A faixa de abas se fixa no topo ao rolar no celular.
+- Aparência sincronizada com densidade, títulos, tonalidade, transparência, desfoque, sombras, cantos, atalhos, abas e botão móvel configuráveis. A faixa de abas se fixa no topo ao rolar no celular.
 - Seleção pelo corpo das tarefas, avisos fora da barra de seleção, filtros compactos e opções da Academia alinhadas. Comparações da Bicicleta acompanham as sessões filtradas.
 - Revisão mobile em 320, 360 e 390 px. Busca com largura mínima para o rótulo, rodapé opaco na personalização da Academia, fundo opaco na prévia do arraste e título único nas seções de configurações.
 - Planejamento em lista compacta, edição rápida do título e área, gestão de áreas no novo item e arquivo no fim da lista. Na Bicicleta, o cartão compacto de pedal livre substitui o seletor e a ilustração; modelos antigos e dados históricos ficam preservados no backup. O histórico inclui o progresso.

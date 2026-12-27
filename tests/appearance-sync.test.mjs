@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {APPEARANCE_FILE,applyAppearance,editAppearance,mergeAppearance,readAppearance,syncAppearanceFile} from '../dist/src/sync/appearance.js';
+import {APPEARANCE_FILE,applyAppearance,editAppearance,mergeAppearance,readAppearance,syncAppearanceFile,preserveAppearance,restoreAppearance,APPEARANCE_RECOVERY} from '../dist/src/sync/appearance.js';
 import {SYNC_FILE} from '../dist/src/sync/gist.js';
 
 const start=()=>({perSection:true,profiles:{plan:{},bike:{accent:'ruby'},gym:{depth:'medium'}}});
@@ -55,4 +55,28 @@ test('Gist simulado com criptografia real, aparelhos novos, alterações offline
   files[APPEARANCE_FILE].truncated=true;
   await assert.rejects(sync('pc'),/incompleta/);
   assert.equal(files[SYNC_FILE].content,'planning');
+});
+
+test('preferências antigas personalizadas vencem padrões sem revisão, empates convergem e recuperação não é sobrescrita',()=>{
+  const legacy=readAppearance({accent:'plum',motion:'strong',ambientPalette:'auto'});
+  const pristine=readAppearance({});
+  assert.equal(mergeAppearance(legacy,pristine).fields['shared.accent'].value,'plum');
+  assert.equal(mergeAppearance(pristine,legacy).fields['shared.ambientPalette'].value,'warm');
+  const other=readAppearance({accent:'ruby'});
+  assert.deepEqual(mergeAppearance(legacy,other),mergeAppearance(other,legacy));
+  const edited=change(applyAppearance({},legacy),'remote',x=>{x.accent='teal';x.motion='off'});
+  const state=readAppearance(edited),map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+  preserveAppearance(storage,legacy,state);
+  assert.equal(JSON.parse(storage.getItem(APPEARANCE_RECOVERY)).fields['shared.accent'].value,'plum');
+  preserveAppearance(storage,other,state);
+  assert.equal(JSON.parse(storage.getItem(APPEARANCE_RECOVERY)).fields['shared.accent'].value,'plum');
+  const restored=restoreAppearance(state,legacy,'pc');
+  assert.equal(mergeAppearance(state,restored).fields['shared.accent'].value,'plum');
+  assert(restored.fields['shared.accent'].counter>state.fields['shared.accent'].counter);
+});
+test('modo por guia legado sem perfil completo é recuperado sem apagar as cores',()=>{
+  const look=readAppearance({perSection:true,accent:'coffee',profiles:{bike:{accent:'plum'}}});
+  assert.equal(look.fields['bike.accent'].value,'plum');
+  assert.equal(look.fields['plan.accent'].value,'coffee');
+  assert.equal(look.fields['gym.accent'].value,'coffee');
 });
