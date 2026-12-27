@@ -367,3 +367,15 @@
  .bike .b-detail-metrics .b-stat span{font-size:12px}
  .bike.b-ride-details>.b-buttons .btn{padding-inline:6px}
 }
+
+/* O rodapé fixo ocupa também o recuo inferior da área rolável. */
+.bike-dialog .dialogbody:has(>.b-form){
+  padding-bottom:0;
+  scroll-padding-block:12px calc(88px + env(safe-area-inset-bottom));
+}
+.bike-dialog .dialogbody .b-form-actions{
+  padding-bottom:max(16px,env(safe-area-inset-bottom));
+  margin-bottom:0;
+}
+.bike .b-week-settings[open]{margin-bottom:16px}
+.bike .b-readings dd{overflow-wrap:anywhere}

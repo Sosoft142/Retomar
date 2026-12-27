@@ -69,7 +69,14 @@ try{
   await page.locator('#b-effort').selectOption('7');
   await page.locator('#b-resistanceLevel').selectOption('3');
   assert(await page.locator('[name="variation"][value="steady"]').isChecked());
-  await page.locator('.ig-variation').scrollIntoViewIfNeeded();
+  await page.locator('.ig-variation').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+  assert(await page.evaluate(()=>{
+    const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+    const footer=rect('.b-form-actions');
+    return rect('.ig-variation legend').bottom<=rect('.ig-variation label').top
+      &&rect('.ig-preview').bottom<=footer.top
+      &&Math.abs(footer.bottom-rect('.bike-dialog .dialogbody').bottom)<=1;
+  }));
   await page.screenshot({path:'qa/bike-browser-output/effort-'+width+'.png'});
   await page.locator('#b-target').fill('5,5');await page.locator('#b-target').scrollIntoViewIfNeeded();
   await page.screenshot({path:'qa/bike-browser-output/editor-'+width+'.png'});
