@@ -50,11 +50,37 @@ const collapsedItems=new Set(Array.isArray(ui.collapsedItems)?ui.collapsedItems.
 let subitemOrder=['manual','priority','date','title','newest'].includes(ui.subitemOrder)?ui.subitemOrder:'manual';
 let groupBy=['area','priority','none','date'].includes(ui.groupBy)?ui.groupBy:'none';
 const layout='compact';
-document.documentElement.dataset.accent=ui.accent||'teal';
+const profileNames={plan:'Planejamento',bike:'Bicicleta',gym:'Academia'};
+let profileTab='plan';
+function look(){return ui.perSection&&ui.profiles?.[profileTab]||ui}
+function copyLook(source){
+  const keys=['accent','motion','motionEffects','ambientPalette','ambientSpeed',...Object.keys(appearanceChoices)];
+  return Object.fromEntries(keys.map(key=>[key,source[key]]));
+}
+function profileControls(){
+  return `<div class="field"><label for="look-mode">Aplicar aparência</label>
+    <select id="look-mode"><option value="shared">Igual em todas as guias</option><option value="separate" ${ui.perSection?'selected':''}>Por guia</option></select></div>
+    ${ui.perSection?`<div class="field"><label for="look-tab">Guia em edição</label><select id="look-tab">${Object.entries(profileNames).map(([id,name])=>`<option value="${id}" ${id===profileTab?'selected':''}>${name}</option>`).join('')}</select></div>
+    <p class="field-help" style="grid-column:1/-1">Prévia de ${profileNames[profileTab]}. Ao padronizar, todas as guias usarão este visual. Os perfis individuais ficam salvos.</p>`:''}`;
+}
+function bindProfiles(){
+  const mode=document.getElementById('look-mode'),tab=document.getElementById('look-tab');
+  if(mode)mode.onchange=()=>{
+    if(mode.value==='separate'){
+      ui.profiles=Object.fromEntries(Object.keys(profileNames).map(id=>[id,copyLook(ui.profiles?.[id]||ui)]));
+      ui.perSection=true;
+    }else{
+      Object.assign(ui,copyLook(look()));
+      ui.perSection=false;
+    }
+    saveUI();render();
+  };
+  if(tab)tab.onchange=()=>{profileTab=tab.value;render()};
+}
 const motionPreference=window.matchMedia('(prefers-reduced-motion: reduce)');
-function motionEnabled(){return ui.motion!=='off'&&!motionPreference.matches}
+function motionEnabled(){return look().motion!=='off'&&!motionPreference.matches}
 const motionEffects={pages:'Transições entre páginas e abas',cards:'Deslocamento dos cards ao reordenar',ambient:'Movimento das cores do fundo',brand:'Gradiente do nome Retomar',controls:'Animações de botões e indicadores'};
-function effectEnabled(key){return motionEnabled()&&ui.motionEffects?.[key]!==false}
+function effectEnabled(key){return motionEnabled()&&look().motionEffects?.[key]!==false}
 // These preferences only affect the local interface. The first option is the default.
 const appearanceChoices={
   density:['Espaçamento da lista',['compact','Compacto'],['relaxed','Confortável']],
@@ -70,14 +96,15 @@ const appearanceChoices={
 };
 function choice(key){
   const [,first,...rest]=appearanceChoices[key];
-  return rest.some(([value])=>value===ui[key])?ui[key]:first[0];
+  return rest.some(([value])=>value===look()[key])?look()[key]:first[0];
 }
 function appearanceOptions(){
-  return Object.entries(appearanceChoices).map(([key,[label,...options]])=>
+  return Object.entries(appearanceChoices).filter(([key])=>!ui.perSection||profileTab==='plan'||!['density','titleSize','taskTint','addButton'].includes(key)).map(([key,[label,...options]])=>
     `<div class="field"><label for="${key}">${label}</label><select data-look id="${key}">${options.map(([value,text])=>`<option value="${value}" ${value===choice(key)?'selected':''}>${text}</option>`).join('')}</select></div>`).join('');
 }
 function syncAppearance(){
   const root=document.documentElement;
+  root.dataset.accent=look().accent||'teal';
   for(const key of Object.keys(appearanceChoices))root.dataset[key]=choice(key);
   const blur=document.querySelector('#blur[data-look]');
   if(blur)blur.disabled=choice('surface')==='solid';
@@ -91,25 +118,25 @@ window.addEventListener('scroll',syncScroll,{passive:true});
 syncScroll();
 function syncVisualMotion(){
   const root=document.documentElement;
-  root.dataset.motion=motionEnabled()?(ui.motion==='strong'?'strong':'subtle'):'off';
+  root.dataset.motion=motionEnabled()?(look().motion==='strong'?'strong':'subtle'):'off';
   for(const key of Object.keys(motionEffects))root.dataset['fx'+key[0].toUpperCase()+key.slice(1)]=String(effectEnabled(key));
-  root.dataset.ambientPalette=ui.ambientPalette||'auto';
-  root.dataset.ambientSpeed=ui.ambientSpeed||'normal';
+  root.dataset.ambientPalette=look().ambientPalette||'auto';
+  root.dataset.ambientSpeed=look().ambientSpeed||'normal';
   const typing=document.activeElement?.matches('input,textarea,select');
   root.dataset.pageHidden=String(document.hidden);
   root.dataset.ambientPaused=String(!motionEnabled()||document.hidden||!!typing||!!document.querySelector('dialog[open]'));
 }
 function enterView(){
   if(!effectEnabled('pages'))return;
-  const strong=ui.motion==='strong',content=document.querySelector('#task-results')||document.querySelector('main');
+  const strong=look().motion==='strong',content=document.querySelector('#task-results')||document.querySelector('main');
   content?.animate?.([{opacity:strong ? .72 : .94,transform:strong?'translate3d(0,14px,0)':'translate3d(0,3px,0)'},{opacity:1,transform:'none'}],{duration:strong?320:180,easing:'cubic-bezier(.2,.7,.3,1)'});
 }
 function motionOptions(){
   const select=(id,label,value,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options.map(([key,name])=>`<option value="${key}" ${key===value?'selected':''}>${name}</option>`).join('')}</select></div>`;
-  return select('motion','Intensidade do movimento',ui.motion,[['strong','Intensa'],['subtle','Suave'],['off','Desativada']])+
-    `<fieldset class="motion-effects"><legend>Tipos de movimento</legend>${Object.entries(motionEffects).map(([key,label])=>`<label class="video-option"><input type="checkbox" data-effect="${key}" ${ui.motionEffects?.[key]!==false?'checked':''}>${label}</label>`).join('')}</fieldset>`+
-    select('ambientPalette','Cores do fundo',ui.ambientPalette||'auto',[['auto','Conforme a intensidade'],['original','Originais'],['warm','Quentes · pêssego e coral']])+
-    select('ambientSpeed','Ritmo das cores do fundo',ui.ambientSpeed||'normal',[['slow','Lento'],['normal','Moderado'],['fast','Rápido']]);
+  return select('motion','Intensidade do movimento',look().motion,[['strong','Intensa'],['subtle','Suave'],['off','Desativada']])+
+    `<fieldset class="motion-effects"><legend>Tipos de movimento</legend>${Object.entries(motionEffects).map(([key,label])=>`<label class="video-option"><input type="checkbox" data-effect="${key}" ${look().motionEffects?.[key]!==false?'checked':''}>${label}</label>`).join('')}</fieldset>`+
+    select('ambientPalette','Cores do fundo',look().ambientPalette||'auto',[['auto','Conforme a intensidade'],['original','Originais'],['warm','Quentes · pêssego e coral']])+
+    select('ambientSpeed','Ritmo das cores do fundo',look().ambientSpeed||'normal',[['slow','Lento'],['normal','Moderado'],['fast','Rápido']]);
 }
 const today=()=>deadlines?.today||dateInZone(new Date(),planningUI?.timeZone());
 const isTaskOverdue=t=>deadlines.forItem(t).overdue;
@@ -150,9 +177,10 @@ function slideTab(previous){
   current.querySelector('.tab-surface')?.animate?.([
     {transform:`translateX(${dx}px) scaleX(${previous.width/current.offsetWidth})`},
     {transform:'none'}
-  ],{duration:ui.motion==='strong'?350:210,easing:'cubic-bezier(.2,.75,.25,1)'});
+  ],{duration:look().motion==='strong'?350:210,easing:'cubic-bezier(.2,.75,.25,1)'});
 }
 function render(){
+  if(page!=='settings')profileTab=Object.hasOwn(profileNames,page)?page:'plan';
   if(document.querySelector('.tracker-shell[data-page="settings"]')){
     openSettingsCategories.clear();
     document.querySelectorAll('.settings-category[open][data-category]').forEach(el=>openSettingsCategories.add(el.dataset.category));
@@ -320,7 +348,7 @@ function renderAreas(){return `${pageHeading('Áreas','Organize nomes, cores e p
 function installSection(){const info=installation.snapshot();return `<section id="retomar-install-section" class="pwa-install" ${info.hidden?'hidden':''} aria-labelledby="install-heading"><h2 id="install-heading">Aplicativo</h2><p class="pwa-install-status" id="install-status" role="status" aria-live="polite">${esc(info.message)}</p><button type="button" id="install-app-button" class="pwa-install-action" data-action="install" aria-describedby="install-status" ${info.guide?'aria-controls="pwa-install-guide" aria-expanded="false"':''} ${info.enabled||info.guide?'':'disabled'}>${icon('download')}<span data-install-label>${esc(info.label)}</span></button><div class="pwa-install-guide" id="pwa-install-guide" hidden>${installationGuide(navigator)}<p>Se a opção não aparecer, abra o endereço fora do navegador interno de outro aplicativo. Os dados locais não são alterados por este botão.</p></div></section>`;}
 function updateInstallControls(){const section=document.querySelector('#retomar-install-section');if(!section)return;const info=installation.snapshot(),button=section.querySelector('#install-app-button'),guide=section.querySelector('#pwa-install-guide');section.hidden=info.hidden;section.querySelector('#install-status').textContent=info.message;button.disabled=!info.enabled&&!info.guide;button.querySelector('[data-install-label]').textContent=info.label;if(info.guide){button.setAttribute('aria-controls','pwa-install-guide');button.setAttribute('aria-expanded',String(!guide.hidden));}else{guide.hidden=true;button.removeAttribute('aria-controls');button.removeAttribute('aria-expanded');}}
 function backupSection(){return `<div class="settings-backup"><h3>Cópia de segurança neste aparelho</h3><p>Baixe uma cópia ou restaure um planejamento.</p><div class="settings-buttons"><button class="btn secondary" data-action="export">${icon('download')} Baixar backup</button><button class="btn secondary" data-action="import">${icon('upload')} Restaurar backup</button></div><input hidden type="file" id="backup-file" accept="application/json,.json"><details class="settings-details"><summary>Onde meus dados ficam?</summary><p>Os itens são salvos neste navegador. A conexão com o GitHub mantém uma cópia criptografada para sincronizar entre aparelhos. O JSON baixado contém os dados legíveis e não inclui credenciais.</p></details></div>`}
-function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${installSection()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha como o Retomar aparece neste aparelho.</p></div></div><div class="settings-fields"><div class="field"><label for="accent">Cor de destaque</label><select id="accent">${[['teal','Turquesa'],['blue','Azul vivo'],['purple','Violeta'],['wine','Rosa'],['green','Verde'],['ochre','Dourado'],['coral','Coral'],['cyan','Ciano'],['indigo','Índigo'],['fuchsia','Fúcsia'],['orange','Laranja'],['lime','Lima']].map(([v,l])=>`<option value="${v}" ${(ui.accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>${motionOptions()}${appearanceOptions()}</div><p class="field-help">Alterações salvas automaticamente neste aparelho. A preferência de movimento reduzido do sistema é respeitada.</p></section>${topVideo?.settings()||''}${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Toque no título, na área, no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. No fim do formulário de uma nova tarefa, abra Criar ou editar áreas. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha o agrupamento e a ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section></div><p class="version">Retomar · Versão ${VERSION}</p>`}
+function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${installSection()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha como o Retomar aparece neste aparelho.</p></div></div><div class="settings-fields">${profileControls()}<div class="field"><label for="accent">Cor de destaque</label><select id="accent">${[['teal','Turquesa'],['blue','Azul vivo'],['purple','Violeta'],['wine','Rosa'],['green','Verde'],['ochre','Dourado'],['coral','Coral'],['cyan','Ciano'],['indigo','Índigo'],['fuchsia','Fúcsia'],['orange','Laranja'],['lime','Lima']].map(([v,l])=>`<option value="${v}" ${(look().accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>${motionOptions()}${appearanceOptions()}</div><p class="field-help">Alterações salvas automaticamente neste aparelho. A preferência de movimento reduzido do sistema é respeitada.</p></section>${topVideo?.settings()||''}${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Toque no título, na área, no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. No fim do formulário de uma nova tarefa, abra Criar ou editar áreas. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha o agrupamento e a ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section></div><p class="version">Retomar · Versão ${VERSION}</p>`}
 function bindApp(){
   if(page==='settings')document.querySelectorAll('.settings-stack>.settingscard').forEach(card=>{
     const titleElement=card.querySelector('h2'),title=titleElement?.textContent;if(!title)return;
@@ -362,16 +390,17 @@ function bindApp(){
     const previous=page+'|'+area;await action(b.dataset.action,b.dataset);if(previous!==page+'|'+area&&!document.querySelector('dialog[open]'))enterView()};
   const search=document.querySelector('#search-input');if(search)search.oninput=e=>{query=e.target.value;collapsedMatches.clear();collections.reset();refreshResults()};
   bindDrag(document.querySelector('#app'),{onDrop:applyDrop,onMove:moveByDelta,onAnnounce:announceMove});
+  bindProfiles();
   document.querySelectorAll('select[data-look]').forEach(input=>input.onchange=()=>{
-    ui[input.id]=input.value;syncAppearance();saveUI();
+    look()[input.id]=input.value;syncAppearance();saveUI();
   });
-  const accent=document.querySelector('#accent');if(accent)accent.onchange=e=>{ui.accent=e.target.value;document.documentElement.dataset.accent=ui.accent;saveUI()};
+  const accent=document.querySelector('#accent');if(accent)accent.onchange=e=>{look().accent=e.target.value;document.documentElement.dataset.accent=look().accent;saveUI()};
   for(const key of ['motion','ambientPalette','ambientSpeed']){
     const select=document.getElementById(key);
-    if(select)select.onchange=()=>{ui[key]=select.value;syncVisualMotion();saveUI()};
+    if(select)select.onchange=()=>{look()[key]=select.value;syncVisualMotion();saveUI()};
   }
   document.querySelectorAll('[data-effect]').forEach(input=>input.onchange=()=>{
-    ui.motionEffects={...ui.motionEffects,[input.dataset.effect]:input.checked};syncVisualMotion();saveUI();
+    look().motionEffects={...look().motionEffects,[input.dataset.effect]:input.checked};syncVisualMotion();saveUI();
   });
   document.querySelectorAll('.subitem-order').forEach(el=>el.onchange=e=>{const id=e.target.id;subitemOrder=e.target.value;ui.subitemOrder=subitemOrder;saveUI();collections.reset();refreshResults();document.getElementById(id)?.focus()});
   const file=document.querySelector('#backup-file');if(file)file.onchange=importFile;
@@ -414,7 +443,7 @@ async function action(name,d={}){
     const saved=await mutate(s=>{const t=s.items[d.id];if(!t||t.deleted)throw Error('Este item não está mais disponível.');updateItem(s,t.id,{status:t.status==='done'?'pending':'done'},deviceId)},'Alteração salva neste aparelho.');
     if(saved&&state.items[d.id]?.status==='done'&&effectEnabled('controls')){
       const mark=document.querySelector(`[data-action="toggle"][data-id="${CSS.escape(d.id)}"] .checkbox`);
-      mark?.animate?.([{transform:'scale(.84)'},{transform:ui.motion==='strong'?'scale(1.28)':'scale(1.1)'},{transform:'none'}],{duration:260,easing:'ease-out'});
+      mark?.animate?.([{transform:'scale(.84)'},{transform:look().motion==='strong'?'scale(1.28)':'scale(1.1)'},{transform:'none'}],{duration:260,easing:'ease-out'});
     }
   }
   else if(name==='new-area'||name==='edit-area'){if(fatal){toast('Recupere os dados antes de editar.');return}areaModal(d.id)}
@@ -455,7 +484,7 @@ function settleCards(previous){
     const old=previous.get(card.dataset.dragItem);
     if(!old)continue;
     const rect=card.getBoundingClientRect(),dx=old.left-rect.left,dy=old.top-rect.top;
-    if(rect.height&&(dx||dy))card.animate?.([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:ui.motion==='strong'?320:150,easing:'cubic-bezier(.2,.8,.25,1)'});
+    if(rect.height&&(dx||dy))card.animate?.([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:look().motion==='strong'?320:150,easing:'cubic-bezier(.2,.8,.25,1)'});
   }
 }
 async function applyDrop({type,id,target}){

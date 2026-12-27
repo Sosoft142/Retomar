@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
 - Versão **1.15.15**, cache offline **v88**. Produção: https://sosoft142.github.io/Retomar/
+- Aparência local compartilhada ou por guia (Planejamento, Bicicleta e Academia). Padronizar aplica o visual em edição e preserva os perfis individuais.
 - Bicicleta: distâncias em km e velocidades em km/h, inclusive ao abrir perfis antigos em milhas.
 - Bicicleta: número opcional da semana ISO pela data local do início. Formato e visibilidade nas preferências de cada aparelho. Espaçamento do formulário e detalhes revistos.
 - Bicicleta: Resumo e Evolução, IGP (20 km, 60 min ativos e esforço 5 = 100), variação constante por padrão. Escala e gráfico de 4 semanas locais. Nota, nível, escala usada e variação acompanham cada sessão. Sem estimar notas ausentes.
