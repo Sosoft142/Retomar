@@ -641,7 +641,7 @@ function clearLastSyncConfirmation(){lastSyncConfirmation=null;localRemove(SYNC_
 function savedGistId(){return localRead(GIST_ID_KEY)}
 function rememberGistId(id){localWrite(GIST_ID_KEY,id);updateLastSyncConfirmation();}
 function updateSyncTrigger(kind='',text=''){
- const el=document.querySelector('.sync-trigger');if(!el)return;
+ const el=document.getElementById('syncTrigger');if(!el)return;
  const visible=!storageOK?'error':({ok:'confirmed',dirty:'pending',progress:'syncing',error:'error',ready:'pending'})[kind]||'local';
  const detail=!storageOK?'Não foi possível salvar neste aparelho. Exporte um backup antes de fechar.':text||(visible==='local'?'Conecte para usar os mesmos dados nos seus aparelhos.':'Aguardando conferência.');
     var label = ({local:'Não conectado',pending:'Envio pendente',syncing:'Sincronizando',confirmed:'Sincronizado',error:'Sincronização não confirmada'})[visible];

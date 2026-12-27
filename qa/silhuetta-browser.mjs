@@ -23,6 +23,9 @@ try{for(const width of [360,1280]){
  await page.locator('.retomar-sections [data-page=silhuetta]').click();
  const component=page.locator('.retomar-silhuetta');await component.locator('#main .metric-tile').first().waitFor();
  assert.deepEqual(await page.locator('.retomar-sections [data-page]').evaluateAll(els=>els.map(e=>e.dataset.page)),['plan','bike','silhuetta','gym']);
+ const icon=page.locator('.retomar-section[data-page=silhuetta] svg');
+ assert.equal(await icon.locator('path').count(),6);
+ for(const bounds of await icon.locator('path').evaluateAll(paths=>paths.map(p=>{const b=p.getBBox();return [b.x,b.y,b.x+b.width,b.y+b.height,Number(getComputedStyle(p).strokeWidth.replace('px',''))]})))assert(bounds[0]>=0&&bounds[1]>=0&&bounds[2]<=24&&bounds[3]<=24&&bounds[4]<=1.5,JSON.stringify(bounds));
  assert.deepEqual(await component.locator('#desktopNav [data-view]').evaluateAll(els=>els.map(e=>e.dataset.view)),['dashboard','measure','trends']);
  assert.equal(await component.locator('.measure-register-button .ui-icon path').getAttribute('d'),'M12 5v14M5 12h14');
  if(width===360){const card=await component.locator('#measurementSchedule').boundingBox();assert(card?.height<=86,JSON.stringify(card));}
