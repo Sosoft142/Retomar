@@ -3,6 +3,11 @@ import {createServer} from 'node:http';
 import {readFile,stat,mkdir} from 'node:fs/promises';
 import {resolve,extname,sep} from 'node:path';
 import {chromium} from 'playwright';
+import {sealState} from '../dist/src/sync/crypto.js';
+import {initialState} from '../dist/src/domain.js';
+import {SYNC_CONFIG_KEY,SYNC_CREDENTIAL_KEY} from '../dist/src/sync/preferences.js';
+import {SYNC_FILE} from '../dist/src/sync/gist.js';
+import {APPEARANCE_FILE} from '../dist/src/sync/appearance.js';
 import {UI_KEY} from '../dist/src/repository.js';
 import {initialBike,BIKE_KEY,plans} from '../dist/src/bike.js';
 const root=resolve('dist'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
@@ -294,4 +299,48 @@ try{
   assert.equal(await page.locator('.gym-layout-list').count(),1);
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }
+ // Dois navegadores isolados, somente o transporte do Gist é simulado.
+ const token='teste-aparencia-local',gistId='a'.repeat(32);
+ const files={[SYNC_FILE]:{content:await sealState(initialState(),token)}};
+ const device=async(width)=>{
+   const ctx=await browser.newContext({viewport:{width,height:850},serviceWorkers:'block'});
+   await ctx.addInitScript(({config,credentials,gistId,token})=>{
+     localStorage.setItem(config,JSON.stringify({gistId,mode:'token'}));
+     localStorage.setItem(credentials,JSON.stringify({gistId,token}));
+   },{config:SYNC_CONFIG_KEY,credentials:SYNC_CREDENTIAL_KEY,gistId,token});
+   await ctx.route('**/*',async route=>{
+     const req=route.request();
+     if(req.url().startsWith(origin+'/'))return route.continue();
+     if(req.url()!=='https://api.github.com/gists/'+gistId)return route.abort();
+     if(req.method()==='PATCH')Object.assign(files,req.postDataJSON().files);
+     await route.fulfill({json:{id:gistId,public:false,files},headers:{'access-control-allow-origin':'*'}});
+   });
+   const page=await ctx.newPage();
+   await page.goto(origin);
+   await page.locator('.sync-trigger[data-sync-state="confirmed"]').waitFor({timeout:12000});
+   return page;
+ };
+ const editLook=async(page,id,value)=>{
+   await page.locator('.settings-trigger').click();
+   const category=page.locator('[data-category="Aparência"]');
+   if(await category.getAttribute('open')===null)await category.locator('summary').first().click();
+   if(await page.inputValue('#look-mode')==='shared')await page.selectOption('#look-mode','separate');
+   await page.selectOption('#look-tab','bike');
+   await page.selectOption('#'+id,value);
+   await page.locator('.retomar-section[data-page="bike"]').click();
+   await page.locator('.sync-trigger[data-sync-state="confirmed"]').waitFor({timeout:12000});
+ };
+ const pc=await device(981);
+ await editLook(pc,'accent','plum');
+ assert(files[APPEARANCE_FILE]);
+ const phone=await device(360);
+ await phone.locator('.retomar-section[data-page="bike"]').click();
+ assert.equal(await phone.getAttribute('html','data-accent'),'plum');
+ await editLook(phone,'depth','deep');
+ await pc.reload();
+ await pc.locator('.sync-trigger[data-sync-state="confirmed"]').waitFor({timeout:12000});
+ await pc.locator('.retomar-section[data-page="bike"]').click();
+ assert.equal(await pc.getAttribute('html','data-depth'),'deep');
+ assert.equal(await pc.getAttribute('html','data-accent'),'plum');
+ console.log('PASS aparência em dois navegadores isolados');
 }finally{await browser.close();await new Promise(r=>server.close(r))}

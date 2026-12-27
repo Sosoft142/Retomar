@@ -220,7 +220,15 @@ const today=()=>deadlines?.today||dateInZone(new Date(),planningUI?.timeZone());
 const isTaskOverdue=t=>deadlines.forItem(t).overdue;
 const dateLabel=(date,opts={day:'numeric',month:'short'})=>new Date(date+'T12:00:00').toLocaleDateString('pt-BR',opts).replace('.','');
 const statusLabel=STATUS_LABELS;
-function saveUI(){try{storage.setItem(UI_KEY,JSON.stringify(ui))}catch{toast('A preferência de aparência vale apenas nesta sessão.')}}
+function saveUI(){
+  try{
+    const latest=readStoredLook();
+    if(JSON.stringify(latest)!==JSON.stringify(previousLook)){
+      ui=applyAppearance(ui,latest);previousLook=latest;showSyncedLook();
+    }
+    storage.setItem(UI_KEY,JSON.stringify(ui));
+  }catch{toast('A preferência vale apenas nesta sessão.')}
+}
 function toast(message,action){clearTimeout(toastTimer);const el=document.querySelector('#toasts');el.dataset.page=page;el.innerHTML=`<div class="toast"><span>${esc(message)}</span>${action?`<button id="toast-action">${esc(action.label)}</button>`:''}</div>`;if(action)document.querySelector('#toast-action').onclick=()=>{el.innerHTML='';action.run()};toastTimer=setTimeout(()=>el.innerHTML='',action?9000:5500)}
 function showUndo(message){toast(message,lastUndo?{label:'Desfazer',run:undoLast}:undefined)}
 async function mutate(operation,message,{replace=null,undoable=true}={}){

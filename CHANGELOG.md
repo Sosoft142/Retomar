@@ -13,7 +13,7 @@
 - Oito novas cores de destaque e doze novas paletas de fundo. Ritmo rápido cerca de 18% mais veloz. Cache v89.
 
 ## 1.15.15 — 27/12/2026
-- Aparência compartilhada ou por guia (Planejamento, Bicicleta e Academia). Padronizar aplica o visual em edição e preserva os perfis individuais.
+- Aparência local compartilhada ou por guia (Planejamento, Bicicleta e Academia). Padronizar aplica o visual em edição e preserva os perfis individuais.
 - Bicicleta: distâncias em km e velocidades em km/h, inclusive ao abrir perfis antigos em milhas.
 - Bicicleta: indicador de semana ISO configurável no histórico, no pedal, na meta e no gráfico semanal. Revisão de espaçamento, tamanho das informações e controles de variação. Cache v88.
 
