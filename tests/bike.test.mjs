@@ -6,7 +6,7 @@ import {defaults} from '../dist/src/planning.js';
 import {pushSchedule} from '../dist/src/push.js';
 import {createBikeUI} from '../dist/src/bike-ui.js';
 import {BIKE_ITEM,BIKE_KEY,initialBike,elapsed,toggleRide,phaseAt,plans,duration,splits,goalValue,
-  activeCalories,average,sampleStats,records,streak,bikeAlerts,validateBike,readAlerts,rideTitles} from '../dist/src/bike.js';
+  activeCalories,average,energyRate,sampleStats,records,streak,bikeAlerts,validateBike,readAlerts,rideTitles} from '../dist/src/bike.js';
 
 const now=Date.parse('2026-12-11T12:00:00Z');
 const ride={id:'abc',start:now,active:900,total:1100,plan:plans[0],goal:initialBike().goal,distance:4,notes:'privado',mood:'Bem',samples:[]};
@@ -83,7 +83,7 @@ test('UI preserva rascunho em falha de gravação e salva retroativo com pausas 
     const actions=[...f.querySelectorAll('.b-form-actions > button')];
     assert.deepEqual(actions.map(b=>b.type),['button','submit']);
     assert.ok(actions[0].hasAttribute('data-cancel'));assert.ok(actions[1].classList.contains('primary'));
-    f.elements.total.value=25;f.elements.pauses.value=5;f.elements.distance.value=7;f.elements.kcal.value=125;
+    f.elements.totalMinutes.value=25;f.elements.pausesMinutes.value=5;f.elements.distance.value=7;f.elements.kcal.value=125;
     const submit=()=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
     submit();assert.equal(storage.length,0);assert.match(f.textContent,/espaço disponível/);
     fail=false;submit();assert.equal(storage.length,1);
@@ -158,12 +158,12 @@ test('Bicicleta simplificada permite registro manual, métricas vazias e ediçã
     assert.ok(document.querySelector('[data-action="bike-cancel"][data-id="antigo"]'));
     assert.equal(storage.getItem(BIKE_KEY),JSON.stringify(initial));
     ui.action('bike-retro',{});let f=root.querySelector('form');
-    assert.deepEqual([...f.querySelectorAll('input[required]')].map(el=>el.name),['start','end','total']);
+    assert.deepEqual([...f.querySelectorAll('input[required]')].map(el=>el.name),['start','end']);
     assert.equal(f.querySelector('details').open,false);
     assert.equal(f.elements.namedItem('met'),null);
-    f.elements.total.value=15;f.elements.distance.value=0;f.elements.kcal.value=0;submit(f);
+    f.elements.totalMinutes.value=15;f.elements.distance.value=0;f.elements.kcal.value=0;submit(f);
     let recorded=data().rides[0];assert.equal(recorded.active,900);assert.equal(recorded.distance,0);assert.equal(recorded.kcal,0);
-    ui.action('bike-retro',{});f=root.querySelector('form');f.elements.total.value=12;submit(f);
+    ui.action('bike-retro',{});f=root.querySelector('form');f.elements.totalMinutes.value=12;submit(f);
     assert.equal(data().rides[0].distance,null);assert.equal(data().rides[0].kcal,null);
     ui.action('bike-detail',{id:'abc'});root.querySelector('[data-edit]').click();
     f=root.querySelector('form');f.elements.distance.value=6;f.elements.kcal.value=120;submit(f);
@@ -190,7 +190,7 @@ test('pedal cronometrado salva distância e calorias com tempo ativo automático
     assert.ok(!document.querySelector('[data-action="bike-sample"]'));
     assert.ok(!document.querySelector('[data-action="bike-goals"]'));
     ui.action('bike-finish',{});const f=root.querySelector('form');
-    assert.equal(f.elements.total.value,'20');
+    assert.equal(f.elements.totalMinutes.value,'20');
     f.elements.distance.value=4.5;f.elements.kcal.value=90;
     f.dispatchEvent(new w.Event('submit',{cancelable:true}));
     const b=JSON.parse(storage.getItem(BIKE_KEY));assert.equal(b.live,null);assert.equal(b.rides.length,1);
@@ -218,7 +218,7 @@ test('somente pedal livre inicia novos registros, sem apagar planos nem treinos 
     assert.equal(storage.getItem(BIKE_KEY),JSON.stringify(initial));
     ui.action('bike-retro',{});const f=root.querySelector('form');
     assert.equal(f.elements.namedItem('plan'),null);
-    f.elements.total.value=20;f.dispatchEvent(new w.Event('submit',{cancelable:true}));
+    f.elements.totalMinutes.value=20;f.dispatchEvent(new w.Event('submit',{cancelable:true}));
     assert.equal(data().rides[0].plan.id,'free');
     ui.action('bike-detail',{id:'abc'});root.querySelector('[data-edit]').click();
     const edit=root.querySelector('form');assert.equal(edit.elements.namedItem('plan'),null);
@@ -273,7 +273,7 @@ test('meta por tempo, distância, calorias ou sem meta, preservando cada sessão
     assert.match(f.querySelector('label[for="b-target"]').textContent,/kcal/);
     f.elements.target.value=50;submit(f);assert.equal(data().goal.kind,'kcal');assert.equal(data().goal.value,50);
     ui.action('bike-retro',{});f=root.querySelector('form');
-    f.elements.total.value=10;assert.match(result(f),/não informado/);
+    f.elements.totalMinutes.value=10;assert.match(result(f),/não informado/);
     f.elements.kcal.value=50;f.dispatchEvent(new w.Event('input',{bubbles:true}));assert.match(result(f),/ · atingida/);
     submit(f);assert.equal(data().rides[0].goal.kind,'kcal');assert.equal(data().rides[1].goal.kind,'distance');
     f=openGoal();change(f,'kind','none');
@@ -353,7 +353,7 @@ test('vírgula decimal e metas individuais em sessão nova, pedal ativo e histó
     f.elements.kcal.value='91,25';submit(f);const id=data().rides[0].id;assert.equal(data().rides[0].distance,5.25);assert.equal(data().rides[0].kcal,91.25);assert.equal(data().rides[0].goal.value,90.5);
     ui.action('bike-detail',{id});root.querySelector('[data-edit]').click();f=form();assert.equal(f.elements.distance.value,'5,25');assert.equal(f.elements.kcal.value,'91,25');
     change(f,'goalMode','default');submit(f);assert.equal(data().rides[0].goal.value,initial.goal.value);
-    ui.action('bike-retro',{});f=form();f.elements.total.value='12,5';f.elements.distance.value='2,3,4';submit(f);assert.equal(data().rides.length,2);
+    ui.action('bike-retro',{});f=form();f.elements.totalMinutes.value='12';f.elements.totalSeconds.value='30';f.elements.distance.value='2,3,4';submit(f);assert.equal(data().rides.length,2);
     f.elements.distance.value='2,3';f.elements.kcal.value='-1';submit(f);assert.equal(data().rides.length,2);
     f.elements.kcal.value='0,5';change(f,'goalMode','custom');change(f,'kind','none');submit(f);
     assert.equal(data().rides[0].active,750);assert.equal(data().rides[0].distance,2.3);assert.equal(data().rides[0].goal.kind,'none');assert.deepEqual(data().goal,initial.goal);
@@ -371,11 +371,11 @@ test('fim e duração calculam início, preservam segundos e apresentam cinco in
   const change=(f,k,v)=>{f.elements[k].value=v;f.elements[k].dispatchEvent(new w.Event('input',{bubbles:true}));f.elements[k].dispatchEvent(new w.Event('change',{bubbles:true}))};
   const submit=f=>f.dispatchEvent(new w.Event('submit',{cancelable:true}));
   try{
-    ui.action('bike-retro',{});let f=form();change(f,'end','2026-12-11T00:10');change(f,'total','25,5');
+    ui.action('bike-retro',{});let f=form();change(f,'end','2026-12-11T00:10');change(f,'totalMinutes','25');change(f,'totalSeconds','30');
     assert.equal(f.elements.start.value,'2026-12-10T23:44:30'.slice(0,16));
     change(f,'start','2026-12-10T23:50');assert.equal(f.elements.end.value,'2026-12-11T00:15');
     change(f,'end','2026-12-11T00:20');assert.equal(f.elements.start.value,'2026-12-10T23:54');
-    change(f,'pauses','5,5');change(f,'distance','5,25');change(f,'kcal','90,5');submit(f);
+    change(f,'pausesMinutes','5');change(f,'pausesSeconds','30');change(f,'distance','5,25');change(f,'kcal','90,5');submit(f);
     const r=data().rides[0];assert.equal(r.start,+new Date('2026-12-10T23:54:30'));assert.equal(r.total,1530);assert.equal(r.active,1200);
     const row=document.querySelector('.b-link[data-id="'+r.id+'"]');
     assert.equal(row.querySelectorAll('.b-session-blob').length,5);assert.match(row.querySelector('.b-blob-time').textContent,/23:54 – 00:20/);
@@ -383,7 +383,30 @@ test('fim e duração calculam início, preservam segundos e apresentam cinco in
     assert.match(row.textContent,/5,25 km/);assert.match(row.textContent,/90,5 kcal/);
     ui.action('bike-detail',{id:'abc'});root.querySelector('[data-edit]').click();f=form();submit(f);
     assert.deepEqual(data().rides.find(r=>r.id==='abc'),old);
-    ui.action('bike-retro',{});f=form();change(f,'total','10');change(f,'pauses','11');submit(f);
+    ui.action('bike-retro',{});f=form();change(f,'totalMinutes','10');change(f,'pausesMinutes','11');submit(f);
     assert.equal(data().rides.length,2);assert.match(f.querySelector('.formerror').textContent,/pausas/);
+    ui.action('bike-retro',{});f=form();
+    for(const key of ['totalHours','totalMinutes','totalSeconds','pausesHours','pausesMinutes','pausesSeconds']){
+      const el=f.elements[key];assert.equal(el.type,'text');assert.equal(el.getAttribute('inputmode'),'numeric');
+    }
+    change(f,'end','2026-12-11T10:00');change(f,'totalHours','1');change(f,'totalMinutes','2');change(f,'totalSeconds','37');
+    change(f,'pausesMinutes','1');change(f,'pausesSeconds','12');change(f,'distance','12,5');change(f,'kcal','120');
+    assert.match(f.querySelector('[data-intensity-preview]').textContent,/kcal\/min/);
+    change(f,'totalSeconds','60');submit(f);assert.equal(data().rides.length,2);
+    change(f,'totalSeconds','37');submit(f);assert.equal(data().rides.length,3);
+    const exact=data().rides[0];assert.equal(exact.total,3757);assert.equal(exact.active,3685);assert.equal(exact.start,+new Date('2026-12-11T08:57:23'));
+    ui.action('bike-detail',{id:exact.id});assert.match(root.textContent,/Calorias por minuto/);
+    root.querySelector('[data-edit]').click();f=form();
+    assert.deepEqual(['Hours','Minutes','Seconds'].map(k=>f.elements['total'+k].value),['1','2','37']);submit(f);
+    assert.deepEqual(data().rides.find(x=>x.id===exact.id),exact);
+    ui.action('bike-retro',{});f=form();change(f,'end','2026-12-11T10:00');change(f,'totalSeconds','1');submit(f);assert.equal(data().rides[0].total,1);
+
   }finally{w.close();delete globalThis.document;delete globalThis.window}
+});
+
+test('taxa de calorias por tempo ativo usa apenas valores do console',()=>{
+  assert.equal(energyRate({active:1200,total:1500,kcal:110}),5.5);
+  assert.equal(energyRate({active:1800,kcal:120}),4);
+  assert.equal(energyRate({active:900,kcal:0}),0);
+  for(const r of [{active:0,kcal:10},{active:1200,kcal:null,estimate:90},{active:1200,kcal:-1},{active:NaN,kcal:100}])assert.equal(energyRate(r),null);
 });
