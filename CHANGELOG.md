@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.15.19 — 27/12/2026
+- Desfoque atrás das janelas com prévia e quatro níveis por aparelho, independente da transparência dos painéis. Cache v92.
+
 ## 1.15.18 — 27/12/2026
 - Aparência compartilhada e perfis sincronizados por campo em arquivo criptografado separado no Gist. Movimento reduzido segue o sistema de cada aparelho.
 - Academia: engrenagem de configurações, backup no painel e cor da guia centralizada em Aparência. Cache v91.

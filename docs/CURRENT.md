@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.15.18**, cache offline **v91**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.15.19**, cache offline **v92**. Produção: https://sosoft142.github.io/Retomar/
+- Desfoque atrás das janelas local, compartilhado ou por guia. Prévia em Aparência.
 - Aparência compartilhada e perfis sincronizados por campo em arquivo criptografado separado no Gist. Movimento reduzido segue o sistema de cada aparelho.
 - Academia: configurações e backup na engrenagem. A guia segue Aparência e preserva cores por treino e exercício.
 - 14 paletas fixas, independentes do ritmo e da intensidade. A seleção automática anterior passa a Originais ou Quentes conforme a intensidade salva.
