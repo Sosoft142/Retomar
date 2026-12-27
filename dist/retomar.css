@@ -2141,3 +2141,21 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  .retomar-section{flex-direction:column;gap:4px;padding:8px 3px;font-size:clamp(10px,2.9vw,13px);line-height:1.15;white-space:nowrap}
  .retomar-section svg{width:18px;height:18px}
 }
+
+/* A primeira guia tem o rótulo mais longo. Dê espaço ao texto, sem vazamento
+   para fora da superfície selecionada, inclusive em celulares estreitos. */
+.retomar-section .section-label{min-width:0;max-width:100%}
+@media(max-width:650px){
+ .retomar-sections{grid-template-columns:minmax(0,1.38fr) repeat(3,minmax(0,1fr))}
+ .retomar-section{font-size:clamp(10px,2.8vw,13px);padding-inline:2px}
+ .retomar-section .section-label{white-space:normal;overflow-wrap:anywhere;text-align:center}
+}
+@media(max-width:700px){
+ .tracker-shell[data-page=plan] .retomar-sections{margin-bottom:var(--section-gap)}
+ .tracker-shell[data-page=plan] .planning-overview:not(.is-archive) .page-heading,
+ .planning-overview:not(.is-archive) h1{
+  position:static;width:auto;height:auto;padding:0;margin:0;overflow:visible;clip:auto;clip-path:none;white-space:normal
+ }
+ .tracker-shell[data-page=plan] .planning-overview:not(.is-archive) .page-heading p{display:none}
+ .planning-overview{margin-bottom:var(--section-gap)}
+}

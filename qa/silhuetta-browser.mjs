@@ -10,7 +10,7 @@ const server=createServer(async(req,res)=>{try{let f=resolve(root,'.'+decodeURIC
 await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
 await mkdir('qa/silhuetta-browser-output',{recursive:true});
-try{for(const width of [360,1280]){
+try{for(const width of [320,360,390,1280]){
  const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block',locale:'pt-BR',timezoneId:'America/Sao_Paulo'});
  await context.route('**/*',r=>r.request().url().startsWith(origin)||r.request().url().startsWith('data:')?r.continue():r.abort());
  const data={version:7,meta:{updatedAt:'2026-12-25T12:00:00Z',historyMigratedV23:true},profile:{startDate:'2026-12-20'},macros:{},measurements:{},metricEntries:{old:{metric:'weight',value:67,date:'2026-12-25',note:'Amostra fictícia',updatedAt:'2026-12-25T12:00:00Z'},waist:{metric:'waist',value:76,date:'2026-12-25',note:'',updatedAt:'2026-12-25T12:00:00Z'}},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementFrequency:'weekly',measurementWeekday:0},nutritionLogs:{}};
@@ -20,13 +20,29 @@ try{for(const width of [360,1280]){
   localStorage.setItem(BACKGROUND_KEY,JSON.stringify({silhuetta:{pattern:3,palette:'aurora',speed:300,power:60,grain:20,diff:5}}));
  },{data,UI_KEY,BACKGROUND_KEY});
  const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));await page.goto(origin,{waitUntil:'domcontentloaded'});
- const actionSelector=width===360?'.mobile-actions .btn.primary':'.desktop-add';
+ const actionSelector=width<600?'.mobile-actions .btn.primary':'.desktop-add';
  const mainAdd=page.locator(actionSelector);await mainAdd.waitFor();
  const buttonStyle=el=>{const st=getComputedStyle(el),r=el.getBoundingClientRect(),svg=el.querySelector('svg').getBoundingClientRect();return {right:Math.round(innerWidth-r.right),top:Math.round(r.top),bottom:Math.round(innerHeight-r.bottom),height:Math.round(r.height),radius:st.borderRadius,padding:st.padding,font:st.fontSize,iconWidth:Math.round(svg.width),iconHeight:Math.round(svg.height)}};
  const originalAction=await mainAdd.evaluate(buttonStyle);
+ const planTitle=page.locator('.planning-overview .page-heading h1');assert.equal(await planTitle.textContent(),'Planejamento');
+ assert(await planTitle.evaluate(el=>el.getBoundingClientRect().width>50&&el.getBoundingClientRect().height>10&&getComputedStyle(el).clipPath==='none'));
+ const checkLabels=()=>page.locator('.retomar-section').evaluateAll(buttons=>buttons.map(button=>{const el=button.querySelector('.section-label'),box=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(el);const r=range.getBoundingClientRect();return {text:el.textContent,inside:r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1}}));
+ assert((await checkLabels()).every(v=>v.inside),JSON.stringify(await checkLabels()));
+
  await page.screenshot({path:'qa/silhuetta-browser-output/plan-'+width+'.png'});
  await page.locator('.retomar-sections [data-page=silhuetta]').click();
  const component=page.locator('.retomar-silhuetta');await component.locator('#main .metric-tile').first().waitFor();
+ assert.equal(await component.locator('.silh-head h1').textContent(),'Silhuetta');
+ assert.doesNotMatch(await component.locator('#main').textContent(),/Seu progresso|Minhas medidas/);
+ assert.equal(await page.locator('.header-tools .sync-trigger').count(),1);
+ assert.equal(await component.locator('#syncTrigger').isVisible(),false);
+ assert((await checkLabels()).every(v=>v.inside));
+ // Every surface option must affect the measurement and reminder identically.
+ for(const [surface,expected] of [['solid','rgb(255, 255, 255)'],['glass','rgba(255, 255, 255, 0.84)'],['light','rgba(255, 255, 255, 0.5)'],['clear','rgba(255, 255, 255, 0.25)']]){
+  await page.evaluate(surface=>document.documentElement.dataset.surface=surface,surface);
+  for(const selector of ['.metric-tile','#measurementSchedule','.dashboard-recent'])assert.equal(await component.locator(selector).first().evaluate(el=>getComputedStyle(el).backgroundColor),expected,surface+' '+selector);
+ }
+
  assert.deepEqual(await page.locator('.retomar-sections [data-page]').evaluateAll(els=>els.map(e=>e.dataset.page)),['plan','bike','silhuetta','gym']);
  const icon=page.locator('.retomar-section[data-page=silhuetta] svg');
  assert.equal(await icon.locator('path').count(),6);
@@ -62,7 +78,7 @@ try{for(const width of [360,1280]){
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('silhueta.app.v1')).metricEntries.old.value),67);
  await page.screenshot({path:'qa/silhuetta-browser-output/trends-'+width+'.png',fullPage:true});
  await component.locator('[aria-label="Configurações do Silhuetta"]').click();await component.locator('#measurementScheduleForm').waitFor({state:'attached'});assert.doesNotMatch(await component.locator('#main').textContent(),/nutrição|macronutriente/i);
- await component.locator('#syncTrigger').click();await component.locator('#syncModal').waitFor({state:'visible'});await page.screenshot({path:'qa/silhuetta-browser-output/sync-'+width+'.png'});await component.locator('#syncModal [data-action=closeSync]').last().click();await component.locator('#syncModal').waitFor({state:'hidden'});
+ await page.locator('[data-action=silhuetta-sync]').click();await component.locator('#syncModal').waitFor({state:'visible'});await page.screenshot({path:'qa/silhuetta-browser-output/sync-'+width+'.png'});await component.locator('#syncModal [data-action=closeSync]').last().click();await component.locator('#syncModal').waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);
  await page.locator('.retomar-sections [data-page=bike]').click();assert.equal(await component.count(),0);await page.locator('.retomar-sections [data-page=silhuetta]').click();assert.equal(await component.count(),1);
  console.log(width+'px: registros, gráficos, rotina, sincronização, fundo e layout conferidos');

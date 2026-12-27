@@ -6,7 +6,15 @@ import {createSuite} from './silhuetta/suite.js';
 // Isolated DOM component, not an iframe. The Retomar document owns the appearance,
 // navigation, installation and animated background. Keep the Silhuetta schema unchanged.
 export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearance=()=>{},motion=()=>true}={}){
-  let host,shadow,engine,active=false,pendingRoute,ready=false;
+  let host,shadow,engine,active=false,pendingRoute,ready=false,syncStatus;
+  const syncButton=()=>document.querySelector('.header-tools [data-action="silhuetta-sync"]');
+  function refreshSyncButton(status=syncStatus){
+    syncStatus=status;if(!active||!status)return;
+    const button=syncButton();if(!button)return;
+    button.dataset.syncState=status.kind;
+    button.setAttribute('aria-label',status.label);
+    button.setAttribute('aria-busy',String(status.kind==='syncing'));
+  }
   function createNavigation({captureScreen,normalizeScreen,applyRoute,mayLeave}){
     let current,applying=false,parentRoute=null;
     const point=()=>({x:0,y:Math.max(0,window.scrollY||0)});
@@ -67,13 +75,14 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
       return typeof value==='function'?value.bind(target):value;
     }});
     const RetomarSuite=createSuite(localDocument,localWindow);
-    engine=startSilhuetta({document:localDocument,window:localWindow,RetomarSuite,Appearance,createSilhuetaNavigation:createNavigation,isActive:()=>active,motion,onAppearance});
+    engine=startSilhuetta({document:localDocument,window:localWindow,RetomarSuite,Appearance,createSilhuetaNavigation:createNavigation,isActive:()=>active,motion,onAppearance,onSyncStatus:refreshSyncButton,onSyncClose:()=>syncButton()?.focus({preventScroll:true})});
     ready=true;
   }
   return {
     mount(container){if(!container)return;active=true;if(!host)initialize();container.append(host);
-      if(pendingRoute){engine.restore(pendingRoute);pendingRoute=null;}engine.reactivate();},
+      if(pendingRoute){engine.restore(pendingRoute);pendingRoute=null;}engine.reactivate();refreshSyncButton();},
     unmount(){active=false;if(host?.isConnected)host.remove()},
+    openSync(){if(active&&engine)engine.openSync()},
     startMeasurement(){if(active&&engine)engine.startMeasurement()},
     canLeave(){if(!active||!engine)return true;if(!engine.canLeave())return false;engine.discardDrafts();return true},
     canRestore(route){return !engine||engine.canRestore(route)},
