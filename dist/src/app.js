@@ -1,3 +1,5 @@
+import {syncBackgrounds} from './sync/background.js';
+import {createBackground} from './background.js';
 import {createBikeUI} from './bike-ui.js';
 import {BIKE_ITEM} from './bike.js';
 import {readAppearance,applyAppearance,editAppearance,syncAppearanceFile,normalizeAppearanceUI,preserveAppearance,restoreAppearance,APPEARANCE_RECOVERY} from './sync/appearance.js';
@@ -23,7 +25,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.15.24';
+const VERSION='1.16.0';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -38,6 +40,7 @@ const icon=n=>`<svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">${ICO
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const areaStyle=a=>`style="--area-color:${a?.color||COLORS[0]}"`;
 const storage=browserStorage();
+const background=createBackground(storage,toast,()=>syncUI?.changed());
 clearRetiredPreferences(storage);
 const repo=new Repository(storage);
 let fatal='',state,deviceId,ui={accent:'teal',visualVersion:3,motion:'subtle'};
@@ -99,6 +102,7 @@ async function syncExtras(args){
       const latest=readStoredUI();preserveAppearance(storage,readAppearance(latest),data);
       persistLook(applyAppearance(latest,data));showSyncedLook();
     }})],
+    ['backgrounds','Fundos',()=>syncBackgrounds({...args,storage,deviceId,onApply:()=>{background.reload();showSyncedLook()}})],
     ['preferences','Desfoque e preferências',()=>syncPersonalization({...args,storage,deviceId,onApply:receivePreferences})],
     ['gym','Academia',()=>syncGym({...args,storage,deviceId,onApply:()=>{if(page==='gym')render()}})]
   ],args);
@@ -116,7 +120,8 @@ function profileControls(){
     ${ui.perSection?`<div class="field"><label for="look-tab">Guia em edição</label><select id="look-tab">${Object.entries(profileNames).map(([id,name])=>`<option value="${id}" ${id===profileTab?'selected':''}>${name}</option>`).join('')}</select></div>
     <p class="field-help" style="grid-column:1/-1">Prévia de ${profileNames[profileTab]}. Ao padronizar, todas as guias usarão este visual. Os perfis individuais ficam salvos.</p>`:''}`;
 }
-function lookFields(){return `<div class="settings-fields" id="look-fields">${profileControls()}<div class="field"><label for="accent">Cor de destaque</label><select id="accent">${[['teal','Turquesa'],['blue','Azul vivo'],['purple','Violeta'],['wine','Rosa'],['green','Verde'],['ochre','Dourado'],['coral','Coral'],['cyan','Ciano'],['indigo','Índigo'],['fuchsia','Fúcsia'],['orange','Laranja'],['lime','Lima'],
+function areaHeading(title,hint){return `<div class="look-area"><h3>${title}</h3><p>${hint}</p></div>`}
+function lookFields(){return `<div class="settings-fields" id="look-fields">${areaHeading("Aplicação e destaque","Escolha as guias e a cor dos botões e ícones.")}${profileControls()}<div class="field"><label for="accent">Cor de destaque</label><select id="accent">${[['teal','Turquesa'],['blue','Azul vivo'],['purple','Violeta'],['wine','Rosa'],['green','Verde'],['ochre','Dourado'],['coral','Coral'],['cyan','Ciano'],['indigo','Índigo'],['fuchsia','Fúcsia'],['orange','Laranja'],['lime','Lima'],
     ['ruby','Vermelho rubi'],
     ['burgundy','Bordô'],
     ['plum','Ameixa'],
@@ -124,7 +129,15 @@ function lookFields(){return `<div class="settings-fields" id="look-fields">${pr
     ['petrol','Azul-petróleo'],
     ['forest','Verde-floresta'],
     ['coffee','Café'],
-    ['graphite','Grafite']].map(([v,l])=>`<option value="${v}" ${(look().accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>${motionOptions()}${appearanceOptions()}${dialogBlurField()}${appearanceRecoveryField()}</div>`}
+    ['graphite','Grafite']].map(([v,l])=>`<option value="${v}" ${(look().accent||'teal')===v?'selected':''}>${l}</option>`).join('')}</select></div>
+    ${areaHeading("Fundo","O padrão define as formas. A paleta define as cores.")}
+    ${background.fields(ui.perSection?profileTab:'shared',look())}
+    ${areaHeading("Painéis e janelas","Os painéis ficam sobre o fundo. O desfoque das janelas aparece ao abrir uma caixa de diálogo.")}
+    ${appearanceOptions(['surface','blur','depth','rounding'])}${dialogBlurField()}
+    ${areaHeading("Movimento","Escolha quais elementos se animam. A velocidade do fundo é independente.")}
+    ${motionOptions()}
+    ${areaHeading("Organização","Ajuste os atalhos, a navegação e a leitura das tarefas.")}
+    ${appearanceOptions(['density','titleSize','taskTint','shortcuts','tabBar','addButton'])}${appearanceRecoveryField()}</div>`}
 function refreshLook(id){
   document.getElementById('look-fields').outerHTML=lookFields();
   bindProfiles();syncAppearance();syncVisualMotion();
@@ -173,6 +186,7 @@ function dialogBlurField(){
     <p id="window-blur-hint" class="field-help">Ajusta o fundo ao abrir uma janela do Retomar. A preferência acompanha a sincronização.</p></div>`;
 }
 function bindProfiles(){
+  background.bind(ui.perSection?profileTab:'shared',look(),syncVisualMotion,refreshLook);
   const windowBlur=document.getElementById('window-blur');
   if(windowBlur)windowBlur.onchange=()=>{
     dialogBlur[ui.perSection?profileTab:'shared']=windowBlur.value;
@@ -187,7 +201,7 @@ function bindProfiles(){
     look()[input.id]=input.value;syncAppearance();saveLook();
   });
   const accent=document.querySelector('#accent');if(accent)accent.onchange=e=>{look().accent=e.target.value;document.documentElement.dataset.accent=look().accent;saveLook()};
-  for(const key of ['motion','ambientPalette','ambientSpeed']){
+  for(const key of ['motion']){
     const select=document.getElementById(key);
     if(select)select.onchange=()=>{look()[key]=select.value;syncVisualMotion();saveLook()};
   }
@@ -197,6 +211,7 @@ function bindProfiles(){
 
   const mode=document.getElementById('look-mode'),tab=document.getElementById('look-tab');
   if(mode)mode.onchange=()=>{
+    background.mode(mode.value==='separate',profileTab,look());
     if(mode.value==='separate'){
       ui.profiles=Object.fromEntries(Object.keys(profileNames).map(id=>[id,copyLook(ui.profiles?.[id]||ui)]));
       for(const id of Object.keys(profileNames))dialogBlur[id]??=currentDialogBlur();
@@ -233,8 +248,8 @@ function choice(key){
   const fallback=({surface:'glass',blur:'normal',depth:'soft'})[key]??options[0][0];
   return options.some(([value])=>value===selected)?selected:fallback;
 }
-function appearanceOptions(){
-  return Object.entries(appearanceChoices).filter(([key])=>!ui.perSection||profileTab==='plan'||!['density','titleSize','taskTint','addButton'].includes(key)).map(([key,[label,...options]])=>
+function appearanceOptions(keys){
+  return Object.entries(appearanceChoices).filter(([k])=>keys.includes(k)).filter(([key])=>!ui.perSection||profileTab==='plan'||!['density','titleSize','taskTint','addButton'].includes(key)).map(([key,[label,...options]])=>
     `<div class="field"><label for="${key}">${label}</label><select data-look id="${key}">${options.map(([value,text])=>`<option value="${value}" ${value===choice(key)?'selected':''}>${text}</option>`).join('')}</select></div>`).join('');
 }
 function syncAppearance(){
@@ -258,9 +273,10 @@ function syncVisualMotion(){
   for(const key of Object.keys(motionEffects))root.dataset['fx'+key[0].toUpperCase()+key.slice(1)]=String(effectEnabled(key));
   root.dataset.ambientPalette=look().ambientPalette||'original';
   root.dataset.ambientSpeed=look().ambientSpeed||'normal';
-  const typing=document.activeElement?.matches('input,textarea,select');
+  const typing=document.activeElement?.matches('input:not([data-bg]),textarea,select:not([data-bg])');
   root.dataset.pageHidden=String(document.hidden);
   root.dataset.ambientPaused=String(!motionEnabled()||document.hidden||!!typing||!!document.querySelector('dialog[open]'));
+  background.sync(ui.perSection?profileTab:'shared',look(),root.dataset.ambientPaused==='true'||!effectEnabled('ambient'));
 }
 function enterView(){
   if(!effectEnabled('pages'))return;
@@ -270,21 +286,7 @@ function enterView(){
 function motionOptions(){
   const select=(id,label,value,options)=>`<div class="field"><label for="${id}">${label}</label><select id="${id}">${options.map(([key,name])=>`<option value="${key}" ${key===value?'selected':''}>${name}</option>`).join('')}</select></div>`;
   return select('motion','Intensidade do movimento',look().motion,[['strong','Intensa'],['subtle','Suave'],['off','Desativada']])+
-    `<fieldset class="motion-effects"><legend>Tipos de movimento</legend>${Object.entries(motionEffects).map(([key,label])=>`<label class="video-option"><input type="checkbox" data-effect="${key}" ${look().motionEffects?.[key]!==false?'checked':''}>${label}</label>`).join('')}</fieldset>`+
-    select('ambientPalette','Cores do fundo',look().ambientPalette||'original',[['original','Originais'],['warm','Quentes · pêssego e coral'],
-    ['ocean','Oceano · azul e ciano'],
-    ['ice','Gelo · azul e prata'],
-    ['mint','Menta · verde e água'],
-    ['grove','Bosque · musgo e oliva'],
-    ['lavender','Lavanda · lilás e azul'],
-    ['bloom','Florada · rosa e lilás'],
-    ['berry','Amora · uva e framboesa'],
-    ['sunset','Pôr do sol · coral e violeta'],
-    ['honey','Mel · dourado e creme'],
-    ['sand','Areia · bege e terracota'],
-    ['aurora','Aurora · menta e violeta'],
-    ['slate','Neblina · tons de cinza']])+
-    select('ambientSpeed','Ritmo das cores do fundo',look().ambientSpeed||'normal',[['slow','Lento'],['normal','Moderado'],['fast','Rápido']]);
+    `<fieldset class="motion-effects"><legend>Tipos de movimento</legend>${Object.entries(motionEffects).map(([key,label])=>`<label class="video-option"><input type="checkbox" data-effect="${key}" ${look().motionEffects?.[key]!==false?'checked':''}>${label}</label>`).join('')}</fieldset>`;
 }
 const today=()=>deadlines?.today||dateInZone(new Date(),planningUI?.timeZone());
 const isTaskOverdue=t=>deadlines.forItem(t).overdue;
@@ -502,7 +504,7 @@ function renderAreas(){return `${pageHeading('Áreas','Organize nomes, cores e p
 function installSection(){const info=installation.snapshot();return `<section id="retomar-install-section" class="pwa-install" ${info.hidden?'hidden':''} aria-labelledby="install-heading"><h2 id="install-heading">Aplicativo</h2><p class="pwa-install-status" id="install-status" role="status" aria-live="polite">${esc(info.message)}</p><button type="button" id="install-app-button" class="pwa-install-action" data-action="install" aria-describedby="install-status" ${info.guide?'aria-controls="pwa-install-guide" aria-expanded="false"':''} ${info.enabled||info.guide?'':'disabled'}>${icon('download')}<span data-install-label>${esc(info.label)}</span></button><div class="pwa-install-guide" id="pwa-install-guide" hidden>${installationGuide(navigator)}<p>Se a opção não aparecer, abra o endereço fora do navegador interno de outro aplicativo. Os dados locais não são alterados por este botão.</p></div></section>`;}
 function updateInstallControls(){const section=document.querySelector('#retomar-install-section');if(!section)return;const info=installation.snapshot(),button=section.querySelector('#install-app-button'),guide=section.querySelector('#pwa-install-guide');section.hidden=info.hidden;section.querySelector('#install-status').textContent=info.message;button.disabled=!info.enabled&&!info.guide;button.querySelector('[data-install-label]').textContent=info.label;if(info.guide){button.setAttribute('aria-controls','pwa-install-guide');button.setAttribute('aria-expanded',String(!guide.hidden));}else{guide.hidden=true;button.removeAttribute('aria-controls');button.removeAttribute('aria-expanded');}}
 function backupSection(){return `<div class="settings-backup"><h3>Cópia de segurança neste aparelho</h3><p>Baixe uma cópia ou restaure um planejamento.</p><div class="settings-buttons"><button class="btn secondary" data-action="export">${icon('download')} Baixar backup</button><button class="btn secondary" data-action="import">${icon('upload')} Restaurar backup</button></div><input hidden type="file" id="backup-file" accept="application/json,.json"><details class="settings-details"><summary>Onde meus dados ficam?</summary><p>Os itens são salvos neste navegador. A conexão com o GitHub mantém uma cópia criptografada para sincronizar entre aparelhos. O JSON baixado contém os dados legíveis e não inclui credenciais.</p></details></div>`}
-function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${installSection()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha um visual único ou personalize cada guia.</p></div></div>${lookFields()}<p class="field-help">As opções de aparência, incluindo o desfoque atrás das janelas, acompanham a sincronização. Cada aparelho respeita o movimento reduzido do sistema.</p></section>${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Toque no título, na área, no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. No fim do formulário de uma nova tarefa, abra Criar ou editar áreas. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha o agrupamento e a ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section></div><p class="version">Retomar · Versão ${VERSION}</p>`}
+function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${installSection()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha um visual único ou personalize cada guia.</p></div></div>${lookFields()}<p class="field-help">Cada aparelho respeita o movimento reduzido do sistema.</p></section>${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Toque no título, na área, no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. No fim do formulário de uma nova tarefa, abra Criar ou editar áreas. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha o agrupamento e a ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section></div><p class="version">Retomar · Versão ${VERSION}</p>`}
 function bindApp(){
   if(page==='settings')document.querySelectorAll('.settings-stack>.settingscard').forEach(card=>{
     const titleElement=card.querySelector('h2'),title=titleElement?.textContent;if(!title)return;

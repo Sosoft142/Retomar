@@ -5,7 +5,7 @@ import {openWithKeys,prepareConnection} from './connect.js';
 import {unsealState} from './crypto.js';
 import {SyncEngine} from './engine.js';
 import {loadSync,saveConnection,disconnect as clearConnection,SYNC_CONFIG_KEY,SYNC_CREDENTIAL_KEY} from './preferences.js';
-const partNames={plan:'Planejamento',bikeHistory:'Histórico da bicicleta',bikeSettings:'Configurações da bicicleta',appearance:'Aparência',preferences:'Desfoque e preferências',gym:'Academia'};
+const partNames={plan:'Planejamento',bikeHistory:'Histórico da bicicleta',bikeSettings:'Configurações da bicicleta',appearance:'Aparência',backgrounds:'Fundos',preferences:'Desfoque e preferências',gym:'Academia'};
 const labels={local:'Não conectado',pending:'Envio pendente',syncing:'Sincronizando',confirmed:'Sincronizado',error:'Sincronização não confirmada'};
 export function syncHeader(status,{icon,esc}){
   const {kind,message=''}=status;
