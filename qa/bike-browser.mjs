@@ -60,6 +60,11 @@ try{
   await page.screenshot({path:'qa/bike-browser-output/duration-'+width+'.png'});
   await page.locator('#b-distance').fill('5.25');assert.equal(await page.locator('#b-distance').inputValue(),'5,25');
   await page.locator('#b-kcal').fill('90,5');await page.locator('#b-goalMode').selectOption('custom');await page.locator('#b-kind').selectOption('distance');
+  await page.locator('#b-effort').selectOption('7');
+  await page.locator('#b-resistanceLevel').selectOption('3');
+  assert(await page.locator('[name="variation"][value="steady"]').isChecked());
+  await page.locator('.ig-variation').scrollIntoViewIfNeeded();
+  await page.screenshot({path:'qa/bike-browser-output/effort-'+width+'.png'});
   await page.locator('#b-target').fill('5,5');await page.locator('#b-target').scrollIntoViewIfNeeded();
   await page.screenshot({path:'qa/bike-browser-output/editor-'+width+'.png'});
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -67,6 +72,19 @@ try{
   const recorded=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).rides[0],BIKE_KEY);
   assert.equal(recorded.total,1530);assert.equal(recorded.active,1530);assert.equal(recorded.distance,5.25);assert.equal(recorded.kcal,90.5);assert.equal(recorded.goal.value,5.5);
   assert.equal(await page.locator('[data-id="'+recorded.id+'"] .b-blob-goal.is-missed').count(),1);
+  assert.equal(recorded.effort,7);assert.equal(recorded.resistanceLevel,3);assert.equal(recorded.resistanceVariation,'steady');
+  await page.locator('[data-action="bike-view"][data-id="progress"]').click();
+  assert.equal(await page.locator('.ig-bars button').count(),1);
+  await page.locator('.ig-scroll').scrollIntoViewIfNeeded();
+  await page.screenshot({path:'qa/bike-browser-output/progress-'+width+'.png'});
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.locator('.ig-bars button').click();
+  await page.locator('[data-edit]').click();
+  assert.equal(await page.locator('#b-effort').inputValue(),'7');
+  await page.locator('input[value="large"]').check();
+  await page.locator('dialog button[type="submit"]').click();
+  await page.locator('dialog').waitFor({state:'detached'});
+  assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).rides[0].resistanceVariation,BIKE_KEY),'large');
   assert.deepEqual(errors,[]);console.log('PASS bicicleta '+width+' px');await context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r))}

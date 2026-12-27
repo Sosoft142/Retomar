@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.15.14 — 27/12/2026
+- Bicicleta: IGP de referência fixa, esforço, resistência predominante e variação. Resumo e Evolução com períodos, médias, histórico e comparações. Cache v87.
+
 ## 1.15.13 — 26/12/2026
 - Bicicleta: duração e pausas em horas, minutos e segundos digitáveis com teclado numérico; preserva os horários e segundos ao editar e finalizar. Exibe velocidade média e kcal/min de valores do console pelo tempo ativo, sem estimar dados ausentes. Cache v86.
 
