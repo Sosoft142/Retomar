@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.17.3**, cache offline **v103**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.17.4**, cache offline **v104**. Produção: https://sosoft142.github.io/Retomar/
+- Silhuetta: ajuda e explicação de datas em Configurações > Ajuda; exportação CSV em Dados e sincronização. Seletor Registrar/Histórico e modos de registro com destaque contido nos cantos.
 - Tipografia: títulos principais alinhados e com a mesma escala nas quatro guias; títulos de cartões padronizados, busca e filtro de área com fonte, altura e margens coerentes. Preferências de tamanho das tarefas preservadas.
 - Cabeçalhos: Planejamento visível no celular, rótulos das quatro guias ajustados ao seletor, Silhuetta sem títulos duplicados e com sua nuvem no cabeçalho padrão. Cartões e superfícies internas do Silhuetta herdam transparência e desfoque.
 - Integração Silhuetta: guia corporal com motor 2.9.43, dados e Gist originais, navegação e temas do Retomar. O aplicativo independente não foi alterado. Atualize todos os aparelhos antes de sincronizar novas preferências da quarta guia.
