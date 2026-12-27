@@ -16,10 +16,15 @@ try{for(const width of [360,1280]){
  const data={version:7,meta:{updatedAt:'2026-12-25T12:00:00Z',historyMigratedV23:true},profile:{startDate:'2026-12-20'},macros:{},measurements:{},metricEntries:{old:{metric:'weight',value:67,date:'2026-12-25',note:'Amostra fictícia',updatedAt:'2026-12-25T12:00:00Z'},waist:{metric:'waist',value:76,date:'2026-12-25',note:'',updatedAt:'2026-12-25T12:00:00Z'}},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementFrequency:'weekly',measurementWeekday:0},nutritionLogs:{}};
  await context.addInitScript(({data,UI_KEY,BACKGROUND_KEY})=>{
   localStorage.setItem('silhueta.app.v1',JSON.stringify(data));
-  localStorage.setItem(UI_KEY,JSON.stringify({visualVersion:3,perSection:true,profiles:{silhuetta:{accent:'ruby',surface:'clear',rounding:'round',motion:'strong',depth:'medium',blur:'light'}}}));
+  localStorage.setItem(UI_KEY,JSON.stringify({visualVersion:3,perSection:true,profiles:{plan:{accent:'ruby',surface:'clear',rounding:'round',motion:'strong',depth:'medium',blur:'light'},silhuetta:{accent:'ruby',surface:'clear',rounding:'round',motion:'strong',depth:'medium',blur:'light'}}}));
   localStorage.setItem(BACKGROUND_KEY,JSON.stringify({silhuetta:{pattern:3,palette:'aurora',speed:300,power:60,grain:20,diff:5}}));
  },{data,UI_KEY,BACKGROUND_KEY});
  const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));await page.goto(origin,{waitUntil:'domcontentloaded'});
+ const actionSelector=width===360?'.mobile-actions .btn.primary':'.desktop-add';
+ const mainAdd=page.locator(actionSelector);await mainAdd.waitFor();
+ const buttonStyle=el=>{const st=getComputedStyle(el),r=el.getBoundingClientRect(),svg=el.querySelector('svg').getBoundingClientRect();return {right:Math.round(innerWidth-r.right),top:Math.round(r.top),bottom:Math.round(innerHeight-r.bottom),height:Math.round(r.height),radius:st.borderRadius,padding:st.padding,font:st.fontSize,iconWidth:Math.round(svg.width),iconHeight:Math.round(svg.height)}};
+ const originalAction=await mainAdd.evaluate(buttonStyle);
+ await page.screenshot({path:'qa/silhuetta-browser-output/plan-'+width+'.png'});
  await page.locator('.retomar-sections [data-page=silhuetta]').click();
  const component=page.locator('.retomar-silhuetta');await component.locator('#main .metric-tile').first().waitFor();
  assert.deepEqual(await page.locator('.retomar-sections [data-page]').evaluateAll(els=>els.map(e=>e.dataset.page)),['plan','bike','silhuetta','gym']);
@@ -27,7 +32,19 @@ try{for(const width of [360,1280]){
  assert.equal(await icon.locator('path').count(),6);
  for(const bounds of await icon.locator('path').evaluateAll(paths=>paths.map(p=>{const b=p.getBBox();return [b.x,b.y,b.x+b.width,b.y+b.height,Number(getComputedStyle(p).strokeWidth.replace('px',''))]})))assert(bounds[0]>=0&&bounds[1]>=0&&bounds[2]<=24&&bounds[3]<=24&&bounds[4]<=1.5,JSON.stringify(bounds));
  assert.deepEqual(await component.locator('#desktopNav [data-view]').evaluateAll(els=>els.map(e=>e.dataset.view)),['dashboard','measure','trends']);
- assert.equal(await component.locator('.measure-register-button .ui-icon path').getAttribute('d'),'M12 5v14M5 12h14');
+ const measureButton=page.locator(actionSelector);assert.equal(await measureButton.textContent().then(t=>t.trim()),'Medir');
+ assert.equal(await measureButton.locator('svg path').getAttribute('d'),'M12 5v14M5 12h14');
+ assert.deepEqual(await measureButton.evaluate(buttonStyle),originalAction);
+ assert.equal(await component.locator('.measure-register-button').count(),0);
+ if(width===360){
+  await page.evaluate(()=>{document.documentElement.dataset.addButton='compact';scrollTo(0,250)});
+  await page.waitForFunction(()=>document.documentElement.classList.contains('is-scrolled'));
+  await page.waitForFunction(()=>{const st=getComputedStyle(document.querySelector('.mobile-actions .btn span'));return st.opacity==='0'&&st.maxWidth==='0px'});
+  assert.equal(await measureButton.locator('span').evaluate(el=>getComputedStyle(el).maxWidth),'0px');
+  await page.screenshot({path:'qa/silhuetta-browser-output/compact-'+width+'.png'});
+  await page.evaluate(()=>scrollTo(0,0));await page.waitForFunction(()=>!document.documentElement.classList.contains('is-scrolled'));
+ }
+
  if(width===360){const card=await component.locator('#measurementSchedule').boundingBox();assert(card?.height<=86,JSON.stringify(card));}
  assert.equal(await page.locator('html').getAttribute('data-accent'),'ruby');
  assert.equal(await page.locator('html').getAttribute('data-surface'),'clear');
@@ -37,8 +54,8 @@ try{for(const width of [360,1280]){
  const first=await sample();await page.waitForTimeout(450);assert.notDeepEqual(await sample(),first);
  assert.equal(await page.locator('.ambient-background').evaluate(el=>el.style.opacity),'0.6');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
- await page.screenshot({path:'qa/silhuetta-browser-output/home-'+width+'.png',fullPage:true});
- await component.locator('#desktopNav [data-view=measure]').click();
+ await page.screenshot({path:'qa/silhuetta-browser-output/home-'+width+'.png'});
+ await measureButton.click();await component.locator('#quickForm').waitFor();
  await component.locator('#quickMetric').selectOption('waist');await component.locator('#quickValue').fill('75');await component.locator('#quickDate').fill('2026-12-27');await component.locator('#quickForm button:has-text("Salvar")').click();
  await component.locator('#desktopNav [data-view=trends]').click();await component.locator('.chart-svg').first().waitFor();
  assert.equal(await component.locator('.chart-point').count()>=3,true);

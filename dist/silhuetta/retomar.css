@@ -69,10 +69,8 @@ dialog.sync-modal .sync-backdrop{background:transparent;backdrop-filter:none}
 
 /* Three body-tracking destinations; no nutrition destination in the integrated app. */
 .silh-nav.nav-list{grid-template-columns:repeat(3,minmax(0,1fr))}
-.measure-register-button .ui-icon{width:20px;height:20px;flex:none}
 .measurement-schedule .text-action{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 @media(max-width:650px){
- .silh-surface .measure-register-button{min-height:48px;border-radius:24px;padding:10px 14px;gap:7px;font-size:14px;box-shadow:0 4px 14px #25445c30}
  .silh-surface .dashboard-home .measurement-schedule{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:6px;padding:7px 10px;margin:0 0 12px}
  .silh-surface .dashboard-home .measurement-schedule-copy{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-width:0}
  .silh-surface .dashboard-home .measurement-schedule-label{flex-basis:auto;font-size:11px;line-height:1.3}

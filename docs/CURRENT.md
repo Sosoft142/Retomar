@@ -1,8 +1,8 @@
 # Estado atual — Retomar
 
-- Versão **1.17.1**, cache offline **v101**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.17.2**, cache offline **v102**. Produção: https://sosoft142.github.io/Retomar/
 - Integração Silhuetta: guia corporal com motor 2.9.43, dados e Gist originais, navegação e temas do Retomar. O aplicativo independente não foi alterado. Atualize todos os aparelhos antes de sincronizar novas preferências da quarta guia.
-- Silhuetta: removida interface de nutrição, incluindo atalhos e exportação CSV dedicada; blocos legados são mantidos no JSON/Gist para compatibilidade com o aplicativo independente. Seletor de guias: Planejamento, Bicicleta, Silhuetta, Academia. Ícone original de traço fino; lembrete compacto no celular e ícone de registro igual ao de adicionar.
+- Silhuetta: removida interface de nutrição, incluindo atalhos e exportação CSV dedicada; blocos legados são mantidos no JSON/Gist para compatibilidade com o aplicativo independente. Seletor de guias: Planejamento, Bicicleta, Silhuetta, Academia. Ícone original de traço fino; lembrete compacto no celular e botão Medir no mesmo componente, posição e modo compacto de Adicionar do Planejamento.
 - Fundos dinâmicos por guia com oito padrões, 17 paletas e controles de velocidade, opacidade, granulado e difusão. Sincronização criptografada por campo.
 - A abertura de janelas bloqueia a rolagem sem deslocar horizontalmente o conteúdo; a margem da barra de rolagem é preservada em navegadores com barra clássica.
 - Recurso de vídeo no topo retirado do aplicativo, código e cache. Gists antigos não são excluídos automaticamente.
