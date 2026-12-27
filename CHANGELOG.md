@@ -1,7 +1,7 @@
 # Histórico
 
 ## 1.15.17 — 27/12/2026
-- Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
+- Quatro níveis de transparência com nova opção Alta transparência. Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
 - Sombras dos painéis com novo nível Moderadas e intensidade progressiva nas três guias. Novo desfoque Leve de 6 px. Cache v90.
 
 ## 1.15.16 — 27/12/2026

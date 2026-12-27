@@ -1711,6 +1711,7 @@ body:has(.is-selecting) #toasts{bottom:auto;top:max(10px,env(safe-area-inset-top
   --panel-shadow:0 3px 10px -4px color-mix(in srgb,var(--panel-ink) 18%,transparent),inset 0 1px 0 #ffffffa8;
 }
 :root[data-surface=light]{--glass:rgba(255,255,255,.36);--glass-strong:rgba(255,255,255,.50);--sticky-panel:rgba(255,255,255,.91);--muted:#485e6e}
+:root[data-surface=clear]{--glass:rgba(255,255,255,.18);--glass-strong:rgba(255,255,255,.25);--sticky-panel:rgba(255,255,255,.91);--muted:#3c5261}
 :root[data-blur=light]{--panel-blur:6px}
 :root[data-blur=deep]{--panel-blur:25px}
 :root[data-blur=none]{--panel-blur:0px}

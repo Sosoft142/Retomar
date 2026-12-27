@@ -112,7 +112,7 @@ const appearanceChoices={
   density:['Espaçamento da lista',['compact','Compacto'],['relaxed','Confortável']],
   titleSize:['Tamanho dos títulos das tarefas',['regular','Padrão'],['large','Maior']],
   taskTint:['Cores das tarefas',['soft','Suaves'],['strong','Intensas'],['none','Sem preenchimento']],
-  surface:['Transparência dos painéis',['glass','Translúcidos'],['light','Mais transparentes'],['solid','Opacos']],
+  surface:['Transparência dos painéis',['solid','Opacos'],['glass','Translúcidos'],['light','Mais transparentes'],['clear','Alta transparência']],
   blur:['Desfoque dos painéis',['none','Sem desfoque'],['light','Leve'],['normal','Moderado'],['deep','Forte']],
   depth:['Sombras dos painéis',['flat','Sem sombra'],['soft','Suaves'],['medium','Moderadas'],['deep','Marcadas']],
   rounding:['Cantos dos painéis',['normal','Arredondados'],['small','Discretos'],['round','Mais arredondados']],
@@ -123,7 +123,7 @@ const appearanceChoices={
 function choice(key){
   const [, ...options]=appearanceChoices[key];
   const selected=look()[key];
-  const fallback=({blur:'normal',depth:'soft'})[key]??options[0][0];
+  const fallback=({surface:'glass',blur:'normal',depth:'soft'})[key]??options[0][0];
   return options.some(([value])=>value===selected)?selected:fallback;
 }
 function appearanceOptions(){

@@ -163,6 +163,24 @@ try{
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'auto');
   await go('bike');
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'bloom');
+  await settings();
+  const gradients=()=>page.evaluate(()=>[getComputedStyle(document.querySelector('.ambient-one')).backgroundImage,
+    getComputedStyle(document.querySelector('.ambient-two')).backgroundImage,
+    getComputedStyle(document.querySelector('.ambient-background'),'::after').backgroundImage]);
+  const originalColors=await gradients();
+  for(const [speed,time] of [['slow','28.8s'],['normal','18s'],['fast','6.84s']]){
+    await page.selectOption('#ambientSpeed',speed);
+    assert.equal(await duration(),time);
+    assert.deepEqual(await gradients(),originalColors);
+  }
+  await page.selectOption('#motion','strong');
+  assert.deepEqual(await gradients(),originalColors);
+  await page.selectOption('#ambientPalette','auto');
+  const warmColors=await gradients();
+  await page.selectOption('#motion','subtle');
+  assert.notDeepEqual(await gradients(),warmColors);
+  await page.selectOption('#ambientPalette','bloom');
+  await go('bike');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForSelector('html[data-motion="off"]');
   const shadow=selector=>page.locator(selector).first().evaluate(el=>getComputedStyle(el).boxShadow);
@@ -172,7 +190,7 @@ try{
     const color=getComputedStyle(el).backgroundColor;
     return color.startsWith('rgba')?Number(color.split(',').pop().slice(0,-1)):1;
   });
-  for(const [surface,alpha,panel] of [['solid',1,1],['glass',.84,.65],['light',.50,.36]]){
+  for(const [surface,alpha,panel] of [['solid',1,1],['glass',.84,.65],['light',.50,.36],['clear',.25,.18]]){
     await page.selectOption('#surface',surface);
     assert(Math.abs(await opacity('.settings-stack>.settingscard')-panel)<.01);
     await go('bike');
