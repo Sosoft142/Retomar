@@ -145,38 +145,41 @@ try{
     accents.add(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent')));
   }
   assert.equal(accents.size,20);
-  for(const option of await page.locator('#ambientPalette option').all()){
+  for(const option of await page.locator('#bg-palette option').all()){
     const id=await option.getAttribute('value');
-    await page.selectOption('#ambientPalette',id);
+    await page.selectOption('#bg-palette',id);
     const layers=await page.evaluate(()=>[getComputedStyle(document.querySelector('.ambient-one')).backgroundImage,
       getComputedStyle(document.querySelector('.ambient-two')).backgroundImage,
       getComputedStyle(document.querySelector('.ambient-background'),'::after').backgroundImage]);
     assert(!layers.includes('none'),id);
     palettes.add(layers.join('|'));
   }
-  assert.equal(palettes.size,14);
-  assert.equal(await page.locator('#ambientPalette option[value="auto"]').count(),0);
+  assert.equal(palettes.size,17);
+  assert.equal(await page.locator('#bg-palette option[value="auto"]').count(),0);
   await page.selectOption('#accent','plum');
-  await page.selectOption('#ambientPalette','bloom');
-  await page.selectOption('#ambientSpeed','fast');
+  await page.selectOption('#bg-palette','plasma');
+  const setSpeed=value=>page.locator('#bg-speed').evaluate((el,v)=>{
+    el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
+  },value);
+  await setSpeed(250);
   await go('bike');
   const duration=()=>page.evaluate(()=>getComputedStyle(document.querySelector('.ambient-one')).animationDuration);
   assert.equal(await duration(),'0s');
   await page.emulateMedia({reducedMotion:'no-preference'});
   await page.waitForSelector('html[data-motion="subtle"]');
-  assert.equal(await duration(),'6.84s');
+  assert.equal(await duration(),'7.2s');
   await page.screenshot({path:'qa/bike-browser-output/palette-'+width+'.png'});
   await go('plan');
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'original');
   await go('bike');
-  assert.equal(await page.getAttribute('html','data-ambient-palette'),'bloom');
+  assert.equal(await page.getAttribute('html','data-ambient-palette'),'plasma');
   await settings();
   const gradients=()=>page.evaluate(()=>[getComputedStyle(document.querySelector('.ambient-one')).backgroundImage,
     getComputedStyle(document.querySelector('.ambient-two')).backgroundImage,
     getComputedStyle(document.querySelector('.ambient-background'),'::after').backgroundImage]);
   const originalColors=await gradients();
-  for(const [speed,time] of [['slow','28.8s'],['normal','18s'],['fast','6.84s']]){
-    await page.selectOption('#ambientSpeed',speed);
+  for(const [speed,time] of [[50,'36s'],[100,'18s'],[250,'7.2s']]){
+    await setSpeed(speed);
     assert.equal(await duration(),time);
     assert.deepEqual(await gradients(),originalColors);
   }
@@ -190,13 +193,13 @@ try{
       getComputedStyle(document.querySelector('.ambient-two')).backgroundImage,
       getComputedStyle(document.querySelector('.ambient-background'),'::after').backgroundImage].join('|');
     let count=0;
-    for(const option of document.querySelectorAll('#ambientPalette option')){
-      select('ambientPalette',option.value);
+    for(const option of document.querySelectorAll('#bg-palette option')){
+      select('bg-palette',option.value);
       const colors=layers();
       for(const motion of ['strong','off','subtle']){
         select('motion',motion);
-        for(const speed of ['slow','normal','fast']){
-          select('ambientSpeed',speed);
+        for(const speed of [50,100,250]){
+          select('bg-speed',speed);
           if(layers()!==colors)throw Error([option.value,motion,speed].join('/'));
           count++;
         }
@@ -204,8 +207,8 @@ try{
     }
     return count;
   });
-  assert.equal(checked,126);
-  await page.selectOption('#ambientPalette','bloom');
+  assert.equal(checked,153);
+  await page.selectOption('#bg-palette','plasma');
   await go('bike');
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.waitForSelector('html[data-motion="off"]');
@@ -265,9 +268,11 @@ try{
   assert.equal(await shadow('.gym-page .gym-tab'),'none');
   await go('bike');
   assert.equal(await page.getAttribute('html','data-depth'),'medium');
-  assert.equal(await page.getAttribute('html','data-ambient-palette'),'bloom');
+  assert.equal(await page.getAttribute('html','data-ambient-palette'),'plasma');
   await page.evaluate(key=>{
     const data=JSON.parse(localStorage.getItem(key));
+    // Simulate a legacy installation without saved dynamic backgrounds.
+    localStorage.removeItem(key+':dynamic-background-v1');
     Object.assign(data.profiles.bike,{motion:'strong',ambientPalette:'auto'});
     Object.assign(data.profiles.plan,{motion:'subtle',ambientPalette:'auto'});
     localStorage.setItem(key,JSON.stringify(data));
@@ -277,7 +282,7 @@ try{
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'warm');
   await settings();
   await page.selectOption('#motion','subtle');
-  assert.equal(await page.inputValue('#ambientPalette'),'warm');
+  assert.equal(await page.inputValue('#bg-palette'),'warm');
   await go('plan');
   assert.equal(await page.getAttribute('html','data-ambient-palette'),'original');
   await go('gym');

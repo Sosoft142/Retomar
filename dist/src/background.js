@@ -151,7 +151,7 @@ export function createBackground(storage,notice,onChanged=()=>{}){
  function draw(){if(state.pattern&&ctx&&ctx.im)paint(ctx,state.pattern,phase,lut)}
  function resize(){
   if(!state||!host)return;
-  const w=innerWidth,h=innerHeight,sz=Math.max(1,Math.min(w,h)),r=Math.min(72,sz*.088)*(state.diff/100)**1.6;
+  const w=globalThis.innerWidth||window.innerWidth||1,h=globalThis.innerHeight||window.innerHeight||1,sz=Math.max(1,Math.min(w,h)),r=Math.min(72,sz*.088)*(state.diff/100)**1.6;
   host.style.filter=r?'blur('+r+'px)':'none';host.style.transform=r?'scale('+(1+5*r/sz)+')':'none';
   if(!ctx||!state.pattern)return;
   const scale=Math.min(1,sqrt(70000/(w*h)));
