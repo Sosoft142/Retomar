@@ -13,7 +13,7 @@ export function syncHeader(status,{icon,esc}){
 export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,onExport,isBlocked,onMediaReady=()=>{},syncExtra=null,storage=browserStorage()}){
   const saved=loadSync(storage);
   let config=saved.config,credentials=saved.credentials,engine=null,connecting=false,connectionController=null,connectionEpoch=0,localError='';
-  let status={kind:config.gistId?'pending':'local',message:config.gistId?'Conecte com o mesmo token para conferir seus dados.':'Conecte para sincronizar o planejamento e o histórico da bicicleta.'};
+  let status={kind:config.gistId?'pending':'local',message:config.gistId?'Conecte com o mesmo token para conferir seus dados.':'Conecte para sincronizar a aparência, o planejamento e o histórico da bicicleta.'};
   const currentStatus=()=>localError?{kind:'error',message:localError}:status;
   const dateText=()=>config.confirmedAt&&Number.isFinite(Date.parse(config.confirmedAt))?'Última confirmação neste aparelho: '+new Date(config.confirmedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'Ainda sem confirmação neste aparelho';
   function refresh(){
@@ -48,7 +48,7 @@ export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,o
     const connected=!!engine,visible=currentStatus();
     const root=openModal('Sincronização',`
       <div class="sync-state-banner" data-sync-indicator data-sync-state="${visible.kind}">${icon('cloud')}<strong data-sync-label>${labels[visible.kind]}</strong></div>
-      <div class="sync-summary"><h3>Seus dados nos dois aparelhos.</h3><p>Use o mesmo token do GitHub no celular e no computador. O backup do Retomar é encontrado ou criado automaticamente.</p></div>
+      <div class="sync-summary"><h3>Seus dados nos dois aparelhos.</h3><p>Use o mesmo token do GitHub no celular e no computador. A aparência das guias, o planejamento e o histórico da bicicleta são sincronizados.</p></div>
       <form id="sync-form"><div class="formerror" role="alert"></div>
         ${connected?'':`<div class="field"><label for="sync-token">Token do GitHub</label><input id="sync-token" type="password" required minlength="12" maxlength="512" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Cole seu token do GitHub" aria-describedby="sync-token-help"><small class="field-help" id="sync-token-help">Pode usar o mesmo token do Silhueta, com a permissão gist.</small></div><label class="remember-choice"><input type="checkbox" id="sync-remember" checked><span>Manter conectado neste aparelho</span></label><p class="field-help">Marcada: o token fica neste navegador. Desmarcada: vale apenas enquanto esta sessão estiver aberta.</p>`}
         <div class="sync-main-action"><button class="btn primary full" id="connect-sync" type="submit">${connected?'Sincronizar agora':'Conectar e sincronizar'}</button></div>

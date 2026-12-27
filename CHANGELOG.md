@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.15.18 — 27/12/2026
+- Aparência compartilhada e perfis sincronizados por campo em arquivo criptografado separado no Gist. Movimento reduzido segue o sistema de cada aparelho.
+- Academia: engrenagem de configurações, backup no painel e cor da guia centralizada em Aparência. Cache v91.
+
 ## 1.15.17 — 27/12/2026
 - 14 paletas fixas, independentes do ritmo e da intensidade. A seleção automática anterior passa a Originais ou Quentes conforme a intensidade salva.
 - Quatro níveis de transparência com nova opção Alta transparência. Correção da opção Mais transparentes nos cartões de tarefas, pedais e treinos.
@@ -9,7 +13,7 @@
 - Oito novas cores de destaque e doze novas paletas de fundo. Ritmo rápido cerca de 18% mais veloz. Cache v89.
 
 ## 1.15.15 — 27/12/2026
-- Aparência local compartilhada ou por guia (Planejamento, Bicicleta e Academia). Padronizar aplica o visual em edição e preserva os perfis individuais.
+- Aparência compartilhada ou por guia (Planejamento, Bicicleta e Academia). Padronizar aplica o visual em edição e preserva os perfis individuais.
 - Bicicleta: distâncias em km e velocidades em km/h, inclusive ao abrir perfis antigos em milhas.
 - Bicicleta: indicador de semana ISO configurável no histórico, no pedal, na meta e no gráfico semanal. Revisão de espaçamento, tamanho das informações e controles de variação. Cache v88.
 
