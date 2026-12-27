@@ -39,7 +39,7 @@ try{for(const width of [360,1280]){
  if(width===360){
   await page.evaluate(()=>{document.documentElement.dataset.addButton='compact';scrollTo(0,250)});
   await page.waitForFunction(()=>document.documentElement.classList.contains('is-scrolled'));
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.mobile-actions .btn span')).opacity==='0');
+  await page.waitForFunction(()=>{const st=getComputedStyle(document.querySelector('.mobile-actions .btn span'));return st.opacity==='0'&&st.maxWidth==='0px'});
   assert.equal(await measureButton.locator('span').evaluate(el=>getComputedStyle(el).maxWidth),'0px');
   await page.screenshot({path:'qa/silhuetta-browser-output/compact-'+width+'.png'});
   await page.evaluate(()=>scrollTo(0,0));await page.waitForFunction(()=>!document.documentElement.classList.contains('is-scrolled'));
