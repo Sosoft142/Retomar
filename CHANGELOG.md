@@ -1,5 +1,8 @@
 # Histórico
 
+## 1.17.0 — integração em revisão
+- Nova guia Silhuetta: medidas, evolução, histórico, nutrição, rotina, metas e backups; motor existente isolado por componente. Aparência e fundos por guia do Retomar, histórico e Gist do Silhuetta preservados. Cache v100.
+
 ## 1.16.1 — 27/12/2026
 - Bicicleta: semanas de domingo a sábado, com numeração consistente no histórico, metas, filtros, comparação e evolução; 27/12/2026 inicia S53. Sessões existentes preservadas. Cache v99.
 

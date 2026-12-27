@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.16.1**, cache offline **v99**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.17.0** (integração em revisão), cache offline **v100**. Produção: https://sosoft142.github.io/Retomar/
+- Integração Silhuetta em revisão: quarta guia com motor 2.9.43, dados e Gist originais, navegação e temas do Retomar. O aplicativo independente não foi alterado. Atualize todos os aparelhos antes de sincronizar novas preferências da quarta guia.
 - Fundos dinâmicos por guia com oito padrões, 17 paletas e controles de velocidade, opacidade, granulado e difusão. Sincronização criptografada por campo.
 - A abertura de janelas bloqueia a rolagem sem deslocar horizontalmente o conteúdo; a margem da barra de rolagem é preservada em navegadores com barra clássica.
 - Recurso de vídeo no topo retirado do aplicativo, código e cache. Gists antigos não são excluídos automaticamente.

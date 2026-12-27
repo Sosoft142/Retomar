@@ -8,10 +8,10 @@ export const PERSONALIZATION_FILE='retomar-preferences.enc.json';
 export const BLUR_KEY=UI_KEY+':dialog-blur';
 export const PERSONALIZATION_RECOVERY=UI_KEY+':preferences-recovery';
 const META=UI_KEY+':preferences-sync';
-const tabs=['shared','plan','bike','gym'],levels=['off','soft','light','normal','deep'];
+const tabs=['shared','plan','bike','gym','silhuetta'],levels=['off','soft','light','normal','deep'];
 const orders=['manual','priority','date','title','newest'];
 const same=(a,b)=>canonical(a)===canonical(b);
-const defaults=()=>({'blur.shared':'normal','blur.plan':null,'blur.bike':null,'blur.gym':null,
+const defaults=()=>({'blur.shared':'normal','blur.plan':null,'blur.bike':null,'blur.gym':null,'blur.silhuetta':null,
   'plan.groupBy':'none','plan.order':'manual','plan.subitemOrder':'manual',
   'reminders.timeZone':planningDefaults().timeZone,'reminders.enabled':true,'reminders.aheadDays':3,'reminders.overdue':true,'reminders.snoozeMinutes':60});
 const choices={'plan.groupBy':['none','area','priority','date'],'plan.order':orders,'plan.subitemOrder':orders,
@@ -21,7 +21,9 @@ for(const tab of tabs)choices['blur.'+tab]=tab==='shared'?levels:[null,...levels
 const keys=Object.keys(defaults()),storageKeys=[UI_KEY,BLUR_KEY,PLANNING_KEY,META];
 const invalid=()=>Error('Cópia de preferências inválida. Nenhum ajuste foi substituído.');
 function validate(data){
-  if(data?.version!==1||!data.fields||Object.keys(data.fields).length!==keys.length)throw invalid();
+  if(data?.version!==1||!data.fields)throw invalid();
+  if(!Object.hasOwn(data.fields,'blur.silhuetta')&&Object.keys(data.fields).length===keys.length-1)data={...data,fields:{...data.fields,'blur.silhuetta':{value:null,counter:0,device:''}}};
+  if(Object.keys(data.fields).length!==keys.length)throw invalid();
   for(const k of keys){
     const r=data.fields[k];
     if(!r||Object.keys(r).length!==3||!Object.hasOwn(r,'value')||
@@ -52,7 +54,7 @@ function materialize(raw,device){
   return validate({version:1,fields});
 }
 function merge(a,b){
-  validate(a);validate(b);const fields={};
+  a=validate(a);b=validate(b);const fields={};
   for(const k of keys){
     const x=a.fields[k],y=b.fields[k];
     fields[k]=(x.counter>y.counter||(x.counter===y.counter&&(x.device>y.device||
@@ -65,7 +67,7 @@ function writeExact(storage,key,value){
   if(storage.getItem(key)!==value)throw Error('Não foi possível salvar as preferências neste aparelho.');
 }
 function apply(storage,raw,data){
-  validate(data);if(!same(readRaw(storage),raw))return false;
+  data=validate(data);if(!same(readRaw(storage),raw))return false;
   const v=Object.fromEntries(keys.map(k=>[k,data.fields[k].value])),before=localValues(raw);
   const ui=parse(raw,UI_KEY,{}),blur=parse(raw,BLUR_KEY,{}),p=migratePlanningPreferences(parse(raw,PLANNING_KEY,planningDefaults()));
   for(const k of ['groupBy','order','subitemOrder'])ui[k]=v['plan.'+k];
@@ -88,7 +90,7 @@ export function restoreBlurPreferences(storage,device){
   const raw=readRaw(storage),backup=JSON.parse(storage.getItem(PERSONALIZATION_RECOVERY)||'null');
   if(!backup)throw Error('Nenhuma cópia anterior do desfoque disponível.');
   const current=materialize(raw,device),counter=Math.max(...Object.values(current.fields).map(r=>r.counter))+1;
-  for(const tab of tabs){const k='blur.'+tab;current.fields[k]={value:backup[k],counter,device};}
+  for(const tab of tabs){const k='blur.'+tab;current.fields[k]={value:backup[k]??null,counter,device};}
   return apply(storage,raw,validate(current));
 }
 function remoteContent(g){

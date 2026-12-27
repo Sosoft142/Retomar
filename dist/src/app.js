@@ -5,12 +5,13 @@ import {BIKE_ITEM} from './bike.js';
 import {readAppearance,applyAppearance,editAppearance,syncAppearanceFile,normalizeAppearanceUI,preserveAppearance,restoreAppearance,APPEARANCE_RECOVERY} from './sync/appearance.js';
 import {syncGym} from './sync/gym.js';
 import {syncBikeHistory} from './sync/bike-history.js';
-const sections=['plan','bike','gym'];
+const sections=['plan','bike','gym','silhuetta'];
 import {syncBikeSettings} from './sync/bike-settings.js';
 import {syncPersonalization,BLUR_KEY,PERSONALIZATION_RECOVERY,restoreBlurPreferences} from './sync/personalization.js';
 import {syncCompanions} from './sync/companions.js';
 import {bindSwipe} from './swipe.js';
 import {createGymUI} from './gym-ui.js';
+import {createSilhuettaUI} from './silhuetta-ui.js';
 import {clearRetiredPreferences} from './retired-preferences.js';
 import {captureChange,undoChange,cleanView} from './workflows.js';
 import {createWorkflowUI} from './workflow-ui.js';
@@ -25,13 +26,14 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.16.1';
+const VERSION='1.17.0';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
-let syncUI,planningUI,navigation,workflowUI,bikeUI,gymUI,lastUndo=null,undoBusy=false;
+let syncUI,planningUI,navigation,workflowUI,bikeUI,gymUI,silhuettaUI,lastUndo=null,undoBusy=false;
 const ICONS={archive:'<rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M10 12h4"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',gear:'<path d="m9 3-.5 2.5-1.4.8-2.4-.8-2.4 4.2 1.9 1.7v1.6l-1.9 1.7 2.4 4.2 2.4-.8 1.4.8L9 21h6l.5-2.5 1.4-.8 2.4.8 2.4-4.2-1.9-1.7v-1.6l1.9-1.7-2.4-4.2-2.4.8-1.4-.8L15 3Z"/><circle cx="12" cy="12" r="3"/>',cloud:'<path d="M7 18h10a4 4 0 0 0 .3-8A5.5 5.5 0 0 0 6.6 9a4.5 4.5 0 0 0 .4 9Z"/>',grip:'<circle cx="8" cy="5" r="1"/><circle cx="16" cy="5" r="1"/><circle cx="8" cy="12" r="1"/><circle cx="16" cy="12" r="1"/><circle cx="8" cy="19" r="1"/><circle cx="16" cy="19" r="1"/>',resume:'<path d="M4 9a8 8 0 1 1 .6 7M4 4v5h5"/>',appearance:'<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.4-3.4 1.5 1.5 0 0 1 1.1-2.6H17a4 4 0 0 0 4-4 9 9 0 0 0-9-8Z"/><circle cx="7.5" cy="11" r=".7"/><circle cx="10" cy="7.5" r=".7"/><circle cx="14.5" cy="7.5" r=".7"/><circle cx="17" cy="11" r=".7"/>',list:'<path d="M9 6h12M9 12h12M9 18h12M3 6h.01M3 12h.01M3 18h.01"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 11h18"/>',settings:'<path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/>',plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="m5 12 4 4L19 6"/>',arrow:'<path d="M5 12h14m-5-5 5 5-5 5"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',edit:'<path d="m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z"/>',leaf:'<path d="M20 4C8 3 3 8 6 15c7 4 14-1 14-11Z"/><path d="M4 21 15 10"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',box:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 9h8M8 13h5"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',upload:'<path d="M12 16V4m-5 5 5-5 5 5M4 17v4h16v-4"/>',device:'<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',trash:'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7"/>',left:'<path d="m14 6-6 6 6 6"/>',right:'<path d="m10 6 6 6-6 6"/>',up:'<path d="m6 14 6-6 6 6"/>',down:'<path d="m6 10 6 6 6-6"/>',flag:'<path d="M5 21V4c5-3 9 3 14 0v10c-5 3-9-3-14 0"/>',grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'};
 ICONS.bike='<circle cx="5.5" cy="16" r="4"/><circle cx="18.5" cy="16" r="4"/><path d="m5.5 16 4-8H16l-4 8h-6.5M12 16 8 5H5m14 11-4-12h4"/>';
+ICONS.silhuetta='<path d="M10 2c.5 2 .5 3-1.5 4S5 7 5 9s1 3 2 4m7-11c-.5 2-.5 3 1.5 4S19 7 19 9s-1 3-2 4M7 11c0 2 3 3 5 1 2 2 5 1 5-1M8 14c1 2 2 3 1 5l-2 3m9-8c-1 2-2 3-1 5l2 3M12 18v1"/>';
 ICONS.gym='<path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/>';ICONS.play='<path d="m9 5 11 7-11 7Z"/>';
 ICONS.star='<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z"/>';
 ICONS.filter='<path d="M3 5h18l-7 8v6l-4 2v-8Z"/>';ICONS.sort='<path d="M8 3v18m-4-4 4 4 4-4M16 21V3m-4 4 4-4 4 4"/>';
@@ -107,7 +109,7 @@ async function syncExtras(args){
     ['gym','Academia',()=>syncGym({...args,storage,deviceId,onApply:()=>{if(page==='gym')render()}})]
   ],args);
 }
-const profileNames={plan:'Planejamento',bike:'Bicicleta',gym:'Academia'};
+const profileNames={plan:'Planejamento',bike:'Bicicleta',gym:'Academia',silhuetta:'Silhuetta'};
 let profileTab='plan';
 function look(){return ui.perSection&&ui.profiles?.[profileTab]||ui}
 function copyLook(source){
@@ -275,7 +277,7 @@ function syncVisualMotion(){
   root.dataset.ambientSpeed=look().ambientSpeed||'normal';
   const typing=document.activeElement?.matches('input:not([data-bg]),textarea,select:not([data-bg])');
   root.dataset.pageHidden=String(document.hidden);
-  root.dataset.ambientPaused=String(!motionEnabled()||document.hidden||!!typing||!!document.querySelector('dialog[open]'));
+  root.dataset.ambientPaused=String(!motionEnabled()||document.hidden||!!typing||!!document.querySelector('dialog[open]')||!!silhuettaUI?.modalOpen());
   background.sync(ui.perSection?profileTab:'shared',look(),root.dataset.ambientPaused==='true'||!effectEnabled('ambient'));
 }
 function enterView(){
@@ -317,7 +319,6 @@ async function undoLast(){
 }
 
 const companionApps=[
-  ['Silhuetta','Silhuetta','silhuetta'],
   ['Leituras','leituras','leituras'],
   ['Minha estante','Estante','estante'],
   ['Concursos','concursos','concursos']
@@ -347,7 +348,7 @@ function render(){
     {left:oldTab.offsetLeft,width:oldTab.offsetWidth}:null;
   const focus=document.activeElement,hadAppFocus=!!focus?.closest('#app'),caret=typeof focus?.selectionStart==='number'?[focus.selectionStart,focus.selectionEnd]:null;
   beginView();
-  document.title=(archiveMode&&['plan','agenda'].includes(page)?'Arquivadas':({bike:'Bicicleta',gym:'Academia',plan:'Planejamento',agenda:'Cronograma',areas:'Áreas',settings:'Configurações',reminders:'Lembretes'})[page])+' · Retomar';
+  document.title=(archiveMode&&['plan','agenda'].includes(page)?'Arquivadas':({bike:'Bicicleta',gym:'Academia',silhuetta:'Silhuetta',plan:'Planejamento',agenda:'Cronograma',areas:'Áreas',settings:'Configurações',reminders:'Lembretes'})[page])+' · Retomar';
   indexChildren();
   workflowUI?.reconcile();
   const notice=document.querySelector('#toasts');
@@ -357,7 +358,8 @@ function render(){
   }
   const areas=activeAreas(state);if(area!==''&&area!=='all'&&!areas.some(a=>a.id===area))area='all';
   navigation?.record();
-  document.querySelector('#app').innerHTML=`<div class="tracker-shell ${workflowUI?.selecting?'is-selecting':''}" data-page="${page}"><header class="masthead"><button type="button" class="brand" data-action="home" aria-label="Retomar, voltar ao planejamento"><span class="brandmark">${icon('resume')}</span><div class="brand-copy"><span class="brandname">Retomar</span></div></button><div class="header-actions">${['plan','agenda'].includes(page)&&!workflowUI?.selecting?`<button class="btn primary desktop-add" data-action="new">${icon('plus')} Adicionar item</button>`:''}<div class="header-tools">${planningUI?.header()||''}${syncUI?.header()||''}<button type="button" class="settings-trigger ${page==='settings'?'selected':''}" data-action="page" data-page="settings" aria-label="Configurações" title="Configurações" ${page==='settings'?'aria-current="page"':''}>${icon('gear')}</button></div></div></header>${appShortcuts()}<nav class="retomar-sections" data-swipe-scope="sections" aria-label="Seções do Retomar">${[['plan','Planejamento','list'],['bike','Bicicleta','bike'],['gym','Academia','gym']].map(([id,label,glyph])=>`<button class="retomar-section ${page===id?'active':''}" data-action="page" data-page="${id}" ${page===id?'aria-current="page"':''}>${page===id?'<span class="tab-surface" aria-hidden="true"></span>':''}${icon(glyph)} ${label}</button>`).join('')}</nav><main ${['plan','bike'].includes(page)?'data-swipe-scope="sections"':''}>${fatal?`<div class="errorbanner" role="alert">${esc(fatal)}<br>Os dados existentes serão preservados. <button data-action="raw">Baixar cópia para recuperação</button> <button data-action="page" data-page="settings">Restaurar backup</button></div>`:''}${page==='bike'?bikeUI.page():page==='gym'?gymUI.page():page==='plan'?renderPlan():page==='agenda'?renderAgenda():page==='areas'?renderAreas():page==='reminders'?planningUI.page():renderSettings()}</main></div>${['plan','agenda'].includes(page)&&!workflowUI?.selecting?`<div class="mobile-actions"><button class="btn primary" data-action="new" aria-label="Adicionar tarefa">${icon('plus')}<span>Adicionar</span></button></div>`:''}`;
+  document.querySelector('#app').innerHTML=`<div class="tracker-shell ${workflowUI?.selecting?'is-selecting':''}" data-page="${page}"><header class="masthead"><button type="button" class="brand" data-action="home" aria-label="Retomar, voltar ao planejamento"><span class="brandmark">${icon('resume')}</span><div class="brand-copy"><span class="brandname">Retomar</span></div></button><div class="header-actions">${['plan','agenda'].includes(page)&&!workflowUI?.selecting?`<button class="btn primary desktop-add" data-action="new">${icon('plus')} Adicionar item</button>`:''}<div class="header-tools">${planningUI?.header()||''}${syncUI?.header()||''}<button type="button" class="settings-trigger ${page==='settings'?'selected':''}" data-action="page" data-page="settings" aria-label="Configurações" title="Configurações" ${page==='settings'?'aria-current="page"':''}>${icon('gear')}</button></div></div></header>${appShortcuts()}<nav class="retomar-sections" data-swipe-scope="sections" aria-label="Seções do Retomar">${[['plan','Planejamento','list'],['bike','Bicicleta','bike'],['gym','Academia','gym'],['silhuetta','Silhuetta','silhuetta']].map(([id,label,glyph])=>`<button class="retomar-section ${page===id?'active':''}" data-action="page" data-page="${id}" ${page===id?'aria-current="page"':''}>${page===id?'<span class="tab-surface" aria-hidden="true"></span>':''}${icon(glyph)} ${label}</button>`).join('')}</nav><main ${['plan','bike'].includes(page)?'data-swipe-scope="sections"':''}>${fatal?`<div class="errorbanner" role="alert">${esc(fatal)}<br>Os dados existentes serão preservados. <button data-action="raw">Baixar cópia para recuperação</button> <button data-action="page" data-page="settings">Restaurar backup</button></div>`:''}${page==='bike'?bikeUI.page():page==='gym'?gymUI.page():page==='silhuetta'?'<div id="retomar-silhuetta-mount"></div>':page==='plan'?renderPlan():page==='agenda'?renderAgenda():page==='areas'?renderAreas():page==='reminders'?planningUI.page():renderSettings()}</main></div>${['plan','agenda'].includes(page)&&!workflowUI?.selecting?`<div class="mobile-actions"><button class="btn primary" data-action="new" aria-label="Adicionar tarefa">${icon('plus')}<span>Adicionar</span></button></div>`:''}`;
+  if(page==='silhuetta')silhuettaUI?.mount(document.getElementById('retomar-silhuetta-mount'));else silhuettaUI?.unmount();
   bindApp();bikeUI?.bind();gymUI?.bind();
   navigation?.record();
   syncVisualMotion();
@@ -534,6 +536,7 @@ function bindApp(){
   });
   const areaSelect=document.querySelector('#area-filter');if(areaSelect)areaSelect.onchange=async e=>{await action('area',{id:e.target.value});document.querySelector('#area-filter')?.focus({preventScroll:true})};
   document.querySelector('#app').onclick=async e=>{
+    if(e.target.closest('.retomar-silhuetta'))return;
     let b=e.target.closest('[data-action]');
     if(!b&&workflowUI?.selecting&&!e.target.closest('button,a,input,select,textarea,label')){
       b=e.target.closest('[data-drag-item]')?.querySelector(':scope > .task-head > .selection-check');
@@ -575,7 +578,7 @@ async function action(name,d={}){
   if(name==='sync')syncUI.open();
   else if(name==='move-item')moveModal(d.id);
   else if(name==='priority-filter'){priorityFilter=priorityFilter===d.priority?'all':d.priority;render()}
-  else if(name==='page'){page=['plan','gym','bike','areas','settings','reminders'].includes(d.page)?d.page:'plan';render();window.scrollTo(0,0)}
+  else if(name==='page'){if(page==='silhuetta'&&d.page!=='silhuetta'&&!silhuettaUI?.canLeave())return;page=['plan','gym','bike','silhuetta','areas','settings','reminders'].includes(d.page)?d.page:'plan';render();window.scrollTo(0,0)}
   else if(name==='area'){area=d.id;if(!['plan','agenda'].includes(page))page='plan';render()}
   else if(name==='areas'){page='areas';render();window.scrollTo(0,0)}
   else if(name==='status'){status=d.status;render()}
@@ -762,18 +765,18 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-work
 syncUI=createSyncUI({repo,syncExtra:syncExtras,icon,esc,openModal,closeModal,toast,onExport:exportBackup,onApply:next=>{state=next;fatal='';render()},isBlocked:()=>!!fatal||modalDirty});
 if(fatal)syncUI.localFailure(fatal);
 planningUI=createPlanningUI({storage,getState:()=>state,icon,esc,openModal,closeModal,toast,onChanged:()=>syncUI?.changed(),
-  onOpen:open=>{if(open){page='reminders';window.scrollTo(0,0)}render()},
+  onOpen:open=>{if(open){if(page==='silhuetta'&&!silhuettaUI?.canLeave())return;page='reminders';window.scrollTo(0,0)}render()},
   onEdit:id=>{const t=state.items[id];if(!t||t.deleted)return;if(fatal){toast('Recupere os dados antes de editar.');return}itemModal(id)},
   onClockChange:()=>{if(page==='bike'){bikeUI.refresh();return}if(page==='gym'){gymUI.refreshDate();return}if(page==='plan'||page==='agenda'){const focus=document.hasFocus()?document.activeElement:null;refreshResults();if(focus&&!focus.isConnected)restoreUIFocus(focus)}},
   onComplete:id=>{if(fatal)return;const current=state.items[id];if(!current||current.deleted)return;return mutate(s=>updateItem(s,id,{status:'done',expectedRevision:itemRevisionKey(current)},deviceId),'Tarefa concluída. O lembrete foi retirado.')}
 });
 const linkedId=new URLSearchParams(location.search).get('item'),linked=linkedId&&state.items[linkedId];if(linked&&!linked.deleted){page='plan';archiveMode=isArchived(state,linked);area=linked.areaId;if(linked.parentId)collapsedItems.delete(linked.parentId)}
-function captureView(){return {page,archiveMode,area,status,scope,query,priorityFilter,layout,groupBy,sortOrder,subitemOrder,windows:[...collections.limits]}}
+function captureView(){return {page,...(page==='silhuetta'?{silhuettaRoute:silhuettaUI?.capture()}:{}),archiveMode,area,status,scope,query,priorityFilter,layout,groupBy,sortOrder,subitemOrder,windows:[...collections.limits]}}
 function restoreView(view){
   const saved=cleanView(view);for(const key of ['layout','groupBy','sortOrder','subitemOrder'])if(!Object.hasOwn(view,key))delete saved[key];
   if(saved.groupBy)groupBy=saved.groupBy;if(saved.sortOrder)sortOrder=saved.sortOrder;if(saved.subitemOrder)subitemOrder=saved.subitemOrder;
   archiveMode=view.archiveMode===true;
-  page=view.page==='agenda'?'plan':['plan','gym','bike','settings','reminders'].includes(view.page)?view.page:'plan';
+  page=view.page==='agenda'?'plan':['plan','gym','bike','silhuetta','settings','reminders'].includes(view.page)?view.page:'plan';
   area=view.area===''||view.area==='all'||activeAreas(state).some(a=>a.id===view.area)?view.area:'all';
   status=['all','open',...Object.keys(statusLabel)].includes(view.status)?view.status:'all';
   scope=['all','overdue','today','upcoming','undated'].includes(view.scope)?view.scope:'all';
@@ -781,18 +784,20 @@ function restoreView(view){
   priorityFilter=['all',...PRIORITIES.map(p=>p.id)].includes(view.priorityFilter)?view.priorityFilter:'all';
   collapsedMatches.clear();collections.reset();
   if(Array.isArray(view.windows))for(const entry of view.windows.slice(0,1000))if(Array.isArray(entry)&&typeof entry[0]==='string'&&Number.isSafeInteger(entry[1])&&entry[1]>=0&&entry[1]<=10000)collections.limits.set(entry[0],entry[1]);
+  if(page==='silhuetta')silhuettaUI?.restore(view.silhuettaRoute);
   render();enterView();
 }
 bikeUI=createBikeUI({storage,esc,icon,openModal,closeModal,toast,render,download,deviceId,onChanged:()=>syncUI?.changed()});
 if(linkedId===BIKE_ITEM||(!linkedId&&bikeUI.hasLive()))page='bike';
 gymUI=createGymUI({storage,esc,icon,openModal,closeModal,toast,render,download,onChanged:()=>syncUI?.changed()});
+silhuettaUI=createSilhuettaUI({motion:()=>effectEnabled('pages'),onAppearance:()=>action('page',{page:'settings'}),onBack:after=>navigation?.backNested(after),onNavigate:({replace}={})=>{if(page==='silhuetta'){syncVisualMotion();if(replace)navigation?.replaceView();else navigation?.record()}}});
 bindSwipe(document.querySelector('#app'),{
-  isBlocked:()=>!!document.querySelector('dialog[open]')||document.documentElement.classList.contains('drag-active')||!!workflowUI?.selecting,
+  isBlocked:()=>!!document.querySelector('dialog[open]')||!!silhuettaUI?.modalOpen()||document.documentElement.classList.contains('drag-active')||!!workflowUI?.selecting,
   motion:()=>effectEnabled('pages'),
   canMove:(scope,delta)=>scope==='workouts'?page==='gym'&&gymUI.canSwipe(delta):scope==='sections'&&sections.includes(page)&&!!sections[sections.indexOf(page)+delta],
   onMove:async(scope,delta)=>{if(scope==='workouts')gymUI.swipe(delta);else await action('page',{page:sections[sections.indexOf(page)+delta]});enterView()}
 });
-navigation=createNavigation({capture:captureView,restore:restoreView,hasModal:()=>!!document.querySelector('dialog[open]'),canCloseModal,dismissModal:()=>closeModal(true,true)});
+navigation=createNavigation({capture:captureView,restore:restoreView,hasModal:()=>!!document.querySelector('dialog[open]'),canCloseModal,dismissModal:()=>closeModal(true,true),canLeaveView:(next)=>page!=='silhuetta'||(next.page==='silhuetta'?silhuettaUI.canRestore(next.silhuettaRoute):silhuettaUI.canLeave())});
 navigation.start();
 workflowUI=createWorkflowUI({storage,getState:()=>state,getView:captureView,getSelectable:()=>filtered().flatMap(t=>[...(!archiveMode||isArchived(state,t)?[t]:[]),...matchingSubitems(t)]),getUndo:()=>lastUndo,onUndo:undoLast,
   onRefresh:render,mutate,deviceId,openModal,closeModal,toast,esc,icon});

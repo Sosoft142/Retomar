@@ -26,7 +26,7 @@ try{
   await context.addInitScript(([key,value])=>{if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(value))},[BIKE_KEY,b]);
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(origin,{waitUntil:'domcontentloaded'});
   await page.locator('.retomar-sections [data-page="bike"]').click();
-  assert.deepEqual(await page.locator('.retomar-sections [data-page]').evaluateAll(els=>els.map(e=>e.dataset.page)),['plan','bike','gym']);
+  assert.deepEqual(await page.locator('.retomar-sections [data-page]').evaluateAll(els=>els.map(e=>e.dataset.page)),['plan','bike','gym','silhuetta']);
   assert.equal(await page.locator('.b-tabs').count(),0);
   assert.equal(await page.locator('.b-start-card [data-action="bike-retro"]').count(),1);
   assert.equal(await page.locator('.b-summary-stats').count(),1);

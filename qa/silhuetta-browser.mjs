@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile,stat,mkdir} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+import {chromium} from 'playwright';
+import {UI_KEY} from '../dist/src/repository.js';
+import {BACKGROUND_KEY} from '../dist/src/sync/background.js';
+const root=resolve('dist'),types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff':'font/woff','.webmanifest':'application/manifest+json'};
+const server=createServer(async(req,res)=>{try{let f=resolve(root,'.'+decodeURIComponent(new URL(req.url,'http://localhost').pathname));if(f!==root&&!f.startsWith(root+sep))throw Error('invalid');if((await stat(f)).isDirectory())f=resolve(f,'index.html');res.setHeader('Content-Type',types[extname(f)]||'application/octet-stream');res.end(await readFile(f))}catch{res.statusCode=404;res.end('not found')}});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({channel:'chrome',headless:true,args:['--no-sandbox']});
+await mkdir('qa/silhuetta-browser-output',{recursive:true});
+try{for(const width of [360,1280]){
+ const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600,serviceWorkers:'block',locale:'pt-BR',timezoneId:'America/Sao_Paulo'});
+ await context.route('**/*',r=>r.request().url().startsWith(origin)||r.request().url().startsWith('data:')?r.continue():r.abort());
+ const data={version:7,meta:{updatedAt:'2026-12-25T12:00:00Z',historyMigratedV23:true},profile:{startDate:'2026-12-20'},macros:{},measurements:{},metricEntries:{old:{metric:'weight',value:67,date:'2026-12-25',note:'Amostra fictícia',updatedAt:'2026-12-25T12:00:00Z'},waist:{metric:'waist',value:76,date:'2026-12-25',note:'',updatedAt:'2026-12-25T12:00:00Z'}},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementFrequency:'weekly'},nutritionLogs:{}};
+ await context.addInitScript(({data,UI_KEY,BACKGROUND_KEY})=>{
+  localStorage.setItem('silhueta.app.v1',JSON.stringify(data));
+  localStorage.setItem(UI_KEY,JSON.stringify({visualVersion:3,perSection:true,profiles:{silhuetta:{accent:'ruby',surface:'clear',rounding:'round',motion:'strong',depth:'medium',blur:'light'}}}));
+  localStorage.setItem(BACKGROUND_KEY,JSON.stringify({silhuetta:{pattern:3,palette:'aurora',speed:300,power:60,grain:20,diff:5}}));
+ },{data,UI_KEY,BACKGROUND_KEY});
+ const page=await context.newPage(),errors=[];page.on('pageerror',err=>errors.push(err.message));await page.goto(origin,{waitUntil:'domcontentloaded'});
+ await page.locator('.retomar-sections [data-page=silhuetta]').click();
+ const component=page.locator('.retomar-silhuetta');await component.locator('#main .metric-tile').first().waitFor();
+ assert.equal(await page.locator('html').getAttribute('data-accent'),'ruby');
+ assert.equal(await page.locator('html').getAttribute('data-surface'),'clear');
+ const style=await component.locator('.metric-tile').first().evaluate(el=>({color:getComputedStyle(el).backgroundColor,radius:getComputedStyle(el).borderRadius,blur:getComputedStyle(el).backdropFilter}));
+ assert.match(style.color,/rgba\(255, 255, 255, 0\.25\)/);assert.equal(style.radius,'23px');assert.equal(style.blur,'blur(6px)');
+ const sample=()=>page.locator('.ambient-background canvas').evaluate(c=>Array.from(c.getContext('2d').getImageData(Math.round(c.width/2),Math.round(c.height/2),1,1).data));
+ const first=await sample();await page.waitForTimeout(450);assert.notDeepEqual(await sample(),first);
+ assert.equal(await page.locator('.ambient-background').evaluate(el=>el.style.opacity),'0.6');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ await page.screenshot({path:'qa/silhuetta-browser-output/home-'+width+'.png',fullPage:true});
+ await component.locator('#desktopNav [data-view=measure]').click();
+ await component.locator('#quickMetric').selectOption('waist');await component.locator('#quickValue').fill('75');await component.locator('#quickDate').fill('2026-12-27');await component.locator('#quickForm button:has-text("Salvar")').click();
+ await component.locator('#desktopNav [data-view=trends]').click();await component.locator('.chart-svg').first().waitFor();
+ assert.equal(await component.locator('.chart-point').count()>=3,true);
+ assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('silhueta.app.v1')).metricEntries.old.value),67);
+ await page.screenshot({path:'qa/silhuetta-browser-output/trends-'+width+'.png',fullPage:true});
+ await component.locator('#desktopNav [data-view=nutrition]').click();await component.locator('#nutritionForm').waitFor();
+ await page.screenshot({path:'qa/silhuetta-browser-output/nutrition-'+width+'.png',fullPage:true});
+ await component.locator('[aria-label="Configurações do Silhuetta"]').click();await component.locator('#measurementScheduleForm').waitFor({state:'attached'});
+ await component.locator('#syncTrigger').click();await component.locator('#syncModal').waitFor({state:'visible'});await page.screenshot({path:'qa/silhuetta-browser-output/sync-'+width+'.png'});await component.locator('#syncModal [data-action=closeSync]').last().click();await component.locator('#syncModal').waitFor({state:'hidden'});
+ assert.deepEqual(errors,[]);
+ await page.locator('.retomar-sections [data-page=bike]').click();assert.equal(await component.count(),0);await page.locator('.retomar-sections [data-page=silhuetta]').click();assert.equal(await component.count(),1);
+ console.log(width+'px: registros, gráficos, nutrição, sincronização, fundo e layout conferidos');
+ await context.close();
+}}finally{await browser.close();server.close()}

@@ -2132,3 +2132,12 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 
 
 .bg-close{position:fixed;bottom:32px;left:50%;transform:translateX(-50%);z-index:9999;background:#fff!important;color:#173349!important;white-space:nowrap}
+
+/* Quatro áreas principais; a guia Silhuetta usa o mesmo fundo e preferências. */
+.retomar-section{min-width:0}
+.tracker-shell[data-page=silhuetta] .retomar-sections{margin-bottom:var(--section-gap)}
+@media(max-width:650px){
+ .retomar-sections{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ .retomar-section{flex-direction:column;gap:4px;padding:8px 3px;font-size:clamp(10px,2.9vw,13px);line-height:1.15;white-space:nowrap}
+ .retomar-section svg{width:18px;height:18px}
+}
