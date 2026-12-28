@@ -14,10 +14,10 @@ import {createGymUI} from './gym-ui.js';
 import {clearRetiredPreferences} from './retired-preferences.js';
 import {captureChange,undoChange,cleanView} from './workflows.js';
 import {createWorkflowUI} from './workflow-ui.js';
-import {buildSettingsCategories,rememberMarkup,updateMarkup,updateFilterIndicator,taskAppearance,priorityIndicator,areaIndicator} from './rendering.js';
+import {renderViewSelection,viewChoices,buildSettingsCategories,rememberMarkup,updateMarkup,updateFilterIndicator,taskAppearance,priorityIndicator,areaIndicator} from './rendering.js';
 import {createNavigation} from './navigation.js';
 import {CollectionWindow} from './collections.js';
-import {groupPlanningItems,COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,stamp,updateItem,deleteItem,removeArea,groupItems,matchingItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
+import {createChildLookup,groupPlanningItems,COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,stamp,updateItem,deleteItem,removeArea,groupItems,matchingItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
 import {Repository,browserStorage,DATA_KEY,UI_KEY,DEVICE_KEY} from './repository.js';
 import {bindDrag} from './drag.js';
 import {createSyncUI} from './sync/ui.js';
@@ -25,7 +25,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.17.7';
+const VERSION='1.17.8';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -52,7 +52,8 @@ for(const key of ['dayLayout','dayStatus','expandedItems'])delete ui[key];
 let archiveMode=false;
 let page='plan',area='all',status='all',scope='all',query='',priorityFilter='all',sortOrder=['manual','priority','date','title','newest'].includes(ui.order)?ui.order:'manual',toastTimer,returnFocus,modalDirty=false;
 let deadlines=null;
-let childIndex=new Map(),indexedState=null,indexedArchive=null,viewItems=null,viewFiltered=null;
+const lookupChildren=createChildLookup();
+let viewItems=null,viewFiltered=null;
 function beginView(){const now=new Date();deadlines=createDeadlineContext(now,planningUI?.timeZone());viewItems=null;viewFiltered=null;planningUI?.beginRender(now);}
 const collapsedItems=new Set(Array.isArray(ui.collapsedItems)?ui.collapsedItems.filter(id=>Object.hasOwn(state.items,id)&&!state.items[id].deleted&&!state.items[id].parentId):[]),collapsedMatches=new Set();
 let subitemOrder=['manual','priority','date','title','newest'].includes(ui.subitemOrder)?ui.subitemOrder:'manual';
@@ -373,34 +374,13 @@ function render(){
 function taskAreas(){return [{id:'',name:'Sem área',color:'#64748b'},...activeAreas(state)]}
 function areaTabs(){return `<section class="area-selector" aria-label="Filtrar por área"><div class="field"><label class="sr-only" for="area-filter">Área</label><select id="area-filter"><option value="all" ${area==='all'?'selected':''}>Todas as áreas</option>${taskAreas().map(a=>`<option value="${esc(a.id)}" ${area===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div></section>`}
 
-function indexChildren(){const archived=archiveMode&&['plan','agenda'].includes(page);if(indexedState===state&&indexedArchive===archived)return;indexedState=state;indexedArchive=archived;childIndex=new Map();for(const t of (archived?archivedItems(state):visibleItems(state)))if(t.parentId){if(!childIndex.has(t.parentId))childIndex.set(t.parentId,[]);childIndex.get(t.parentId).push(t)}}
-function childrenOf(id){
-  indexChildren();
-  return childIndex.get(id)||[];
-}
+function childrenOf(id){return lookupChildren(state,archiveMode&&['plan','agenda'].includes(page),id)}
 function persistSubitems(){delete ui.expandedItems;delete ui.dayLayout;delete ui.dayStatus;ui.collapsedItems=[...collapsedItems].filter(id=>state.items[id]&&!state.items[id].deleted&&!state.items[id].parentId).slice(-500);saveUI('collapsedItems')}
 function filterOptions(){return {status,scope,query,priority:priorityFilter,order:sortOrder,today:today(),isOverdue:isTaskOverdue}}
 function isExpanded(t){return !collapsedItems.has(t.id)||(filtersActive()&&!collapsedMatches.has(t.id))}
 function matchingSubitems(t){const children=childrenOf(t.id),options=filterOptions();return (!filtersActive()||selectItems([t],options).length>0)?children:selectItems(children,options)}
 function areaItems(){return viewItems??=(archiveMode?archivedItems(state):visibleItems(state)).filter(t=>area==='all'||t.areaId===area)}
-const viewChoices={
-  group:[['none','Sem agrupamento'],['area','Área'],['priority','Prioridade'],['date','Prazo']],
-  order:[['manual','Minha ordem'],['priority','Prioridade'],['date','Data'],['title','Título'],['newest','Mais recentes']],
-  status:[['all','Todos'],['open','Em aberto'],['pending','Pendente'],['doing','Em andamento'],['done','Concluído'],['canceled','Cancelado']],
-  scope:[['all','Com e sem data'],['overdue','Atrasados'],['today','Hoje'],['upcoming','Próximos'],['undated','Sem data']],
-  priority:[['all','Todas'],...PRIORITIES.map(p=>[p.id,p.label])]
-};
-function viewSelection(){
-  const selected=[];
-  const chip=(key,label)=>`<button type="button" class="filter-chip" data-action="remove-filter" data-filter="${key}" aria-label="Remover filtro: ${esc(label)}">${esc(label)}${icon('close')}</button>`;
-  if(query.trim())selected.push(chip('query','Busca: '+query.trim()));
-  if(status!=='all')selected.push(chip('status',viewChoices.status.find(([id])=>id===status)?.[1]));
-  if(scope!=='all')selected.push(chip('scope',viewChoices.scope.find(([id])=>id===scope)?.[1]));
-  if(priorityFilter!=='all')selected.push(chip('priority','Prioridade '+viewChoices.priority.find(([id])=>id===priorityFilter)?.[1]?.toLocaleLowerCase('pt-BR')));
-  const label=(choices,value)=>choices.find(([id])=>id===value)?.[1];
-  const organization=[groupBy!=='none'?'Agrupado por '+label(viewChoices.group,groupBy).toLocaleLowerCase('pt-BR'):'',sortOrder!=='manual'?'Itens: '+label(viewChoices.order,sortOrder):'',subitemOrder!=='manual'?'Subitens: '+label(viewChoices.order,subitemOrder):''].filter(Boolean);
-  return `<div id="view-selection" class="view-selection" aria-label="Visualização atual"><div class="active-filters" ${selected.length?'':'hidden'}>${selected.join('')}</div><p class="organization-summary">${organization.map(esc).join(' · ')}</p></div>`;
-}
+function viewSelection(){return renderViewSelection({query,status,scope,priorityFilter,groupBy,sortOrder,subitemOrder},esc,icon)}
 function controls(){
   const count=[status!=='all',scope!=='all',priorityFilter!=='all'].filter(Boolean).length;
   const ordered=groupBy!=='none'||sortOrder!=='manual'||subitemOrder!=='manual';

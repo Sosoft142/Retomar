@@ -56,3 +56,22 @@ export function buildSettingsCategories(root,openSettingsCategories,icon){
     while(card.firstChild)details.append(card.firstChild);card.append(details);
   });
 }
+
+export const viewChoices={
+  group:[['none','Sem agrupamento'],['area','Área'],['priority','Prioridade'],['date','Prazo']],
+  order:[['manual','Minha ordem'],['priority','Prioridade'],['date','Data'],['title','Título'],['newest','Mais recentes']],
+  status:[['all','Todos'],['open','Em aberto'],['pending','Pendente'],['doing','Em andamento'],['done','Concluído'],['canceled','Cancelado']],
+  scope:[['all','Com e sem data'],['overdue','Atrasados'],['today','Hoje'],['upcoming','Próximos'],['undated','Sem data']],
+  priority:[['all','Todas'],...PRIORITIES.map(p=>[p.id,p.label])]
+};
+export function renderViewSelection({query,status,scope,priorityFilter,groupBy,sortOrder,subitemOrder},esc,icon){
+  const selected=[];
+  const chip=(key,label)=>`<button type="button" class="filter-chip" data-action="remove-filter" data-filter="${key}" aria-label="Remover filtro: ${esc(label)}">${esc(label)}${icon('close')}</button>`;
+  if(query.trim())selected.push(chip('query','Busca: '+query.trim()));
+  if(status!=='all')selected.push(chip('status',viewChoices.status.find(([id])=>id===status)?.[1]));
+  if(scope!=='all')selected.push(chip('scope',viewChoices.scope.find(([id])=>id===scope)?.[1]));
+  if(priorityFilter!=='all')selected.push(chip('priority','Prioridade '+viewChoices.priority.find(([id])=>id===priorityFilter)?.[1]?.toLocaleLowerCase('pt-BR')));
+  const label=(choices,value)=>choices.find(([id])=>id===value)?.[1];
+  const organization=[groupBy!=='none'?'Agrupado por '+label(viewChoices.group,groupBy).toLocaleLowerCase('pt-BR'):'',sortOrder!=='manual'?'Itens: '+label(viewChoices.order,sortOrder):'',subitemOrder!=='manual'?'Subitens: '+label(viewChoices.order,subitemOrder):''].filter(Boolean);
+  return `<div id="view-selection" class="view-selection" aria-label="Visualização atual"><div class="active-filters" ${selected.length?'':'hidden'}>${selected.join('')}</div><p class="organization-summary">${organization.map(esc).join(' · ')}</p></div>`;
+}

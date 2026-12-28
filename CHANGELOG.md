@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.17.8
+
+- Silhuetta com módulo próprio para datas e histórico de medidas. Planejamento com consulta de subitens e exibição de filtros separadas do controlador principal.
+
 ## 1.17.7
 
 - Planejamento por área com menos varreduras da lista, índice de subitens sob demanda, categorias de configurações separadas e cabeçalho compacto da Academia em telas estreitas.
