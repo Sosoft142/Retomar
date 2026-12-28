@@ -160,7 +160,7 @@ export function selectMovePeers(s,id,{area='all',groupBy='none',priorityBoard=fa
   return matches.filter(t=>t.parentId===current.parentId&&(current.parentId?true:priorityBoard?t.priority===current.priority:groupBy==='area'?t.areaId===current.areaId:true));
 }
 export function selectPlanningItems(items,options={},parents=items){
-  const matched=selectItems(items,options),ids=new Set(matched.map(t=>t.parentId||t.id));
+  const matched=matchingItems(items,options),ids=new Set(matched.map(t=>t.parentId||t.id));
   return selectItems(parents.filter(t=>!t.parentId&&ids.has(t.id)),{order:options.order||'date'});
 }
 export function groupItems(items,today,isOverdue=t=>t.date<today){const out={overdue:[],today:[],upcoming:[],undated:[],closed:[]};for(const t of items){const key=!openItem(t)?'closed':!t.date?'undated':isOverdue(t)?'overdue':t.date===today?'today':'upcoming';out[key].push(t)}for(const key in out)out[key]=selectItems(out[key],{order:'date'});return out}
@@ -174,8 +174,12 @@ function searchableText(item){
   if(text.length<=1024)searchTextCache.set(item,{title:item.title,notes:item.notes,text});else searchTextCache.delete(item);
   return text;
 }
-export function selectItems(items,{status='all',scope='all',query='',priority='all',order='date',today,isOverdue=t=>!!t.date&&t.date<today&&openItem(t)}={}){
+export function matchingItems(items,{status='all',scope='all',query='',priority='all',today,isOverdue=t=>!!t.date&&t.date<today&&openItem(t)}={}){
   const q=query.trim().toLocaleLowerCase('pt-BR');const result=items.filter(t=>!t.deleted&&(status==='all'||(status==='open'?openItem(t):status==='closed'?!openItem(t):t.status===status))&&(priority==='all'||t.priority===priority)&&(!q||searchableText(t).includes(q))&&(scope==='all'||(scope==='undated'?!t.date:scope==='today'?t.date===today:scope==='overdue'?isOverdue(t):!!t.date&&t.date>today&&openItem(t))));
+  return result;
+}
+export function selectItems(items,options={}){
+  const {order='date'}=options,result=matchingItems(items,options);
   const byDate=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'23:59').localeCompare(b.time||'23:59');const byPriority=(a,b)=>PRIORITIES.findIndex(p=>p.id===a.priority)-PRIORITIES.findIndex(p=>p.id===b.priority);
   return result.sort((a,b)=>(order==='manual'?a.order-b.order:order==='title'?a.title.localeCompare(b.title,'pt-BR'):order==='newest'?b.createdAt.localeCompare(a.createdAt):order==='priority'?byPriority(a,b)||a.order-b.order||byDate(a,b):byDate(a,b)||byPriority(a,b))||a.id.localeCompare(b.id));
 }

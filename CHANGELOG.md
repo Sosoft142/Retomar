@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.17.6
+
+- Fundos animados em Worker com renderizador compartilhado, carregamento sob demanda do Silhuetta, busca e sincronização otimizadas.
+
 ## 1.17.5
 
 - Remove código e estilos de navegação e aparência legada do Silhuetta independente, mantendo seus dados e a guia integrada.

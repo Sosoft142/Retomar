@@ -21,6 +21,7 @@ export function createWorkflowUI({getState,getView,getSelectable,getUndo,onUndo,
     const view=getView();if(!['plan','agenda'].includes(view.page)){selected.clear();selecting=false;}
     const key=JSON.stringify(cleanView(view));
     if(viewKey&&key!==viewKey)selected.clear();viewKey=key;
+    if(!selected.size)return;
     const allowed=new Set(getSelectable().map(t=>t.id));
     for(const id of selected)if(!allowed.has(id))selected.delete(id);
   }

@@ -65,3 +65,17 @@ test('janelas preservam mudanças independentes e metadados do fundo',async()=>{
   change(a,'palette','coral');a.sync('bike',{},true);assert.equal(allocations,1);assert.equal(draws,2);
  }finally{w.close();if(oldWindow===undefined)delete globalThis.window;else globalThis.window=oldWindow;if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument}
 });
+
+test('uma rodada reaproveita somente a primeira leitura, nunca a verificação ou a escrita',async()=>{
+ const {companionReader}=await import('../dist/src/sync/companions.js');
+ let calls=0;
+ const next=companionReader({request:async()=>({public:false,revision:++calls})});
+ const a=next(),b=next();
+ assert.equal((await a.request('/gists/a')).revision,1);
+ assert.equal((await a.request('/gists/a')).revision,2);
+ assert.equal((await b.request('/gists/a')).revision,2);
+ assert.equal((await b.request('/gists/a')).revision,3);
+ await b.request('/gists/a',{method:'PATCH'});
+ assert.equal((await next().request('/gists/a')).revision,5);
+ assert.equal((await next().request('/gists/b')).revision,6);
+});
