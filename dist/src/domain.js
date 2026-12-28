@@ -200,3 +200,22 @@ export function selectItems(items,options={}){
   return result.sort((a,b)=>(order==='manual'?a.order-b.order:order==='title'?a.title.localeCompare(b.title,'pt-BR'):order==='newest'?b.createdAt.localeCompare(a.createdAt):order==='priority'?byPriority(a,b)||a.order-b.order||byDate(a,b):byDate(a,b)||byPriority(a,b))||a.id.localeCompare(b.id));
 }
 export function restoreSnapshot(current,candidate,deviceId){const next=structuredClone(validateState(candidate));next.clock=Math.max(current.clock,next.clock);for(const kind of ['areas','items']){for(const [id,entity] of Object.entries(current[kind]))if(!next[kind][id])next[kind][id]={...structuredClone(entity),deleted:true};for(const entity of Object.values(next[kind])){entity.revision=stamp(next,deviceId);if(kind==='items')delete entity.fieldRevisions}}next.updatedAt=new Date().toISOString();return validateState(next)}
+
+// O repositório substitui o estado após cada transação.
+export function createChildLookup(){
+  let indexedState,indexedArchive;
+  const children=new Map();
+  return (state,archived,id)=>{
+    if(state!==indexedState||archived!==indexedArchive){
+      children.clear();
+      for(const item of (archived?archivedItems(state):visibleItems(state))){
+        if(!item.parentId)continue;
+        if(!children.has(item.parentId))children.set(item.parentId,[]);
+        children.get(item.parentId).push(item);
+      }
+      indexedState=state;
+      indexedArchive=archived;
+    }
+    return children.get(id)||[];
+  };
+}
