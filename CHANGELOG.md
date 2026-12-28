@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.17.10
+
+- Silhuetta aguarda os dois estilos antes de exibir os cartões e oferece nova tentativa se o carregamento falhar.
+
 ## 1.17.9
 
 - Janelas e formulários de tarefas e áreas separados do controlador principal. A ordenação de subitens continua funcionando após atualizar a busca.

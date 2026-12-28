@@ -38,8 +38,18 @@ try{for(const width of [320,360,390,1280]){
  assert(searchGeometry.iconVisible&&searchGeometry.iconInset>=8&&searchGeometry.left>=30&&searchGeometry.right>=8&&searchGeometry.gap>=4&&searchGeometry.center<=1&&searchGeometry.width>=42&&Math.abs(searchGeometry.areaHeight-searchGeometry.boxHeight)<=1,JSON.stringify(searchGeometry));
  await search.fill('teste');assert.equal(await search.inputValue(),'teste');await search.fill('');await search.blur();
  await page.screenshot({path:'qa/silhuetta-browser-output/plan-'+width+'.png'});
- await page.locator('.retomar-sections [data-page=silhuetta]').click();
- const component=page.locator('.retomar-silhuetta');await component.locator('#main .metric-tile').first().waitFor();
+ // Hold one stylesheet until the unstyled frame has been checked.
+ let releaseStyle;
+ const gate=new Promise(resolve=>{releaseStyle=resolve});
+ await page.route('**/silhuetta/retomar.css',async route=>{await gate;await route.continue()},{times:1});
+ const component=page.locator('.retomar-silhuetta');
+ const firstTile=component.locator('#main .metric-tile').first();
+ try{
+   await page.locator('.retomar-sections [data-page=silhuetta]').click();
+   await firstTile.waitFor({state:'attached'});
+   assert.equal(await firstTile.isVisible(),false,'Cartão visível antes do CSS');
+ }finally{releaseStyle()}
+ await firstTile.waitFor();
  assert.equal(await component.locator('.silh-head h1').textContent(),'Silhuetta');
  assert.deepEqual(await component.locator('.silh-head h1').evaluate(titleStyle),planHeading);
  assert.doesNotMatch(await component.locator('#main').textContent(),/Seu progresso|Minhas medidas|Como acompanhar suas medidas/);
