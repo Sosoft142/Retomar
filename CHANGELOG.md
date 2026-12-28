@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.17.11
+
+- Silhuetta usa os scripts e estilos já instalados com a versão atual, sem aguardar a rede ao trocar de guia.
+
 ## 1.17.10
 
 - Silhuetta aguarda os dois estilos antes de exibir os cartões e oferece nova tentativa se o carregamento falhar.
