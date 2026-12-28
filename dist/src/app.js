@@ -27,7 +27,7 @@ import {createModalController,checkForm,submitOnce,refreshSelectHint,restoreUIFo
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.17.9';
+const VERSION='1.17.10';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});

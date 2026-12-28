@@ -49,6 +49,42 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
       get layer(){return current?.layer},get applying(){return applying},get moving(){return false}
     };
   }
+  // Shadow DOM stylesheets can load again whenever the host is reattached.
+  function attachStyled(container){
+    const links=[...shadow.querySelectorAll('link[rel="stylesheet"]')];
+    const notice=document.createElement('div');
+    notice.setAttribute('role','status');
+    notice.textContent='Carregando Silhuetta…';
+    host.style.display='none';
+    // An error response can still create an empty or inaccessible sheet.
+    function loaded(link){
+      try{return Boolean(link.sheet?.cssRules.length)}catch{return false}
+    }
+    function reveal(){
+      if(!active||host.parentNode!==container||!links.every(loaded))return;
+      notice.remove();
+      host.style.removeProperty('display');
+    }
+    function failed(){
+      if(!active||host.parentNode!==container)return;
+      const retry=document.createElement('button');
+      retry.type='button';
+      retry.className='btn secondary';
+      retry.textContent='Tentar carregar o Silhuetta novamente';
+      retry.onclick=()=>{
+        host.remove();
+        for(const link of links)if(!loaded(link))link.replaceWith(link.cloneNode());
+        attachStyled(container);
+      };
+      notice.replaceChildren(retry);
+    }
+    for(const link of links){
+      link.onload=()=>loaded(link)?reveal():failed();
+      link.onerror=failed;
+    }
+    container.replaceChildren(notice,host);
+    reveal();
+  }
   function initialize(){
     host=document.createElement('section');host.className='retomar-silhuetta';host.setAttribute('aria-label','Silhuetta');
     shadow=host.attachShadow({mode:'open'});
@@ -79,7 +115,7 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
     ready=true;
   }
   return {
-    mount(container){if(!container)return;active=true;if(!host)initialize();container.append(host);
+    mount(container){if(!container)return;active=true;if(!host)initialize();attachStyled(container);
       if(pendingRoute){engine.restore(pendingRoute);pendingRoute=null;}engine.reactivate();refreshSyncButton();},
     unmount(){active=false;if(host?.isConnected)host.remove()},
     openSync(){if(active&&engine)engine.openSync()},
