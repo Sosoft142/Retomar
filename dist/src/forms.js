@@ -65,3 +65,17 @@ export function restoreUIFocus(previous,root=document){
   target||=[...root.querySelectorAll('.view-tab, .settings-trigger')].find(visible);
   target?.focus({preventScroll:true});return target||null;
 }
+
+export function createModalController({icon,esc,action,getNavigation,getSync,syncVisualMotion}){
+  let modalDirty=false,returnFocus;
+  function markDirty(){modalDirty=true}
+  function openModal(title,body,{id='',className=''}={}){returnFocus=document.activeElement;modalDirty=false;const root=document.querySelector('#dialog-root');root.innerHTML=`<dialog ${id?`id="${esc(id)}"`: ''} ${className?`class="${esc(className)}"`: ''} role="dialog" aria-labelledby="modal-title"><div class="dialoghead"><button type="button" class="iconbtn" id="modal-home" aria-label="Voltar ao planejamento">${icon('resume')}</button><h2 id="modal-title" tabindex="-1">${title}</h2><button class="iconbtn" id="close-modal" aria-label="Fechar formulário">${icon('close')}</button></div><div class="dialogbody">${body}</div></dialog>`;const dialog=root.querySelector('dialog');root.querySelectorAll('form').forEach(bindFormErrors);const initialField=dialog.querySelector('[autofocus]');if(initialField&&window.matchMedia('(pointer: coarse)').matches)initialField.removeAttribute('autofocus');
+    if(!dialog.querySelector('[autofocus]'))root.querySelector('#modal-title').setAttribute('autofocus','');
+    dialog.showModal();root.querySelector('#modal-home').onclick=()=>action('home');getNavigation()?.modalOpened();root.querySelectorAll('select[data-full-value]').forEach(bindSelectHint);root.querySelector('#close-modal').onclick=()=>closeModal();dialog.addEventListener('cancel',e=>{e.preventDefault();closeModal()});dialog.addEventListener('input',markDirty);dialog.addEventListener('change',markDirty);dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});syncVisualMotion();return root}
+  function canCloseModal(){return !modalDirty||confirm('Descartar as alterações deste formulário?')}
+  function closeModal(force=false,fromHistory=false){if(!force&&!canCloseModal())return false;const dialog=document.querySelector('#dialog-root dialog');if(!dialog)return true;dialog.close();document.querySelectorAll('.is-editing').forEach(el=>el.classList.remove('is-editing'));document.querySelector('#dialog-root').innerHTML='';modalDirty=false;if(!fromHistory)getNavigation()?.modalClosed();restoreUIFocus(returnFocus);syncVisualMotion();getSync()?.cancelConnection();getSync()?.resume();return true}
+  return {openModal,closeModal,canCloseModal,markDirty,
+    get dirty(){return modalDirty},
+    get returnFocus(){return returnFocus}
+  };
+}

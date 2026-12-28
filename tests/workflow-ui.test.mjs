@@ -175,7 +175,15 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       const raw=w.localStorage.getItem(DATA_KEY),selector='[data-action="expand-item"][data-id="p"]';await click(selector);assert.equal(w.document.querySelector('[data-drag-item="c"]'),null);assert.deepEqual(JSON.parse(w.localStorage.getItem(UI_KEY)).collapsedItems,['p']);await click(selector);assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.localStorage.getItem(DATA_KEY),raw);
     });
     await t.test('busca por subitem mantém o principal e abre as etapas correspondentes',async()=>{
-      await click('[data-action="expand-item"][data-id="p"]');const input=node('#search-input');input.focus();fill('#search-input','Teste c');await settle();assert.equal(w.document.activeElement.id,'search-input');assert.equal(w.document.querySelectorAll('[data-root-item]').length,1);assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);await click('[data-action="clear"]');await click('[data-action="expand-item"][data-id="p"]');
+      await click('[data-action="expand-item"][data-id="p"]');const input=node('#search-input');input.focus();fill('#search-input','Teste c');await settle();assert.equal(w.document.activeElement.id,'search-input');assert.equal(w.document.querySelectorAll('[data-root-item]').length,1);assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);
+      const order=node('#suborder-p').value;
+      const next=order==='title'?'date':'title';
+      fill('#suborder-p',next);await settle();
+      assert.equal(JSON.parse(w.localStorage.getItem(UI_KEY)).subitemOrder,next);
+      assert.equal(node('#suborder-p').value,next);
+      assert.equal(w.document.activeElement.id,'suborder-p');
+      fill('#suborder-p',order);await settle();
+      await click('[data-action="clear"]');await click('[data-action="expand-item"][data-id="p"]');
     });
     await t.test('buscar o principal revela seus subitens com títulos diferentes em todos os formatos',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY),selector='[data-action="expand-item"][data-id="p"]';
