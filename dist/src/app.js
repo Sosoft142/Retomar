@@ -806,7 +806,9 @@ function mountSilhuetta(){
   silhuettaUI=createSilhuettaUI({motion:()=>effectEnabled('pages'),onAppearance:()=>action('page',{page:'settings'}),onBack:after=>navigation?.backNested(after),onNavigate:({replace}={})=>{if(page==='silhuetta'){syncVisualMotion();if(replace)navigation?.replaceView();else navigation?.record()}}});
   if(page!=='silhuetta')return;
   if(pendingRoute)silhuettaUI.restore(pendingRoute);
-  silhuettaUI.mount(document.getElementById('retomar-silhuetta-mount'));
+  const container=document.getElementById('retomar-silhuetta-mount');
+  container.replaceChildren();
+  silhuettaUI.mount(container);
   navigation?.replaceView();
   if(pendingAction)silhuettaUI[pendingAction]();
  }).catch(()=>{
