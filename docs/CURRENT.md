@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.17.10**, cache offline **v110**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.17.11**, cache offline **v111**. Produção: https://sosoft142.github.io/Retomar/
+- Silhuetta usa os scripts e estilos já instalados com a versão atual, sem aguardar a rede ao trocar de guia.
 - Silhuetta aguarda os dois estilos antes de exibir os cartões e oferece nova tentativa se o carregamento falhar.
 - Janelas e formulários de tarefas e áreas separados do controlador principal. A ordenação de subitens continua funcionando após atualizar a busca.
 - Silhuetta com módulo próprio para datas e histórico de medidas. Planejamento com consulta de subitens e exibição de filtros separadas do controlador principal.

@@ -57,3 +57,13 @@ test('entrada HTML aponta para a versão atual e preserva o caminho offline',()=
 });
 
 test('offline ignora outro aplicativo e não usa arquivos de caches globais',async()=>{const f=fixture({offline:true,entries:new Map([[scope+'secret.json',{body:'other cache'}]])});assert.equal(await f.get('https://example.test/Estante/'),undefined);assert.equal((await f.get('secret.json')).type,'error');});
+
+test('Silhuetta abre com os recursos instalados e recupera ausentes pela rede',async()=>{
+ const paths=['src/silhuetta-ui.js','src/silhuetta/engine.js','silhuetta/layout.css','silhuetta/retomar.css'];
+ const cached={body:'instalado'},f=fixture({entries:new Map(paths.map(path=>[scope+path,cached]))});
+ for(const path of paths)assert.equal(await f.get(path),cached);
+ assert.equal(f.requests.length,0);
+ assert.equal(await f.get('src/silhuetta/metrics.js'),f.response);
+ assert.equal(f.requests.length,1);
+ assert.deepEqual(f.writes,[scope+'src/silhuetta/metrics.js']);
+});
