@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.17.9
+
+- Janelas e formulários de tarefas e áreas separados do controlador principal. A ordenação de subitens continua funcionando após atualizar a busca.
+
 ## 1.17.8
 
 - Silhuetta com módulo próprio para datas e histórico de medidas. Planejamento com consulta de subitens e exibição de filtros separadas do controlador principal.

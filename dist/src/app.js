@@ -1,3 +1,5 @@
+import {createPlanningEditors} from './planning-editors.js';
+import {bindAppEvents,bindWindowEvents} from './app-events.js';
 import {BACKGROUND_KEY,syncBackgrounds} from './sync/background.js';
 import {createBackground} from './background.js';
 import {createBikeUI} from './bike-ui.js';
@@ -17,15 +19,15 @@ import {createWorkflowUI} from './workflow-ui.js';
 import {renderViewSelection,viewChoices,buildSettingsCategories,rememberMarkup,updateMarkup,updateFilterIndicator,taskAppearance,priorityIndicator,areaIndicator} from './rendering.js';
 import {createNavigation} from './navigation.js';
 import {CollectionWindow} from './collections.js';
-import {createChildLookup,groupPlanningItems,COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,stamp,updateItem,deleteItem,removeArea,groupItems,matchingItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
+import {createChildLookup,groupPlanningItems,COLORS,PRIORITIES,STATUS_LABELS,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,stamp,updateItem,groupItems,matchingItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
 import {Repository,browserStorage,DATA_KEY,UI_KEY,DEVICE_KEY} from './repository.js';
 import {bindDrag} from './drag.js';
 import {createSyncUI} from './sync/ui.js';
-import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refreshSelectHint,fitTextArea,resizeTextArea,restoreUIFocus} from './forms.js';
+import {createModalController,checkForm,submitOnce,refreshSelectHint,restoreUIFocus} from './forms.js';
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.17.8';
+const VERSION='1.17.9';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -50,7 +52,7 @@ try{const savedUI=JSON.parse(storage.getItem(UI_KEY)||'{}');ui={...ui,...savedUI
 ui=normalizeAppearanceUI(ui);
 for(const key of ['dayLayout','dayStatus','expandedItems'])delete ui[key];
 let archiveMode=false;
-let page='plan',area='all',status='all',scope='all',query='',priorityFilter='all',sortOrder=['manual','priority','date','title','newest'].includes(ui.order)?ui.order:'manual',toastTimer,returnFocus,modalDirty=false;
+let page='plan',area='all',status='all',scope='all',query='',priorityFilter='all',sortOrder=['manual','priority','date','title','newest'].includes(ui.order)?ui.order:'manual',toastTimer;
 let deadlines=null;
 const lookupChildren=createChildLookup();
 let viewItems=null,viewFiltered=null;
@@ -413,11 +415,11 @@ function openViewOptions(kind){
   root.querySelector('#cancel-view-options').onclick=()=>closeModal();
   root.querySelector('#reset-view-filters')?.addEventListener('click',()=>{
     for(const [id] of fields)root.querySelector('#'+id).value='all';
-    modalDirty=true;
+    dialogs.markDirty();
   });
   root.querySelector('#reset-view-order')?.addEventListener('click',()=>{
     for(const [id] of fields)root.querySelector('#'+id).value=id==='group-by'?'none':'manual';
-    modalDirty=true;
+    dialogs.markDirty();
   });
   root.querySelector('form').onsubmit=submitOnce(async e=>{
     if(!checkForm(e.target))return;
@@ -498,24 +500,10 @@ function backupSection(){return `<div class="settings-backup"><h3>Cópia de segu
 function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${installSection()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha um visual único ou personalize cada guia.</p></div></div>${lookFields()}<p class="field-help">Cada aparelho respeita o movimento reduzido do sistema.</p></section>${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Toque no título, na área, no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. No fim do formulário de uma nova tarefa, abra Criar ou editar áreas. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha o agrupamento e a ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section></div><p class="version">Retomar · Versão ${VERSION}</p>`}
 function bindApp(){
   if(page==='settings')buildSettingsCategories(document.getElementById('app'),openSettingsCategories,icon);
-  const areaSelect=document.querySelector('#area-filter');if(areaSelect)areaSelect.onchange=async e=>{await action('area',{id:e.target.value});document.querySelector('#area-filter')?.focus({preventScroll:true})};
-  document.querySelector('#app').onclick=async e=>{
-    if(e.target.closest('.retomar-silhuetta'))return;
-    let b=e.target.closest('[data-action]');
-    if(!b&&workflowUI?.selecting&&!e.target.closest('button,a,input,select,textarea,label')){
-      b=e.target.closest('[data-drag-item]')?.querySelector(':scope > .task-head > .selection-check');
-    }
-    if(!b)return;
-    if(b.dataset.action==='workflow-mode'&&!workflowUI.selecting&&lastUndo){
-      // A barra de seleção já oferece Desfazer.
-      document.querySelector('#toast-action')?.closest('.toast')?.remove();
-    }
-    const previous=page+'|'+area;await action(b.dataset.action,b.dataset);if(previous!==page+'|'+area&&!document.querySelector('dialog[open]'))enterView()};
-  const search=document.querySelector('#search-input');if(search)search.oninput=e=>{query=e.target.value;collapsedMatches.clear();collections.reset();refreshResults()};
+
   bindDrag(document.querySelector('#app'),{onDrop:applyDrop,onMove:moveByDelta,onAnnounce:announceMove});
   bindProfiles();
-  document.querySelectorAll('.subitem-order').forEach(el=>el.onchange=e=>{const id=e.target.id;subitemOrder=e.target.value;ui.subitemOrder=subitemOrder;saveUI('subitemOrder');collections.reset();refreshResults();document.getElementById(id)?.focus()});
-  const file=document.querySelector('#backup-file');if(file)file.onchange=importFile;
+
 }
 function refreshResults(){beginView();workflowUI?.reconcile();const workflowTools=document.querySelector('#workflow-toolbar');if(workflowTools)workflowTools.outerHTML=workflowUI.toolbar(subitemsControl());updateFilterIndicator(document.querySelector('.filter-toggle'),[status!=='all',scope!=='all',priorityFilter!=='all'].filter(Boolean).length);navigation?.record();const summary=document.querySelector('#results-summary');if(summary)summary.outerHTML=orderToolbar();const selection=document.querySelector('#view-selection');if(selection)selection.outerHTML=viewSelection();const archiveTools=document.querySelector('#archive-toolbar');if(archiveTools)archiveTools.outerHTML=archiveToolbar();const results=document.querySelector('#task-results');const changed=updateMarkup(results,page==='agenda'?renderTimeline():planningResults());if(changed)bindApp();navigation?.record();syncVisualMotion()}
 async function action(name,d={}){
@@ -573,7 +561,7 @@ async function archiveTask(id,archived,expectedRevision){
   if(fatal)return false;const t=state.items[id];if(!t||t.deleted)return false;
   if(archived&&!t.parentId&&subitemsOf(state,id).length&&!confirm('Arquivar este item também retira seus subitens da vista e dos lembretes. Continuar?'))return false;
   const ok=await mutate(s=>setArchived(s,id,archived,deviceId,expectedRevision||itemRevisionKey(t)));
-  if(ok){showUndo(archived?'Tarefa arquivada.':'Tarefa restaurada.');restoreUIFocus(returnFocus)}return ok;
+  if(ok){showUndo(archived?'Tarefa arquivada.':'Tarefa restaurada.');restoreUIFocus(dialogs.returnFocus)}return ok;
 }
 async function archiveCompleted(){
   if(fatal)return;const tasks=completedToArchive(state,selectItems(areaItems(),filterOptions()));
@@ -650,61 +638,34 @@ function moveModal(id){
   root.querySelector('form').onsubmit=submitOnce(async e=>{e.preventDefault();const button=e.target.querySelector('[type=submit]');button.disabled=true;const areaId=areaField.value,parentId=parentField.value,priority=root.querySelector('#move-priority').value,beforeId=position.value||null;const ok=await mutate(s=>moveItem(s,id,{areaId,parentId,priority,beforeId,expectedRevision:revision},deviceId),'Organização salva.');if(ok){manualOrder(!!parentId);if(parentId){collapsedItems.delete(parentId);persistSubitems()}render();closeModal(true)}else button.disabled=false});
 }
 
-function openModal(title,body,{id='',className=''}={}){returnFocus=document.activeElement;modalDirty=false;const root=document.querySelector('#dialog-root');root.innerHTML=`<dialog ${id?`id="${esc(id)}"`: ''} ${className?`class="${esc(className)}"`: ''} role="dialog" aria-labelledby="modal-title"><div class="dialoghead"><button type="button" class="iconbtn" id="modal-home" aria-label="Voltar ao planejamento">${icon('resume')}</button><h2 id="modal-title" tabindex="-1">${title}</h2><button class="iconbtn" id="close-modal" aria-label="Fechar formulário">${icon('close')}</button></div><div class="dialogbody">${body}</div></dialog>`;const dialog=root.querySelector('dialog');root.querySelectorAll('form').forEach(bindFormErrors);const initialField=dialog.querySelector('[autofocus]');if(initialField&&window.matchMedia('(pointer: coarse)').matches)initialField.removeAttribute('autofocus');
-  if(!dialog.querySelector('[autofocus]'))root.querySelector('#modal-title').setAttribute('autofocus','');
-  dialog.showModal();root.querySelector('#modal-home').onclick=()=>action('home');navigation?.modalOpened();root.querySelectorAll('select[data-full-value]').forEach(bindSelectHint);root.querySelector('#close-modal').onclick=()=>closeModal();dialog.addEventListener('cancel',e=>{e.preventDefault();closeModal()});dialog.addEventListener('input',()=>modalDirty=true);dialog.addEventListener('change',()=>modalDirty=true);dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal()}});syncVisualMotion();return root}
-function canCloseModal(){return !modalDirty||confirm('Descartar as alterações deste formulário?')}
-function closeModal(force=false,fromHistory=false){if(!force&&!canCloseModal())return false;const dialog=document.querySelector('dialog');if(!dialog)return true;dialog.close();document.querySelectorAll('.is-editing').forEach(el=>el.classList.remove('is-editing'));document.querySelector('#dialog-root').innerHTML='';modalDirty=false;if(!fromHistory)navigation?.modalClosed();restoreUIFocus(returnFocus);syncVisualMotion();syncUI?.cancelConnection();syncUI?.resume();return true}
-function itemModal(id,defaultArea,defaultPriority,defaultParent,defaultDate=''){
-  const existing=id?state.items[id]:null;if(id&&(!existing||existing.deleted)){toast('Este item não está disponível.');return}
-  const parentId=existing?.parentId||defaultParent||'',parent=parentId?state.items[parentId]:null;
-  if(parentId&&(!parent||parent.deleted||parent.parentId)){toast('O item principal não está mais disponível.');return}
-  const t=existing||{parentId,title:'',notes:'',date:validDate(defaultDate)?defaultDate:'',time:'',areaId:parent?.areaId??(defaultArea!==undefined?defaultArea:state.areas[ui.lastTaskArea]&&!state.areas[ui.lastTaskArea].deleted?ui.lastTaskArea:''),status:'pending',priority:defaultPriority||'normal'},revision=existing?itemRevisionKey(existing):null;
-  const root=openModal(id?(parentId?'Gerenciar subitem':'Gerenciar tarefa'):(parentId?'Adicionar subitem':'Adicionar tarefa'),`<form id="item-form"><div class="formerror" role="alert"></div><input type="hidden" name="parentId" value="${esc(parentId)}">${parent?`<p class="subitem-context">Subitem de <strong>${esc(parent.title)}</strong></p><input type="hidden" name="areaId" value="${esc(parent.areaId)}">`:''}<div class="field"><label for="item-title">Título da tarefa</label><textarea id="item-title" class="short-text" name="title" rows="2" maxlength="200" required ${id?'':'autofocus'} autocomplete="off" placeholder="Ex.: revisar o projeto"></textarea></div><div class="fieldsrow"><div class="field"><label for="item-area"><i id="area-swatch" class="color-swatch"></i> Área</label><select id="item-area" data-full-value name="areaId" ${parent?'disabled aria-describedby="subitem-area-help"':''}>${taskAreas().map(a=>`<option value="${esc(a.id)}" ${t.areaId===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select>${parent?'<small id="subitem-area-help" class="field-help">Acompanha a área da tarefa principal.</small>':''}</div><div class="field"><label for="item-priority"><i id="priority-swatch" class="color-swatch"></i> Prioridade</label><select name="priority" id="item-priority">${PRIORITIES.map(p=>`<option value="${p.id}" ${t.priority===p.id?'selected':''}>${p.symbol} ${p.label}</option>`).join('')}</select></div></div><div class="field"><label for="item-status">Andamento</label><select id="item-status" name="status">${Object.entries(statusLabel).map(([k,l])=>`<option value="${k}" ${t.status===k?'selected':''}>${l}</option>`).join('')}</select></div><fieldset class="editor-deadline"><legend>Prazo</legend><div class="fieldsrow"><div class="field"><label for="item-date">Data <span class="muted" id="item-date-optional">· opcional</span></label><input type="date" id="item-date" name="date" min="1900-01-01" max="2200-12-31" value="${esc(t.date)}"></div><div class="field"><label for="item-time">Horário <span class="muted">· opcional</span></label><input type="time" id="item-time" name="time" step="60" value="${esc(t.time)}" aria-describedby="item-time-help"></div></div><small class="field-help" id="item-time-help" aria-live="polite"></small><button type="button" class="textbtn" id="clear-date">Remover data e horário</button></fieldset><details class="editor-section" ${t.notes?'open':''}><summary>Observações${t.notes?' · preenchidas':''}</summary><div class="field"><label for="item-notes">Detalhes e próximos passos <span class="muted">· opcional</span></label><textarea id="item-notes" name="notes" maxlength="5000" placeholder="Detalhes, links ou próximos passos"></textarea></div></details><details class="editor-section"><summary>Aparência do cartão</summary><label class="planning-check"><input type="checkbox" id="item-auto-color" ${t.color?'':'checked'}><span>Usar a cor da área</span></label><div class="field"><label for="item-color">Cor personalizada</label><input type="color" id="item-color" value="${t.color||state.areas[t.areaId]?.color||'#ffffff'}"></div></details>${id?`<details class="editor-section"><summary>Notificações e lembretes</summary>${planningUI.itemPushSummary(t)}<p class="field-help">Mudanças no prazo serão consideradas depois de salvar a tarefa. Os ajustes de aviso valem neste aparelho.</p><div class="editor-action-list"><button type="button" class="editor-action" id="notify-item">${icon('bell')}<span><strong>Configurar notificações</strong><small>Antecedência e silenciamento desta tarefa</small></span>${icon('right')}</button>${page==='reminders'?`<button type="button" class="editor-action" id="task-snooze">${icon('clock')}<span><strong>Adiar lembrete</strong><small>Usar o intervalo escolhido na central</small></span>${icon('right')}</button><button type="button" class="editor-action" id="task-dismiss">${icon('bell')}<span><strong>Ocultar lembrete até amanhã</strong><small>A tarefa continua no planejamento</small></span>${icon('right')}</button>`:''}</div></details><details class="editor-section"><summary>Organizar tarefa</summary><div class="editor-action-list">${!t.parentId&&!isArchived(state,t)?`<button type="button" class="editor-action" id="add-child">${icon('plus')}<span><strong>Adicionar subitem</strong><small>Dividir esta tarefa em etapas</small></span>${icon('right')}</button>`:''}${!isArchived(state,t)?`<button type="button" class="editor-action" id="organize-item">${icon('arrow')}<span><strong>Mover ou vincular tarefa</strong><small>Escolher área, posição ou tarefa principal</small></span>${icon('right')}</button>`:''}<button type="button" class="editor-action" id="archive-item">${icon(isArchived(state,t)?'resume':'archive')}<span><strong>${isArchived(state,t)?'Restaurar tarefa':'Arquivar tarefa'}</strong><small>${isArchived(state,t)?'Voltar à lista de tarefas ativas':'Retirar da lista e dos avisos, sem excluir'}</small></span>${icon('right')}</button></div></details><details class="editor-section editor-danger"><summary>Excluir tarefa</summary><p class="field-help">${!t.parentId&&childrenOf(t.id).length?'A exclusão também inclui os subitens. ':''}Depois de excluir, use Desfazer enquanto esta for a última alteração da sessão.</p><button type="button" class="btn danger" id="delete-item">${icon('trash')} Excluir tarefa</button></details>`:''}${!id&&!parent?`<details class="editor-section"><summary>Criar ou editar áreas</summary><div class="field"><label for="manage-area">Área para editar</label><select id="manage-area"><option value="">Criar nova área</option>${activeAreas(state).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select></div><div class="fieldsrow"><div class="field"><label for="area-name">Nome da área</label><input id="area-name" maxlength="60"></div><div class="field"><label for="area-color">Cor</label><select id="area-color">${PALETTE.map(([c,label])=>`<option value="${c}">${label}</option>`).join('')}</select></div></div><button type="button" class="btn secondary" id="save-item-area">Salvar área</button></details>`:''}<div class="dialogactions"><button type="button" class="btn secondary" id="cancel-item">Cancelar</button><button class="btn primary" type="submit">${id?'Salvar alterações':parentId?'Adicionar subitem':'Adicionar tarefa'}</button></div><p class="field-help save-note">Salvo neste aparelho, mesmo sem conexão.</p></form>`,{className:'item-editor'});
-  if(id)for(const el of document.querySelectorAll(`[data-drag-item="${CSS.escape(id)}"]`))el.classList.add('is-editing');
-  root.querySelector('#item-title').value=t.title;root.querySelector('#item-notes').value=t.notes;
-  const form=root.querySelector('form'),dateInput=root.querySelector('#item-date'),timeInput=root.querySelector('#item-time');
-  const areaField=root.querySelector('#item-area'),priorityField=root.querySelector('#item-priority');
-  const paint=()=>{root.querySelector('#area-swatch').style.background=state.areas[areaField.value]?.color||'#ffffff';root.querySelector('#priority-swatch').className='color-swatch priority-'+priorityField.value;root.querySelector('#item-color').disabled=root.querySelector('#item-auto-color').checked};
-  areaField.addEventListener('change',paint);priorityField.addEventListener('change',paint);root.querySelector('#item-auto-color').addEventListener('change',paint);paint();
-  const manager=root.querySelector('#manage-area');
-  if(manager){
-    const name=root.querySelector('#area-name'),color=root.querySelector('#area-color'),save=root.querySelector('#save-item-area');
-    let revision;
-    manager.onchange=()=>{const a=state.areas[manager.value];name.value=a?.name||'';color.value=a?.color||COLORS[0];revision=JSON.stringify(a?.revision)};
-    manager.onchange();
-    save.onclick=submitOnce(async()=>{
-      const label=name.value.trim(),key=manager.value||uid(),editing=!!manager.value;
-      if(!label){name.focus();toast('Informe o nome da área.');return}
-      const ok=await mutate(s=>{
-        const areas=activeAreas(s),existing=s.areas[key];
-        if(editing&&(!existing||existing.deleted||JSON.stringify(existing.revision)!==revision))throw Error('A área mudou em outra janela. Reabra o formulário.');
-        if(areas.some(a=>a.id!==key&&areaNameKey(a.name)===areaNameKey(label)))throw Error('Já existe uma área com esse nome.');
-        if(!editing)areas.forEach((a,i)=>{a.order=i+1;a.revision=stamp(s,deviceId)});
-        s.areas[key]={id:key,name:label,color:color.value,order:existing?.order??0,deleted:false,revision:stamp(s,deviceId)};
-      },'Área salva.');
-      if(!ok)return;
-      const choices=activeAreas(state).map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
-      manager.innerHTML='<option value="">Criar nova área</option>'+choices;manager.value=key;manager.onchange();
-      areaField.innerHTML='<option value="">Sem área</option>'+choices;areaField.value=key;areaField.dispatchEvent(new root.ownerDocument.defaultView.Event('change',{bubbles:true}));
-    });
+const dialogs=createModalController({icon,esc,action,getNavigation:()=>navigation,getSync:()=>syncUI,syncVisualMotion});
+const {openModal,closeModal,canCloseModal}=dialogs;
+const {itemModal,areaModal}=createPlanningEditors({
+  getState:()=>state,lastArea:()=>ui.lastTaskArea,isReminders:()=>page==='reminders',
+  getPlanning:()=>planningUI,deviceId,dialogs,icon,esc,mutate,toast,showUndo,childrenOf,taskAreas,archiveTask,moveModal,
+  onSaved({id,parentId,savedId,areaId}){
+    let refresh=false;
+    if(!id&&!parentId){
+      ui.lastTaskArea=areaId;
+      saveUI('lastTaskArea');
+      if(area!=='all'&&area!==areaId){area=areaId;refresh=true}
+    }
+    if(!id&&archiveMode){archiveMode=false;refresh=true}
+    if(parentId){
+      if(!id&&!matchingSubitems(state.items[parentId]).some(child=>child.id===savedId)){
+        status=scope=priorityFilter='all';
+        query='';
+        collections.reset();
+        showUndo('Subitem salvo. Filtros limpos para exibi-lo.');
+      }
+      collapsedItems.delete(parentId);
+      collapsedMatches.delete(parentId);
+      persistSubitems();
+      refresh=true;
+    }
+    if(refresh)render();
   }
-  fitTextArea(root.querySelector('#item-title'));
-  const schedule=bindItemSchedule({dateInput,timeInput,dateOptional:root.querySelector('#item-date-optional'),help:root.querySelector('#item-time-help'),clearButton:root.querySelector('#clear-date'),onClear:()=>{modalDirty=true}});
-  root.querySelector('#cancel-item').onclick=()=>closeModal();
-  root.querySelector('#add-child')?.addEventListener('click',()=>{if(closeModal())itemModal(null,null,null,id)});
-  for(const [selector,actionName] of [['#task-snooze','planning-snooze'],['#task-dismiss','planning-dismiss']])root.querySelector(selector)?.addEventListener('click',()=>{if(closeModal())planningUI.action(actionName,{id})});
-  root.querySelector('#archive-item')?.addEventListener('click',async()=>{if(!canCloseModal())return;const ok=await archiveTask(id,!isArchived(state,t),revision);if(ok)closeModal(true)});
-  root.querySelector('#organize-item')?.addEventListener('click',()=>{if(closeModal())moveModal(id)});
-  root.querySelector('#notify-item')?.addEventListener('click',()=>{if(closeModal())planningUI.action('planning-push-item',{id})});
-  form.onsubmit=submitOnce(async e=>{e.preventDefault();const fields=Object.fromEntries(new FormData(form));fields.title=fields.title.trim();fields.notes=(fields.notes||'').trim();fields.time=fields.time||'';fields.color=root.querySelector('#item-auto-color').checked?'':root.querySelector('#item-color').value;if(existing&&!Object.hasOwn(existing,'color')&&fields.color==='')delete fields.color;
-    schedule.validate();if(!checkForm(form))return;if(revision)fields.expectedRevision=revision;
-    const savedId=id||uid(),submit=form.querySelector('[type=submit]');submit.disabled=true;const ok=await mutate(s=>{if(fields.areaId!==''&&(!s.areas[fields.areaId]||s.areas[fields.areaId].deleted))throw Error('Esta área foi removida. Reabra o formulário e escolha outra área.');updateItem(s,savedId,fields,deviceId)},parentId?'Subitem salvo neste aparelho.':'Item salvo neste aparelho.');if(ok){if(!id&&!parentId){ui.lastTaskArea=fields.areaId;saveUI('lastTaskArea');if(area!=='all'&&area!==fields.areaId){area=fields.areaId;render()}}if(!id&&archiveMode){archiveMode=false;render()}if(parentId){if(!id&&!matchingSubitems(state.items[parentId]).some(child=>child.id===savedId)){status='all';scope='all';priorityFilter='all';query='';collections.reset();showUndo('Subitem salvo. Filtros limpos para exibi-lo.')}collapsedItems.delete(parentId);collapsedMatches.delete(parentId);persistSubitems();render()}closeModal(true)}else submit.disabled=false;
-  });
-  root.querySelector('#delete-item')?.addEventListener('click',async()=>{if(!confirm(`Excluir “${t.title}”${!t.parentId&&childrenOf(t.id).length?' e seus subitens':''}? Você poderá desfazer enquanto esta for a última alteração da sessão.`))return;const ok=await mutate(s=>{const current=s.items[id];if(itemRevisionKey(current)!==revision)throw Error('O item mudou em outra janela. Reabra antes de excluir.');deleteItem(s,id,deviceId)});if(ok){closeModal(true);showUndo('Item excluído.')}});
-}
-function areaModal(id){const a=id?state.areas[id]:null;let color=a?.color||COLORS[activeAreas(state).length%COLORS.length];const revision=a?JSON.stringify(a.revision):null;const root=openModal(a?'Editar área':'Nova área',`<form id="area-form"><div class="formerror" role="alert"></div><div class="field"><label for="area-name">Nome da área</label><textarea id="area-name" class="short-text" rows="2" name="name" maxlength="60" required autofocus placeholder="Ex.: Projetos pessoais">${esc(a?.name||'')}</textarea></div><div class="field"><label>Cor de identificação</label><div class="colors" role="group" aria-label="Cor da área">${COLORS.map((c,i)=>`<button type="button" class="colorchoice ${color===c?'chosen':''}" style="--area-color:${c}" data-color="${c}" aria-label="${PALETTE[i][1]}" aria-pressed="${color===c}"></button>`).join('')}</div></div><div class="dialogactions">${a?`<button class="btn danger delete" type="button" id="remove-area" aria-label="Excluir área">${icon('trash')}</button>`:''}<button class="btn secondary" type="button" id="cancel-area">Cancelar</button><button class="btn primary" type="submit">Salvar área</button></div></form>`);fitTextArea(root.querySelector('#area-name'));root.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{color=b.dataset.color;modalDirty=true;root.querySelectorAll('[data-color]').forEach(x=>{x.classList.toggle('chosen',x===b);x.setAttribute('aria-pressed',x===b?'true':'false')})});root.querySelector('#cancel-area').onclick=()=>closeModal();root.querySelector('#area-form').onsubmit=submitOnce(async e=>{e.preventDefault();const name=root.querySelector('#area-name').value.trim();if(!checkForm(e.target))return;const submit=e.target.querySelector('[type=submit]');submit.disabled=true;const ok=await mutate(s=>{if(a&&(s.areas[id]?.deleted||JSON.stringify(s.areas[id]?.revision)!==revision))throw Error('Esta área mudou em outra janela. Reabra o formulário.');if(activeAreas(s).some(x=>x.id!==id&&areaNameKey(x.name)===areaNameKey(name)))throw Error('Já existe uma área com esse nome.');const existing=activeAreas(s),aid=id||uid();s.areas[aid]={id:aid,name,color,order:a?s.areas[id].order:0,deleted:false,revision:stamp(s,deviceId)};if(!a)existing.forEach((item,index)=>{item.order=index+1;item.revision=stamp(s,deviceId)})},'Área salva.');submit.disabled=false;if(ok)closeModal(true)});root.querySelector('#remove-area')?.addEventListener('click',()=>removeAreaModal(id))}
-function removeAreaModal(id){if(activeAreas(state).length<2){document.querySelector('.formerror').textContent='Mantenha pelo menos uma área no planejamento.';return}const a=state.areas[id],count=activeItems(state).filter(t=>t.areaId===id).length;const root=openModal('Excluir área',`<form id="remove-area-form"><div class="formerror" role="alert"></div><p class="confirmtext">Excluir a área “${esc(a.name)}”? ${count?`Seus itens e subitens serão movidos para a área escolhida abaixo, incluindo os encerrados.`:'Esta área não contém itens.'}</p>${count?`<div class="field"><label for="target-area">Mover os itens para</label><select data-full-value id="target-area" name="target">${activeAreas(state).filter(x=>x.id!==id).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select></div>`:''}<div class="dialogactions"><button class="btn secondary" type="button" id="cancel-removal">Cancelar</button><button class="btn danger" type="submit">Excluir área</button></div></form>`);root.querySelector('#cancel-removal').onclick=()=>closeModal(true);root.querySelector('form').onsubmit=submitOnce(async e=>{e.preventDefault();const target=root.querySelector('#target-area')?.value;const ok=await mutate(s=>removeArea(s,id,target,deviceId),'Área excluída; itens preservados.');if(ok)closeModal(true)})}
+});
 function download(content,name,type='application/json'){const url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
 function exportBackup(){if(fatal){toast('Baixe a cópia para recuperação antes de exportar.');return}try{const current=repo.load();download(JSON.stringify(current,null,2),'retomar-backup-'+today()+'.json');toast('Download do backup solicitado. Confira a pasta de downloads.')}catch(e){toast(e.message)}}
 async function importFile(e){const file=e.target.files[0];e.target.value='';if(!file)return;if(file.size>5*1024*1024){toast('O arquivo excede o limite de 5 MB.');return}let candidate;try{candidate=migrateState(JSON.parse(await file.text()))}catch(err){toast('Backup não importado. '+(err instanceof SyntaxError?'O arquivo não é um JSON válido.':err.message));return}const count=rootItems(candidate).length,childCount=activeItems(candidate).filter(t=>t.parentId).length;const root=openModal('Restaurar backup',`<div class="formerror" role="alert"></div><p class="confirmtext">Este backup contém <strong>${count} ${count===1?'item':'itens'}</strong>${childCount?` e <strong>${childCount} ${childCount===1?'subitem':'subitens'}</strong>`:''} e <strong>${activeAreas(candidate).length} áreas</strong>. A restauração substituirá o planejamento deste aparelho.<br><br>Antes da troca, será solicitado o download de uma cópia dos dados atuais. Confira se o navegador permite o download.</p><div class="dialogactions"><button class="btn secondary" id="cancel-import">Cancelar</button><button class="btn primary" id="confirm-import">Restaurar backup</button></div>`);root.querySelector('#cancel-import').onclick=()=>closeModal(true);root.querySelector('#confirm-import').onclick=submitOnce(async e=>{e.target.disabled=true;try{if(repo.raw)download(repo.raw,'retomar-antes-da-restauracao-'+Date.now()+'.txt','text/plain');else download(JSON.stringify(repo.load(),null,2),'retomar-antes-da-restauracao-'+Date.now()+'.json');const ok=fatal?await mutate(()=>{},'Backup restaurado neste aparelho.',{replace:candidate}):await mutate(s=>Object.assign(s,restoreSnapshot(s,candidate,deviceId)),'Backup restaurado neste aparelho.');if(ok){archiveMode=false;area='all';scope='all';status='all';priorityFilter='all';query='';collections.reset();collapsedItems.clear();collapsedMatches.clear();persistSubitems();render();closeModal(true)}}catch(err){root.querySelector('.formerror').textContent=err.message}e.target.disabled=false})}
@@ -722,14 +683,14 @@ window.addEventListener('storage',e=>{
 });
 window.addEventListener('storage',e=>{if(e.key!==DATA_KEY)return;try{state=repo.load();fatal='';render();syncUI?.changed();if(document.querySelector('dialog'))toast('O planejamento foi atualizado em outra janela. Seu formulário foi preservado.')}catch(err){fatal=err.message;syncUI?.localFailure(err.message);render()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){try{state=repo.load();fatal=''}catch(e){fatal=e.message;syncUI?.localFailure(e.message)}planningUI?.reload();bikeUI?.reload();render();syncUI?.resume()}});
-document.addEventListener('visibilitychange',syncVisualMotion);
-document.addEventListener('focusin',syncVisualMotion);
-document.addEventListener('focusout',()=>queueMicrotask(syncVisualMotion));
-motionPreference.addEventListener?.('change',syncVisualMotion);
-window.addEventListener('resize',()=>{document.querySelectorAll('textarea.short-text').forEach(resizeTextArea);document.querySelectorAll('select[data-full-value]').forEach(refreshSelectHint)});
-window.addEventListener('beforeunload',e=>{if(modalDirty){e.preventDefault();e.returnValue=''}});
+bindWindowEvents({syncVisualMotion,motionPreference,dialogs});
+bindAppEvents(document.querySelector('#app'),{
+  action,viewKey:()=>page+'|'+area,enterView,selecting:()=>workflowUI?.selecting,hasUndo:()=>!!lastUndo,importFile,
+  onSearch(value){query=value;collapsedMatches.clear();collections.reset();refreshResults()},
+  onOrder(value){subitemOrder=ui.subitemOrder=value;saveUI('subitemOrder');collections.reset();refreshResults()}
+});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(()=>{});
-syncUI=createSyncUI({repo,syncExtra:syncExtras,icon,esc,openModal,closeModal,toast,onExport:exportBackup,onApply:next=>{state=next;fatal='';render()},isBlocked:()=>!!fatal||modalDirty});
+syncUI=createSyncUI({repo,syncExtra:syncExtras,icon,esc,openModal,closeModal,toast,onExport:exportBackup,onApply:next=>{state=next;fatal='';render()},isBlocked:()=>!!fatal||dialogs.dirty});
 if(fatal)syncUI.localFailure(fatal);
 planningUI=createPlanningUI({storage,getState:()=>state,icon,esc,openModal,closeModal,toast,onChanged:()=>syncUI?.changed(),
   onOpen:open=>{if(open){if(page==='silhuetta'&&silhuettaUI&&!silhuettaUI.canLeave())return;page='reminders';window.scrollTo(0,0)}render()},
