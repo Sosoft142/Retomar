@@ -8,17 +8,16 @@ import {syncBikeHistory} from './sync/bike-history.js';
 const sections=['plan','bike','silhuetta','gym'];
 import {syncBikeSettings} from './sync/bike-settings.js';
 import {syncPersonalization,BLUR_KEY,PERSONALIZATION_RECOVERY,restoreBlurPreferences} from './sync/personalization.js';
-import {syncCompanions} from './sync/companions.js';
+import {syncCompanions,companionReader} from './sync/companions.js';
 import {bindSwipe} from './swipe.js';
 import {createGymUI} from './gym-ui.js';
-import {createSilhuettaUI} from './silhuetta-ui.js';
 import {clearRetiredPreferences} from './retired-preferences.js';
 import {captureChange,undoChange,cleanView} from './workflows.js';
 import {createWorkflowUI} from './workflow-ui.js';
-import {updateMarkup,updateFilterIndicator,taskAppearance,priorityIndicator,areaIndicator} from './rendering.js';
+import {rememberMarkup,updateMarkup,updateFilterIndicator,taskAppearance,priorityIndicator,areaIndicator} from './rendering.js';
 import {createNavigation} from './navigation.js';
 import {CollectionWindow} from './collections.js';
-import {COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,stamp,updateItem,deleteItem,removeArea,groupItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
+import {COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,stamp,updateItem,deleteItem,removeArea,groupItems,matchingItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
 import {Repository,browserStorage,DATA_KEY,UI_KEY,DEVICE_KEY} from './repository.js';
 import {bindDrag} from './drag.js';
 import {createSyncUI} from './sync/ui.js';
@@ -26,7 +25,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.17.5';
+const VERSION='1.17.6';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -97,16 +96,17 @@ function receivePreferences(){
   dialogBlur=readDialogBlur();planningUI?.reload();collections.reset();render();
 }
 async function syncExtras(args){
+  const nextAdapter=companionReader(args.adapter);
   return syncCompanions([
-    ['bikeHistory','Histórico da bicicleta',()=>syncBikeHistory({...args,storage,onApply:()=>bikeUI?.reload()})],
-    ['bikeSettings','Configurações da bicicleta',()=>syncBikeSettings({...args,storage,deviceId,onApply:()=>bikeUI?.reload()})],
-    ['appearance','Aparência',()=>syncAppearanceFile({...args,read:readStoredLook,apply:data=>{
+    ['bikeHistory','Histórico da bicicleta',()=>syncBikeHistory({...args,adapter:nextAdapter(),storage,onApply:()=>bikeUI?.reload()})],
+    ['bikeSettings','Configurações da bicicleta',()=>syncBikeSettings({...args,adapter:nextAdapter(),storage,deviceId,onApply:()=>bikeUI?.reload()})],
+    ['appearance','Aparência',()=>syncAppearanceFile({...args,adapter:nextAdapter(),read:readStoredLook,apply:data=>{
       const latest=readStoredUI();preserveAppearance(storage,readAppearance(latest),data);
       persistLook(applyAppearance(latest,data));showSyncedLook();
     }})],
-    ['backgrounds','Fundos',()=>syncBackgrounds({...args,storage,deviceId,onApply:()=>{background.reload();showSyncedLook()}})],
-    ['preferences','Desfoque e preferências',()=>syncPersonalization({...args,storage,deviceId,onApply:receivePreferences})],
-    ['gym','Academia',()=>syncGym({...args,storage,deviceId,onApply:()=>{if(page==='gym')render()}})]
+    ['backgrounds','Fundos',()=>syncBackgrounds({...args,adapter:nextAdapter(),storage,deviceId,onApply:()=>{background.reload();showSyncedLook()}})],
+    ['preferences','Desfoque e preferências',()=>syncPersonalization({...args,adapter:nextAdapter(),storage,deviceId,onApply:receivePreferences})],
+    ['gym','Academia',()=>syncGym({...args,adapter:nextAdapter(),storage,deviceId,onApply:()=>{if(page==='gym')render()}})]
   ],args);
 }
 const profileNames={plan:'Planejamento',bike:'Bicicleta',gym:'Academia',silhuetta:'Silhuetta'};
@@ -360,8 +360,9 @@ function render(){
   navigation?.record();
   const addAction=page==='silhuetta'?{action:'silhuetta-measure',desktop:'Medir',mobile:'Medir',label:'Medir'}:['plan','agenda'].includes(page)&&!workflowUI?.selecting?{action:'new',desktop:'Adicionar item',mobile:'Adicionar',label:'Adicionar tarefa'}:null;
   document.querySelector('#app').innerHTML=`<div class="tracker-shell ${workflowUI?.selecting?'is-selecting':''}" data-page="${page}"><header class="masthead"><button type="button" class="brand" data-action="home" aria-label="Retomar, voltar ao planejamento"><span class="brandmark">${icon('resume')}</span><div class="brand-copy"><span class="brandname">Retomar</span></div></button><div class="header-actions">${addAction?`<button class="btn primary desktop-add" data-action="${addAction.action}">${icon('plus')} ${addAction.desktop}</button>`:''}<div class="header-tools">${planningUI?.header()||''}${page==='silhuetta'?`<button type="button" class="sync-trigger sync-indicator" data-action="silhuetta-sync" data-sync-state="local" aria-label="Sincronização do Silhuetta" aria-haspopup="dialog">${icon('cloud')}</button>`:syncUI?.header()||''}<button type="button" class="settings-trigger ${page==='settings'?'selected':''}" data-action="page" data-page="settings" aria-label="Configurações" title="Configurações" ${page==='settings'?'aria-current="page"':''}>${icon('gear')}</button></div></div></header>${appShortcuts()}<nav class="retomar-sections" data-swipe-scope="sections" aria-label="Seções do Retomar">${[['plan','Planejamento','list'],['bike','Bicicleta','bike'],['silhuetta','Silhuetta','silhuetta'],['gym','Academia','gym']].map(([id,label,glyph])=>`<button class="retomar-section ${page===id?'active':''}" data-action="page" data-page="${id}" ${page===id?'aria-current="page"':''}>${page===id?'<span class="tab-surface" aria-hidden="true"></span>':''}${icon(glyph)} <span class="section-label">${label}</span></button>`).join('')}</nav><main ${['plan','bike'].includes(page)?'data-swipe-scope="sections"':''}>${fatal?`<div class="errorbanner" role="alert">${esc(fatal)}<br>Os dados existentes serão preservados. <button data-action="raw">Baixar cópia para recuperação</button> <button data-action="page" data-page="settings">Restaurar backup</button></div>`:''}${page==='bike'?bikeUI.page():page==='gym'?gymUI.page():page==='silhuetta'?'<div id="retomar-silhuetta-mount"></div>':page==='plan'?renderPlan():page==='agenda'?renderAgenda():page==='areas'?renderAreas():page==='reminders'?planningUI.page():renderSettings()}</main></div>${addAction?`<div class="mobile-actions"><button class="btn primary" data-action="${addAction.action}" aria-label="${addAction.label}">${icon('plus')}<span>${addAction.mobile}</span></button></div>`:''}`;
-  if(page==='silhuetta')silhuettaUI?.mount(document.getElementById('retomar-silhuetta-mount'));else silhuettaUI?.unmount();
-  bindApp();bikeUI?.bind();gymUI?.bind();
+  if(page==='silhuetta')mountSilhuetta();else{pendingRoute=pendingAction=null;silhuettaUI?.unmount()}
+  if(initialResults!==undefined){rememberMarkup(document.getElementById('task-results'),initialResults);initialResults=undefined}
+  bindApp();bikeUI?.bind();if(page==='gym')gymUI?.bind();
   navigation?.record();
   syncVisualMotion();
   syncAppearance();
@@ -447,7 +448,7 @@ function openViewOptions(kind){
   });
 }
 
-function archiveToolbar(){const count=archivedItems(state).length,candidates=completedToArchive(state,selectItems(areaItems(),filterOptions()));return `<section id="archive-toolbar" class="archive-toolbar" aria-label="Arquivo de tarefas"><div class="archive-tabs" role="group" aria-label="Mostrar tarefas"><button data-action="archive-view" data-mode="active" aria-pressed="${!archiveMode}">Ativas</button><button data-action="archive-view" data-mode="archived" aria-pressed="${archiveMode}">Arquivadas <span>${count}</span></button></div>${!archiveMode&&candidates.length?`<button class="textbtn" data-action="archive-completed">Arquivar concluídas (${candidates.length})</button>`:''}</section>`}
+function archiveToolbar(){const count=archivedItems(state).length,candidates=completedToArchive(state,matchingItems(areaItems(),filterOptions()));return `<section id="archive-toolbar" class="archive-toolbar" aria-label="Arquivo de tarefas"><div class="archive-tabs" role="group" aria-label="Mostrar tarefas"><button data-action="archive-view" data-mode="active" aria-pressed="${!archiveMode}">Ativas</button><button data-action="archive-view" data-mode="archived" aria-pressed="${archiveMode}">Arquivadas <span>${count}</span></button></div>${!archiveMode&&candidates.length?`<button class="textbtn" data-action="archive-completed">Arquivar concluídas (${candidates.length})</button>`:''}</section>`}
 
 function manageButton(t){return `<button class="manage-task" data-action="edit" data-id="${esc(t.id)}" aria-label="Gerenciar: ${esc(t.title)}" title="Editar e gerenciar tarefa">${icon('gear')}<span class="sr-only">Gerenciar</span></button>`}
 
@@ -464,7 +465,8 @@ function orderToolbar(){
   return `<div id="results-summary" class="results-caption" ${active?'':'hidden'}>${active?`<span>${filtered().length} ${filtered().length===1?'resultado':'resultados'}</span><button class="textbtn" data-action="clear">Limpar filtros</button>`:''}</div>`;
 }
 function openSummary(list){const main=list.filter(t=>!t.parentId&&openItem(t)).length,sub=list.filter(t=>t.parentId&&openItem(t)).length;return sub?`${main} ${main===1?'item':'itens'} e ${sub} ${sub===1?'subitem':'subitens'} em aberto`:`${main} ${main===1?'item em aberto':'itens em aberto'}`}
-function renderPlan(){return `<div class="planning-overview ${archiveMode?'is-archive':''}">${pageHeading(archiveMode?'Arquivadas':'Planejamento',archiveMode?'Preservadas para consultar ou restaurar.':openSummary(areaItems()))}${planningUI?.summary()||''}</div><div class="plan-search-tools">${areaTabs()}${controls()}</div>${workflowUI?.toolbar(subitemsControl())||''}${orderToolbar()}<div id="task-results" class="results layout-${layout} group-${groupBy} ${priorityView()?'priority-board':''}" aria-live="polite">${planningResults()}</div>${archiveToolbar()}`}
+let initialResults;
+function renderPlan(){return `<div class="planning-overview ${archiveMode?'is-archive':''}">${pageHeading(archiveMode?'Arquivadas':'Planejamento',archiveMode?'Preservadas para consultar ou restaurar.':openSummary(areaItems()))}${planningUI?.summary()||''}</div><div class="plan-search-tools">${areaTabs()}${controls()}</div>${workflowUI?.toolbar(subitemsControl())||''}${orderToolbar()}<div id="task-results" class="results layout-${layout} group-${groupBy} ${priorityView()?'priority-board':''}" aria-live="polite">${initialResults=planningResults()}</div>${archiveToolbar()}`}
 function planningResults(){collections.begin();if(groupBy==='date')return renderTimeline();return archiveMode?(filtered().length?itemCollection(filtered(),'archive'):empty('Nenhuma tarefa arquivada nestes filtros.','As tarefas arquivadas aparecerão aqui e poderão ser restauradas.','Ver tarefas ativas','active-view')):priorityView()?renderPriorityResults():renderResults()}
 function renderPriorityResults(){const items=filtered();return PRIORITIES.map(p=>{const list=items.filter(t=>openItem(t)&&t.priority===p.id);return `<section class="priority-lane priority-${p.id}" data-drop-priority="${p.id}" aria-label="Prioridade ${p.label}"><div class="priority-lane-head"><h2><span aria-hidden="true">${p.symbol}</span> ${p.label}</h2><span class="section-count">${list.length}</span><button class="iconbtn" data-action="new" data-priority="${p.id}" aria-label="Adicionar item de prioridade ${p.label}">${icon('plus')}</button></div>${list.length?itemCollection(list,'priority-'+p.id):'<p class="lane-empty">Nenhum item. Solte aqui para adicionar.</p>'}</section>`}).join('')+(!items.some(openItem)?'<p class="empty-inline">Nenhum item em aberto neste grupo de filtros.</p>':'')+(items.some(t=>!openItem(t))?`<section class="priority-closed"><h2>Encerrados</h2>${itemCollection(items.filter(t=>!openItem(t)),'closed')}</section>`:'')}
 function filtered(){return viewFiltered??=selectPlanningItems(areaItems(),filterOptions(),activeItems(state))}
@@ -557,8 +559,8 @@ function bindApp(){
 function refreshResults(){beginView();indexChildren();workflowUI?.reconcile();const workflowTools=document.querySelector('#workflow-toolbar');if(workflowTools)workflowTools.outerHTML=workflowUI.toolbar(subitemsControl());updateFilterIndicator(document.querySelector('.filter-toggle'),[status!=='all',scope!=='all',priorityFilter!=='all'].filter(Boolean).length);navigation?.record();const summary=document.querySelector('#results-summary');if(summary)summary.outerHTML=orderToolbar();const selection=document.querySelector('#view-selection');if(selection)selection.outerHTML=viewSelection();const archiveTools=document.querySelector('#archive-toolbar');if(archiveTools)archiveTools.outerHTML=archiveToolbar();const results=document.querySelector('#task-results');const changed=updateMarkup(results,page==='agenda'?renderTimeline():planningResults());if(changed)bindApp();navigation?.record();syncVisualMotion()}
 async function action(name,d={}){
   if(name==='restore-appearance'||name==='restore-window-blur'){recoverLook(name==='restore-window-blur');return}
-  if(name==='silhuetta-sync'){silhuettaUI?.openSync();return;}
-  if(name==='silhuetta-measure'){silhuettaUI?.startMeasurement();return;}
+  if(name==='silhuetta-sync'){if(silhuettaUI)silhuettaUI.openSync();else pendingAction='openSync';return;}
+  if(name==='silhuetta-measure'){if(silhuettaUI)silhuettaUI.startMeasurement();else pendingAction='startMeasurement';return;}
   if(name.startsWith('bike-')){bikeUI.action(name,d);return}
   if(name.startsWith('gym-')){await gymUI.action(name,d);return;}
   if(name.startsWith('workflow-')){if(fatal){toast('Recupere os dados antes de editar.');return;}try{await workflowUI.action(name,d)}catch(e){toast(e.message)}return;}
@@ -581,7 +583,7 @@ async function action(name,d={}){
   if(name==='sync')syncUI.open();
   else if(name==='move-item')moveModal(d.id);
   else if(name==='priority-filter'){priorityFilter=priorityFilter===d.priority?'all':d.priority;render()}
-  else if(name==='page'){if(page==='silhuetta'&&d.page!=='silhuetta'&&!silhuettaUI?.canLeave())return;page=['plan','gym','bike','silhuetta','areas','settings','reminders'].includes(d.page)?d.page:'plan';render();window.scrollTo(0,0)}
+  else if(name==='page'){if(page==='silhuetta'&&d.page!=='silhuetta'&&silhuettaUI&&!silhuettaUI.canLeave())return;page=['plan','gym','bike','silhuetta','areas','settings','reminders'].includes(d.page)?d.page:'plan';render();window.scrollTo(0,0)}
   else if(name==='area'){area=d.id;if(!['plan','agenda'].includes(page))page='plan';render()}
   else if(name==='areas'){page='areas';render();window.scrollTo(0,0)}
   else if(name==='status'){status=d.status;render()}
@@ -769,7 +771,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-work
 syncUI=createSyncUI({repo,syncExtra:syncExtras,icon,esc,openModal,closeModal,toast,onExport:exportBackup,onApply:next=>{state=next;fatal='';render()},isBlocked:()=>!!fatal||modalDirty});
 if(fatal)syncUI.localFailure(fatal);
 planningUI=createPlanningUI({storage,getState:()=>state,icon,esc,openModal,closeModal,toast,onChanged:()=>syncUI?.changed(),
-  onOpen:open=>{if(open){if(page==='silhuetta'&&!silhuettaUI?.canLeave())return;page='reminders';window.scrollTo(0,0)}render()},
+  onOpen:open=>{if(open){if(page==='silhuetta'&&silhuettaUI&&!silhuettaUI.canLeave())return;page='reminders';window.scrollTo(0,0)}render()},
   onEdit:id=>{const t=state.items[id];if(!t||t.deleted)return;if(fatal){toast('Recupere os dados antes de editar.');return}itemModal(id)},
   onClockChange:()=>{if(page==='bike'){bikeUI.refresh();return}if(page==='gym'){gymUI.refreshDate();return}if(page==='plan'||page==='agenda'){const focus=document.hasFocus()?document.activeElement:null;refreshResults();if(focus&&!focus.isConnected)restoreUIFocus(focus)}},
   onComplete:id=>{if(fatal)return;const current=state.items[id];if(!current||current.deleted)return;return mutate(s=>updateItem(s,id,{status:'done',expectedRevision:itemRevisionKey(current)},deviceId),'Tarefa concluída. O lembrete foi retirado.')}
@@ -788,20 +790,42 @@ function restoreView(view){
   priorityFilter=['all',...PRIORITIES.map(p=>p.id)].includes(view.priorityFilter)?view.priorityFilter:'all';
   collapsedMatches.clear();collections.reset();
   if(Array.isArray(view.windows))for(const entry of view.windows.slice(0,1000))if(Array.isArray(entry)&&typeof entry[0]==='string'&&Number.isSafeInteger(entry[1])&&entry[1]>=0&&entry[1]<=10000)collections.limits.set(entry[0],entry[1]);
-  if(page==='silhuetta')silhuettaUI?.restore(view.silhuettaRoute);
+  if(page==='silhuetta'){if(silhuettaUI)silhuettaUI.restore(view.silhuettaRoute);else pendingRoute=view.silhuettaRoute}
   render();enterView();
 }
 bikeUI=createBikeUI({storage,esc,icon,openModal,closeModal,toast,render,download,deviceId,onChanged:()=>syncUI?.changed()});
 if(linkedId===BIKE_ITEM||(!linkedId&&bikeUI.hasLive()))page='bike';
 gymUI=createGymUI({storage,esc,icon,openModal,closeModal,toast,render,download,onChanged:()=>syncUI?.changed()});
-silhuettaUI=createSilhuettaUI({motion:()=>effectEnabled('pages'),onAppearance:()=>action('page',{page:'settings'}),onBack:after=>navigation?.backNested(after),onNavigate:({replace}={})=>{if(page==='silhuetta'){syncVisualMotion();if(replace)navigation?.replaceView();else navigation?.record()}}});
+let loadingSilhuetta,pendingRoute,pendingAction;
+function mountSilhuetta(){
+ const target=document.getElementById('retomar-silhuetta-mount');
+ if(silhuettaUI){silhuettaUI.mount(target);return}
+ target.textContent='Carregando Silhuetta…';
+ if(loadingSilhuetta)return;
+ loadingSilhuetta=import('./silhuetta-ui.js').then(({createSilhuettaUI})=>{
+  silhuettaUI=createSilhuettaUI({motion:()=>effectEnabled('pages'),onAppearance:()=>action('page',{page:'settings'}),onBack:after=>navigation?.backNested(after),onNavigate:({replace}={})=>{if(page==='silhuetta'){syncVisualMotion();if(replace)navigation?.replaceView();else navigation?.record()}}});
+  if(page!=='silhuetta')return;
+  if(pendingRoute)silhuettaUI.restore(pendingRoute);
+  const container=document.getElementById('retomar-silhuetta-mount');
+  container.replaceChildren();
+  silhuettaUI.mount(container);
+  navigation?.replaceView();
+  if(pendingAction)silhuettaUI[pendingAction]();
+ }).catch(()=>{
+  silhuettaUI=null;
+  if(page==='silhuetta'){
+   const mount=document.getElementById('retomar-silhuetta-mount');
+   if(mount){const retry=document.createElement('button');retry.className='btn secondary';retry.textContent='Tentar carregar o Silhuetta novamente';retry.onclick=mountSilhuetta;mount.replaceChildren(retry)}
+  }
+ }).finally(()=>{loadingSilhuetta=pendingRoute=pendingAction=null});
+}
 bindSwipe(document.querySelector('#app'),{
   isBlocked:()=>!!document.querySelector('dialog[open]')||!!silhuettaUI?.modalOpen()||document.documentElement.classList.contains('drag-active')||!!workflowUI?.selecting,
   motion:()=>effectEnabled('pages'),
   canMove:(scope,delta)=>scope==='workouts'?page==='gym'&&gymUI.canSwipe(delta):scope==='sections'&&sections.includes(page)&&!!sections[sections.indexOf(page)+delta],
   onMove:async(scope,delta)=>{if(scope==='workouts')gymUI.swipe(delta);else await action('page',{page:sections[sections.indexOf(page)+delta]});enterView()}
 });
-navigation=createNavigation({capture:captureView,restore:restoreView,hasModal:()=>!!document.querySelector('dialog[open]'),canCloseModal,dismissModal:()=>closeModal(true,true),canLeaveView:(next)=>page!=='silhuetta'||(next.page==='silhuetta'?silhuettaUI.canRestore(next.silhuettaRoute):silhuettaUI.canLeave())});
+navigation=createNavigation({capture:captureView,restore:restoreView,hasModal:()=>!!document.querySelector('dialog[open]'),canCloseModal,dismissModal:()=>closeModal(true,true),canLeaveView:(next)=>page!=='silhuetta'||!silhuettaUI||(next.page==='silhuetta'?silhuettaUI.canRestore(next.silhuettaRoute):silhuettaUI.canLeave())});
 navigation.start();
 workflowUI=createWorkflowUI({storage,getState:()=>state,getView:captureView,getSelectable:()=>filtered().flatMap(t=>[...(!archiveMode||isArchived(state,t)?[t]:[]),...matchingSubitems(t)]),getUndo:()=>lastUndo,onUndo:undoLast,
   onRefresh:render,mutate,deviceId,openModal,closeModal,toast,esc,icon});
