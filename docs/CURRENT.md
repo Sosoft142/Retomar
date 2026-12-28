@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.17.6**, cache offline **v106**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.17.7**, cache offline **v107**. Produção: https://sosoft142.github.io/Retomar/
+- Planejamento por área com menos varreduras da lista, índice de subitens sob demanda, categorias de configurações separadas e cabeçalho compacto da Academia em telas estreitas.
 - Fundos animados em Worker com renderizador compartilhado, carregamento sob demanda do Silhuetta, busca e sincronização otimizadas.
 - Revisão de manutenção: retirados menus, estilos e manipuladores do Silhuetta independente sem uso na guia integrada. Fundos preservam alterações entre janelas e evitam realocar o canvas ao mudar a velocidade. A sincronização mantém a fila se uma categoria mudar durante a conferência.
 - Silhuetta: ajuda e explicação de datas em Configurações > Ajuda; exportação CSV em Dados e sincronização. Seletor Registrar/Histórico e modos de registro com destaque contido nos cantos.

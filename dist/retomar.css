@@ -2095,6 +2095,10 @@ dialog,.view-options-dialog,.item-editor[open]{
 #gym-personalize-form .gym-backup{margin-top:12px;padding:12px 0 0}
 #gym-personalize-form .gym-backup .btn{flex:1;min-height:44px;white-space:normal}
 #gym-personalize-form .dialogactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));position:sticky;bottom:0;background:var(--dialog-surface);box-shadow:0 -6px 10px var(--dialog-surface)}
+@media(max-width:350px){
+ .gym-header .gym-section-actions>.btn svg{display:none}
+ .gym-page .gym-header{gap:6px}
+}
 @media(max-width:380px){
  .gym-header .gym-section-actions>.btn{font-size:13px;gap:4px;padding-inline:6px}
 }

@@ -27,3 +27,32 @@ export function priorityIndicator(id){
 export function areaIndicator(area,esc){
   return `<span class="task-area-label" title="${area?'Área: ':''}${esc(area?.name??'Sem área')}"><i class="area-dot" aria-hidden="true"></i><span>${esc(area?.name??'Sem área')}</span></span>`;
 }
+
+export function buildSettingsCategories(root,openSettingsCategories,icon){
+  root.querySelectorAll('.settings-stack>.settingscard').forEach(card=>{
+    const titleElement=card.querySelector('h2'),title=titleElement?.textContent;if(!title)return;
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    details.className='settings-category';
+    details.dataset.category=title;
+    details.open=openSettingsCategories.has(title);
+    const glyph=card.querySelector('#accent')?'appearance':
+      card.classList.contains('install-section')?'download':card.querySelector('#push-status-label')?'device':
+      card.classList.contains('sync-card')?'cloud':card.querySelector('.settings-details')?'help':null;
+    const mark=card.querySelector('.settings-icon')||document.createElement('span');
+    mark.className='settings-icon';
+    if(glyph||!mark.firstChild)mark.innerHTML=icon(glyph||'gear');
+    const label=document.createElement('span');
+    label.textContent=title;
+    if(titleElement.id)label.id=titleElement.id;
+    summary.append(mark,label);
+    details.append(summary);
+    const heading=card.querySelector('.settings-heading');
+    const status=heading?.querySelector('[role="status"]');
+    if(status){status.classList.add('settings-status');details.append(status)}
+    const indicator=heading?.querySelector('[data-sync-indicator]');if(indicator)summary.append(indicator);
+    const description=heading?.querySelector('p');
+    if(description){description.classList.add('field-help','settings-description');details.append(description)}
+    (heading||titleElement).remove();
+    while(card.firstChild)details.append(card.firstChild);card.append(details);
+  });
+}

@@ -91,6 +91,22 @@ export const activeAreas=s=>Object.values(s.areas).filter(a=>!a.deleted).sort((a
 export const activeItems=s=>Object.values(s.items).filter(t=>!t.deleted);
 export const isArchived=(s,t)=>t.archived===true||!!(t.parentId&&s.items[t.parentId]?.archived);
 export const visibleItems=s=>activeItems(s).filter(t=>!isArchived(s,t));
+// A busca filtra a lista, mas o progresso considera toda a área.
+export function groupPlanningItems(state,items){
+  const groups=new Map();
+  for(const item of items){
+    if(!groups.has(item.areaId))groups.set(item.areaId,{items:[],done:0,total:0});
+    groups.get(item.areaId).items.push(item);
+  }
+  for(const item of visibleItems(state)){
+    const group=groups.get(item.areaId);
+    if(!group||item.parentId||item.status==='canceled')continue;
+    group.total++;
+    if(item.status==='done')group.done++;
+  }
+  return groups;
+}
+
 export const archivedItems=s=>activeItems(s).filter(t=>isArchived(s,t));
 export function setArchived(s,id,archived,deviceId,expectedRevision){
   const t=s.items[id];if(!t||t.deleted)throw Error('Esta tarefa não está mais disponível.');
