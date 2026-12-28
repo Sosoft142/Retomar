@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.17.7
+
+- Planejamento por área com menos varreduras da lista, índice de subitens sob demanda, categorias de configurações separadas e cabeçalho compacto da Academia em telas estreitas.
+
 ## 1.17.6
 
 - Fundos animados em Worker com renderizador compartilhado, carregamento sob demanda do Silhuetta, busca e sincronização otimizadas.

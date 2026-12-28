@@ -14,10 +14,10 @@ import {createGymUI} from './gym-ui.js';
 import {clearRetiredPreferences} from './retired-preferences.js';
 import {captureChange,undoChange,cleanView} from './workflows.js';
 import {createWorkflowUI} from './workflow-ui.js';
-import {rememberMarkup,updateMarkup,updateFilterIndicator,taskAppearance,priorityIndicator,areaIndicator} from './rendering.js';
+import {buildSettingsCategories,rememberMarkup,updateMarkup,updateFilterIndicator,taskAppearance,priorityIndicator,areaIndicator} from './rendering.js';
 import {createNavigation} from './navigation.js';
 import {CollectionWindow} from './collections.js';
-import {COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,stamp,updateItem,deleteItem,removeArea,groupItems,matchingItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
+import {groupPlanningItems,COLORS,PALETTE,PRIORITIES,STATUS_LABELS,areaNameKey,migrateState,reorderAreas,moveItem,restoreSnapshot,uid,initialState,activeAreas,activeItems,visibleItems,archivedItems,isArchived,setArchived,completedToArchive,rootItems,subitemsOf,selectPlanningItems,openItem,localDate,validDate,stamp,updateItem,deleteItem,removeArea,groupItems,matchingItems,selectItems,selectMovePeers,itemRevisionKey} from './domain.js';
 import {Repository,browserStorage,DATA_KEY,UI_KEY,DEVICE_KEY} from './repository.js';
 import {bindDrag} from './drag.js';
 import {createSyncUI} from './sync/ui.js';
@@ -25,7 +25,7 @@ import {bindFormErrors,checkForm,submitOnce,bindItemSchedule,bindSelectHint,refr
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.17.6';
+const VERSION='1.17.7';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -349,14 +349,13 @@ function render(){
   const focus=document.activeElement,hadAppFocus=!!focus?.closest('#app'),caret=typeof focus?.selectionStart==='number'?[focus.selectionStart,focus.selectionEnd]:null;
   beginView();
   document.title=(archiveMode&&['plan','agenda'].includes(page)?'Arquivadas':({bike:'Bicicleta',gym:'Academia',silhuetta:'Silhuetta',plan:'Planejamento',agenda:'Cronograma',areas:'Áreas',settings:'Configurações',reminders:'Lembretes'})[page])+' · Retomar';
-  indexChildren();
   workflowUI?.reconcile();
   const notice=document.querySelector('#toasts');
   if(notice?.firstChild&&notice.dataset.page!==page){
     // Desfazer continua acessível na barra do Planejamento ao retornar.
     if(!notice.querySelector('button')||notice.dataset.page==='plan'&&lastUndo)notice.replaceChildren();
   }
-  const areas=activeAreas(state);if(area!==''&&area!=='all'&&!areas.some(a=>a.id===area))area='all';
+  if(area!==''&&area!=='all'&&!activeAreas(state).some(a=>a.id===area))area='all';
   navigation?.record();
   const addAction=page==='silhuetta'?{action:'silhuetta-measure',desktop:'Medir',mobile:'Medir',label:'Medir'}:['plan','agenda'].includes(page)&&!workflowUI?.selecting?{action:'new',desktop:'Adicionar item',mobile:'Adicionar',label:'Adicionar tarefa'}:null;
   document.querySelector('#app').innerHTML=`<div class="tracker-shell ${workflowUI?.selecting?'is-selecting':''}" data-page="${page}"><header class="masthead"><button type="button" class="brand" data-action="home" aria-label="Retomar, voltar ao planejamento"><span class="brandmark">${icon('resume')}</span><div class="brand-copy"><span class="brandname">Retomar</span></div></button><div class="header-actions">${addAction?`<button class="btn primary desktop-add" data-action="${addAction.action}">${icon('plus')} ${addAction.desktop}</button>`:''}<div class="header-tools">${planningUI?.header()||''}${page==='silhuetta'?`<button type="button" class="sync-trigger sync-indicator" data-action="silhuetta-sync" data-sync-state="local" aria-label="Sincronização do Silhuetta" aria-haspopup="dialog">${icon('cloud')}</button>`:syncUI?.header()||''}<button type="button" class="settings-trigger ${page==='settings'?'selected':''}" data-action="page" data-page="settings" aria-label="Configurações" title="Configurações" ${page==='settings'?'aria-current="page"':''}>${icon('gear')}</button></div></div></header>${appShortcuts()}<nav class="retomar-sections" data-swipe-scope="sections" aria-label="Seções do Retomar">${[['plan','Planejamento','list'],['bike','Bicicleta','bike'],['silhuetta','Silhuetta','silhuetta'],['gym','Academia','gym']].map(([id,label,glyph])=>`<button class="retomar-section ${page===id?'active':''}" data-action="page" data-page="${id}" ${page===id?'aria-current="page"':''}>${page===id?'<span class="tab-surface" aria-hidden="true"></span>':''}${icon(glyph)} <span class="section-label">${label}</span></button>`).join('')}</nav><main ${['plan','bike'].includes(page)?'data-swipe-scope="sections"':''}>${fatal?`<div class="errorbanner" role="alert">${esc(fatal)}<br>Os dados existentes serão preservados. <button data-action="raw">Baixar cópia para recuperação</button> <button data-action="page" data-page="settings">Restaurar backup</button></div>`:''}${page==='bike'?bikeUI.page():page==='gym'?gymUI.page():page==='silhuetta'?'<div id="retomar-silhuetta-mount"></div>':page==='plan'?renderPlan():page==='agenda'?renderAgenda():page==='areas'?renderAreas():page==='reminders'?planningUI.page():renderSettings()}</main></div>${addAction?`<div class="mobile-actions"><button class="btn primary" data-action="${addAction.action}" aria-label="${addAction.label}">${icon('plus')}<span>${addAction.mobile}</span></button></div>`:''}`;
@@ -375,7 +374,10 @@ function taskAreas(){return [{id:'',name:'Sem área',color:'#64748b'},...activeA
 function areaTabs(){return `<section class="area-selector" aria-label="Filtrar por área"><div class="field"><label class="sr-only" for="area-filter">Área</label><select id="area-filter"><option value="all" ${area==='all'?'selected':''}>Todas as áreas</option>${taskAreas().map(a=>`<option value="${esc(a.id)}" ${area===a.id?'selected':''}>${esc(a.name)}</option>`).join('')}</select></div></section>`}
 
 function indexChildren(){const archived=archiveMode&&['plan','agenda'].includes(page);if(indexedState===state&&indexedArchive===archived)return;indexedState=state;indexedArchive=archived;childIndex=new Map();for(const t of (archived?archivedItems(state):visibleItems(state)))if(t.parentId){if(!childIndex.has(t.parentId))childIndex.set(t.parentId,[]);childIndex.get(t.parentId).push(t)}}
-const childrenOf=id=>childIndex.get(id)||[];
+function childrenOf(id){
+  indexChildren();
+  return childIndex.get(id)||[];
+}
 function persistSubitems(){delete ui.expandedItems;delete ui.dayLayout;delete ui.dayStatus;ui.collapsedItems=[...collapsedItems].filter(id=>state.items[id]&&!state.items[id].deleted&&!state.items[id].parentId).slice(-500);saveUI('collapsedItems')}
 function filterOptions(){return {status,scope,query,priority:priorityFilter,order:sortOrder,today:today(),isOverdue:isTaskOverdue}}
 function isExpanded(t){return !collapsedItems.has(t.id)||(filtersActive()&&!collapsedMatches.has(t.id))}
@@ -471,8 +473,12 @@ function planningResults(){collections.begin();if(groupBy==='date')return render
 function renderPriorityResults(){const items=filtered();return PRIORITIES.map(p=>{const list=items.filter(t=>openItem(t)&&t.priority===p.id);return `<section class="priority-lane priority-${p.id}" data-drop-priority="${p.id}" aria-label="Prioridade ${p.label}"><div class="priority-lane-head"><h2><span aria-hidden="true">${p.symbol}</span> ${p.label}</h2><span class="section-count">${list.length}</span><button class="iconbtn" data-action="new" data-priority="${p.id}" aria-label="Adicionar item de prioridade ${p.label}">${icon('plus')}</button></div>${list.length?itemCollection(list,'priority-'+p.id):'<p class="lane-empty">Nenhum item. Solte aqui para adicionar.</p>'}</section>`}).join('')+(!items.some(openItem)?'<p class="empty-inline">Nenhum item em aberto neste grupo de filtros.</p>':'')+(items.some(t=>!openItem(t))?`<section class="priority-closed"><h2>Encerrados</h2>${itemCollection(items.filter(t=>!openItem(t)),'closed')}</section>`:'')}
 function filtered(){return viewFiltered??=selectPlanningItems(areaItems(),filterOptions(),activeItems(state))}
 function filtersActive(){return status!=='all'||scope!=='all'||!!query.trim()||priorityFilter!=='all'}
-function renderResults(){const list=filtered();if(!list.length){const has=areaItems().length>0;const title=has?'Nenhum item corresponde aos filtros.':area==='all'?'Seu planejamento começa aqui.':`Nenhum item em ${esc(state.areas[area]?.name??'Sem área')}.`;return empty(title,has?'Ajuste a busca ou limpe os filtros para consultar os outros itens.':'Adicione um item com ou sem data. Você poderá editar tudo depois.',has?'Limpar filtros':'Adicionar primeiro item',has?'clear':'new',!activeItems(state).length)}return groupBy==='none'?itemCollection(list):taskAreas().filter(a=>list.some(t=>t.areaId===a.id)).map(a=>areaSection(a,list.filter(t=>t.areaId===a.id))).join('')}
-function areaSection(a,items){const all=visibleItems(state).filter(t=>!t.parentId&&t.areaId===a.id),done=all.filter(t=>t.status==='done').length,total=all.filter(t=>t.status!=='canceled').length;return `<section class="area-section" data-drop-area="${esc(a.id)}" ${areaStyle(a)} aria-label="Itens de ${esc(a.name)}"><div class="area-section-head"><div class="area-section-title"><i class="dot"></i><h2>${esc(a.name)}</h2><span class="section-count mono">${items.length}</span></div><div class="area-section-actions"><span class="area-progress" aria-label="${done} de ${total} itens concluídos"><span class="mini-progress"><i style="width:${total?Math.round(100*done/total):0}%"></i></span><span class="mono">${done}/${total}</span><span class="progress-label">concluídos</span></span><button class="iconbtn" data-action="new" data-area-id="${esc(a.id)}" aria-label="Adicionar item em ${esc(a.name)}" title="Adicionar item">${icon('plus')}</button></div></div>${itemCollection(items,'area-'+a.id)}</section>`}
+function renderResults(){const list=filtered();if(!list.length){const has=areaItems().length>0;const title=has?'Nenhum item corresponde aos filtros.':area==='all'?'Seu planejamento começa aqui.':`Nenhum item em ${esc(state.areas[area]?.name??'Sem área')}.`;return empty(title,has?'Ajuste a busca ou limpe os filtros para consultar os outros itens.':'Adicione um item com ou sem data. Você poderá editar tudo depois.',has?'Limpar filtros':'Adicionar primeiro item',has?'clear':'new',!activeItems(state).length)}
+  if(groupBy==='none')return itemCollection(list);
+  const groups=groupPlanningItems(state,list);
+  return taskAreas().filter(a=>groups.has(a.id)).map(a=>areaSection(a,groups.get(a.id))).join('');
+}
+function areaSection(a,{items,done,total}){return `<section class="area-section" data-drop-area="${esc(a.id)}" ${areaStyle(a)} aria-label="Itens de ${esc(a.name)}"><div class="area-section-head"><div class="area-section-title"><i class="dot"></i><h2>${esc(a.name)}</h2><span class="section-count mono">${items.length}</span></div><div class="area-section-actions"><span class="area-progress" aria-label="${done} de ${total} itens concluídos"><span class="mini-progress"><i style="width:${total?Math.round(100*done/total):0}%"></i></span><span class="mono">${done}/${total}</span><span class="progress-label">concluídos</span></span><button class="iconbtn" data-action="new" data-area-id="${esc(a.id)}" aria-label="Adicionar item em ${esc(a.name)}" title="Adicionar item">${icon('plus')}</button></div></div>${itemCollection(items,'area-'+a.id)}</section>`}
 
 function completion(t){if(archiveMode&&!t.parentId&&!isArchived(state,t))return '<span class="taskcheck context-parent" aria-hidden="true"></span>';if(workflowUI?.selecting)return workflowUI.selectionButton(t);return `<button class="taskcheck ${t.status}" data-action="toggle" data-id="${esc(t.id)}" aria-label="${t.status==='done'?'Reabrir':'Concluir'}: ${esc(t.title)}" aria-pressed="${t.status==='done'}"><span class="checkbox">${t.status==='done'?icon('check'):t.status==='canceled'?icon('close'):t.status==='doing'?'<i></i>':''}</span></button>`}
 
@@ -511,32 +517,7 @@ function updateInstallControls(){const section=document.querySelector('#retomar-
 function backupSection(){return `<div class="settings-backup"><h3>Cópia de segurança neste aparelho</h3><p>Baixe uma cópia ou restaure um planejamento.</p><div class="settings-buttons"><button class="btn secondary" data-action="export">${icon('download')} Baixar backup</button><button class="btn secondary" data-action="import">${icon('upload')} Restaurar backup</button></div><input hidden type="file" id="backup-file" accept="application/json,.json"><details class="settings-details"><summary>Onde meus dados ficam?</summary><p>Os itens são salvos neste navegador. A conexão com o GitHub mantém uma cópia criptografada para sincronizar entre aparelhos. O JSON baixado contém os dados legíveis e não inclui credenciais.</p></details></div>`}
 function renderSettings(){return `${pageHeading('Configurações','Preferências e dados do aplicativo.')}<div class="settings-stack">${installSection()}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('appearance')}</span><div><h2>Aparência</h2><p>Escolha um visual único ou personalize cada guia.</p></div></div>${lookFields()}<p class="field-help">Cada aparelho respeita o movimento reduzido do sistema.</p></section>${planningUI?.settings()||''}${syncUI?.card(backupSection())||''}<section class="settingscard"><div class="settings-heading"><span class="settings-icon">${icon('device')}</span><div><h2>Ajuda</h2><p>Orientações de uso.</p></div></div><details class="settings-details"><summary>Como organizar meus itens?</summary><p>Em Planejamento, escolha o agrupamento por área, por prioridade ou sem grupos. Toque no título, na área, no prazo, na prioridade ou no andamento para alterar rapidamente. Use Selecionar para ações em lote. Desfazer reverte a última alteração desta sessão, se os registros não tiverem mudado depois. Use Gerenciar para editar, mover, arquivar ou configurar notificações. Para mover uma tarefa, segure e arraste qualquer ponto do cartão. Pelo teclado, foque o cartão e use Alt + setas. No fim do formulário de uma nova tarefa, abra Criar ou editar áreas. Em Arquivadas, restaure tarefas quando quiser. Arquivar um item também oculta seus subitens; restaurá-lo preserva os subitens arquivados individualmente. No agrupamento por prioridade, arraste entre os grupos para mudar a prioridade. Crie etapas pelo botão + do próprio cartão. Em Organizar, escolha o agrupamento e a ordem dos itens principais e dos subitens. Remova um filtro pelo × ao lado dele. Use Expandir todos os subitens ou Recolher todos os subitens para controlar a visualização atual. Os subitens aparecem abaixo do item principal em todos os agrupamentos. Toque no contador para recolher ou expandir as etapas. O agrupamento usa a prioridade ou o prazo do item principal; cada subitem conserva suas próprias informações. Prioridade, andamento e datas são alterados em Gerenciar. A lista de etapas pode usar sua ordem manual, prioridade ou data. Concluir o item principal não conclui os subitens automaticamente.</p></details><details class="settings-details"><summary>Como voltar à tela anterior?</summary><p>Use o gesto ou botão de voltar do Android, ou o voltar do navegador. Uma janela aberta é fechada primeiro; depois, você retorna à tela anterior. Se houver texto alterado no formulário, o app pede confirmação antes de descartar.</p></details></section></div><p class="version">Retomar · Versão ${VERSION}</p>`}
 function bindApp(){
-  if(page==='settings')document.querySelectorAll('.settings-stack>.settingscard').forEach(card=>{
-    const titleElement=card.querySelector('h2'),title=titleElement?.textContent;if(!title)return;
-    const details=document.createElement('details'),summary=document.createElement('summary');
-    details.className='settings-category';
-    details.dataset.category=title;
-    details.open=openSettingsCategories.has(title);
-    const glyph=card.querySelector('#accent')?'appearance':
-      card.classList.contains('install-section')?'download':card.querySelector('#push-status-label')?'device':
-      card.classList.contains('sync-card')?'cloud':card.querySelector('.settings-details')?'help':null;
-    const mark=card.querySelector('.settings-icon')||document.createElement('span');
-    mark.className='settings-icon';
-    if(glyph||!mark.firstChild)mark.innerHTML=icon(glyph||'gear');
-    const label=document.createElement('span');
-    label.textContent=title;
-    if(titleElement.id)label.id=titleElement.id;
-    summary.append(mark,label);
-    details.append(summary);
-    const heading=card.querySelector('.settings-heading');
-    const status=heading?.querySelector('[role="status"]');
-    if(status){status.classList.add('settings-status');details.append(status)}
-    const indicator=heading?.querySelector('[data-sync-indicator]');if(indicator)summary.append(indicator);
-    const description=heading?.querySelector('p');
-    if(description){description.classList.add('field-help','settings-description');details.append(description)}
-    (heading||titleElement).remove();
-    while(card.firstChild)details.append(card.firstChild);card.append(details);
-  });
+  if(page==='settings')buildSettingsCategories(document.getElementById('app'),openSettingsCategories,icon);
   const areaSelect=document.querySelector('#area-filter');if(areaSelect)areaSelect.onchange=async e=>{await action('area',{id:e.target.value});document.querySelector('#area-filter')?.focus({preventScroll:true})};
   document.querySelector('#app').onclick=async e=>{
     if(e.target.closest('.retomar-silhuetta'))return;
@@ -556,7 +537,7 @@ function bindApp(){
   document.querySelectorAll('.subitem-order').forEach(el=>el.onchange=e=>{const id=e.target.id;subitemOrder=e.target.value;ui.subitemOrder=subitemOrder;saveUI('subitemOrder');collections.reset();refreshResults();document.getElementById(id)?.focus()});
   const file=document.querySelector('#backup-file');if(file)file.onchange=importFile;
 }
-function refreshResults(){beginView();indexChildren();workflowUI?.reconcile();const workflowTools=document.querySelector('#workflow-toolbar');if(workflowTools)workflowTools.outerHTML=workflowUI.toolbar(subitemsControl());updateFilterIndicator(document.querySelector('.filter-toggle'),[status!=='all',scope!=='all',priorityFilter!=='all'].filter(Boolean).length);navigation?.record();const summary=document.querySelector('#results-summary');if(summary)summary.outerHTML=orderToolbar();const selection=document.querySelector('#view-selection');if(selection)selection.outerHTML=viewSelection();const archiveTools=document.querySelector('#archive-toolbar');if(archiveTools)archiveTools.outerHTML=archiveToolbar();const results=document.querySelector('#task-results');const changed=updateMarkup(results,page==='agenda'?renderTimeline():planningResults());if(changed)bindApp();navigation?.record();syncVisualMotion()}
+function refreshResults(){beginView();workflowUI?.reconcile();const workflowTools=document.querySelector('#workflow-toolbar');if(workflowTools)workflowTools.outerHTML=workflowUI.toolbar(subitemsControl());updateFilterIndicator(document.querySelector('.filter-toggle'),[status!=='all',scope!=='all',priorityFilter!=='all'].filter(Boolean).length);navigation?.record();const summary=document.querySelector('#results-summary');if(summary)summary.outerHTML=orderToolbar();const selection=document.querySelector('#view-selection');if(selection)selection.outerHTML=viewSelection();const archiveTools=document.querySelector('#archive-toolbar');if(archiveTools)archiveTools.outerHTML=archiveToolbar();const results=document.querySelector('#task-results');const changed=updateMarkup(results,page==='agenda'?renderTimeline():planningResults());if(changed)bindApp();navigation?.record();syncVisualMotion()}
 async function action(name,d={}){
   if(name==='restore-appearance'||name==='restore-window-blur'){recoverLook(name==='restore-window-blur');return}
   if(name==='silhuetta-sync'){if(silhuettaUI)silhuettaUI.openSync();else pendingAction='openSync';return;}

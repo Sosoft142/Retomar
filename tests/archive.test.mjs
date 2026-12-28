@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initialState,activeAreas,updateItem,validateState,migrateState,visibleItems,archivedItems,setArchived,completedToArchive,removeArea,deleteItem,undoDelete,itemRevisionKey,SCHEMA_VERSION} from '../dist/src/domain.js';
+import {groupPlanningItems,initialState,activeAreas,updateItem,validateState,migrateState,visibleItems,archivedItems,setArchived,completedToArchive,removeArea,deleteItem,undoDelete,itemRevisionKey,SCHEMA_VERSION} from '../dist/src/domain.js';
 import {Repository,DATA_KEY} from '../dist/src/repository.js';
 import {mergeStates,comparable} from '../dist/src/sync/merge.js';
 import {sealState,unsealState} from '../dist/src/sync/crypto.js';
@@ -39,4 +39,13 @@ test('validação recusa estado de arquivo inválido e versão antiga não ocult
 
 test('backup criptografado preserva o arquivo e a agenda push omite toda a família arquivada',async()=>{
  const s=fixture(),prefs=defaults(),now=new Date('2026-11-05T13:00:00Z');assert.ok(pushSchedule(s,prefs,{},+now).some(t=>t.item==='child'));setArchived(s,'parent',true,'qa');const sealed=await sealState(s,'fixture-secret');assert.equal((await unsealState(sealed,'fixture-secret')).items.parent.archived,true);assert.equal(pushSchedule(s,prefs,{},+now).some(t=>['parent','child'].includes(t.item)),false);
+});
+
+test('áreas preservam a ordem filtrada e o progresso das tarefas principais ativas',()=>{
+  const s=fixture(),{done,parent,canceled}=s.items;
+  const group=groupPlanningItems(s,[canceled,parent]).get(parent.areaId);
+  assert.deepEqual(group,{items:[canceled,parent],done:1,total:2});
+  setArchived(s,done.id,true,'qa');
+  assert.deepEqual(groupPlanningItems(s,[parent]).get(parent.areaId),{items:[parent],done:0,total:1});
+  assert.equal(groupPlanningItems(s,[]).size,0);
 });
