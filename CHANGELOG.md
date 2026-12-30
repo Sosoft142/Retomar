@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.17.13
+
+- Planejamento: utiliza o mesmo seletor integrado de data e horário do início/fim da Bicicleta, mantendo prazo só por data ou sem prazo.
+
 ## 1.17.12
 
 - Planejamento: campos separados de horas e minutos, sem o seletor de horário do Chrome/Android.

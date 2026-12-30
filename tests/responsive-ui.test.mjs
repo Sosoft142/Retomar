@@ -108,7 +108,7 @@ test('paridade de uso entre PC, celular, lista e cartões',async t=>{
       fill('#search-input',state().items.p.title);await settle();assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);fill('#search-input','');await settle();
       await click('[data-action="expand-item"][data-id="p"]');assert.equal(w.document.querySelector('[data-drag-item="c"]'),null);await click('[data-action="expand-subitems"]');assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.activeElement.dataset.action,'expand-item');
       assert.equal(w.document.querySelector('[data-page="day"]'),null);
-      const beforeChild=state().items.c;await click('[data-action="workflow-quick"][data-id="c"][data-field="deadline"]');fill('#quick-date','2200-11-14');await submit();
+      const beforeChild=state().items.c;await click('[data-action="workflow-quick"][data-id="c"][data-field="deadline"]');fill('#quick-date','2200-11-14T00:00');await submit();
       await format('date');assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);assert.equal(state().items.p.date,'2200-11-12');
       await click('[data-action="workflow-undo"]');assert.equal(state().items.c.date,beforeChild.date);assert.equal(state().items.c.time,'00:00');await format();
 

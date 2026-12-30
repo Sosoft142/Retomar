@@ -2192,10 +2192,10 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  .tracker-shell[data-page=plan] .planning-overview:not(.is-archive) .page-heading p{display:none}
 }
 
-/* Horário de 24h: dois campos compactos, no padrão dos campos de duração da Bicicleta. */
-.clock-parts{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-width:0}
-.dialogbody .clock-parts input:not([type=hidden]){width:100%;min-width:0;min-height:50px;padding-inline:4px;text-align:center;font-variant-numeric:tabular-nums}
-.clock-parts>span{color:var(--muted);font-weight:600}
+/* Mesma entrada nativa datetime-local da Bicicleta, com prazo só por data opcional. */
+.dialogbody input[type=datetime-local]{min-inline-size:0;min-height:50px;line-height:1.5;width:100%}
+.dialogbody .deadline-toggle{display:flex;align-items:center;gap:9px;font-size:13px;margin:0 0 9px;min-height:36px}
+.dialogbody .deadline-toggle input{width:18px;min-height:18px;height:18px;margin:0;accent-color:var(--accent);flex:none}
 
 /* A barra fixa deve cobrir a margem inferior e não deixar texto passar atrás dela. */
 #item-form .dialogactions{margin-inline:-20px;padding-inline:20px}
