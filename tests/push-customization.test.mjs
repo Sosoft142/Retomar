@@ -31,3 +31,12 @@ test('antecedência por subitem substitui ambos os avisos gerais sem alterar o p
 test('ajuste específico continua respeitando filtro e silêncio',()=>{const f=fixture();f.o.priorities=['urgent'];assert.ok(!pushSchedule(f.state,f.prefs,f.o,f.now,{c:{mode:'custom',minutes:60}}).some(x=>x.item==='c'))});
 test('leitura de ajustes preserva valores e bloqueia dados corrompidos',()=>{const raw=JSON.stringify({p:{mode:'off'},c:{mode:'custom',minutes:30}});assert.equal(loadItemPush({getItem:()=>raw}).c.minutes,30);assert.deepEqual(loadItemPush({getItem:()=>null}),{});for(const invalid of ['{bad','[]','null','{"p":{"mode":"custom","minutes":-1}}'])assert.throws(()=>loadItemPush({getItem:()=>invalid}),/preservados/)});
 test('opções por tarefa rejeitam modos e antecedentes desconhecidos',()=>{for(const value of [{mode:'always'},{mode:'custom',minutes:'30'},null])assert.throws(()=>validateItemPush(value));assert.deepEqual(validateItemPush({mode:'default',minutes:30}),{mode:'default'})});
+
+test('lembretes da bicicleta permanecem ativos por padrão e podem ser excluídos da fila local',()=>{
+ const f=fixture(),alerts=[{at:f.now+60000,id:'a',title:'Bike'}];
+ const legacy={...f.o};delete legacy.includeBike;
+ const list=o=>pushSchedule(f.state,f.prefs,o,f.now,{},alerts);
+ const original=list(legacy);assert.ok(original.some(e=>e.title==='Bike'));
+ assert.deepEqual(list({...f.o,includeBike:false}),original.filter(e=>e.title!=='Bike'));
+ assert.deepEqual(list(f.o),original);
+});

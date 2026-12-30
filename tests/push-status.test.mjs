@@ -99,3 +99,25 @@ test('nome da prioridade fica visível e área escapa texto com marcação',()=>
  const mark=priorityIndicator('urgent');assert.match(mark,/<span class="priority-name">Urgente<\/span>/);assert.match(mark,/title="Prioridade: Urgente"/);
  const area=areaIndicator({name:'Área <teste>'},esc);assert.match(area,/area-dot/);assert.match(area,/Área &lt;teste&gt;/);assert.doesNotMatch(area,/<teste>/);assert.match(areaIndicator(null,esc),/Sem área/);
 });
+
+test('resumo separa confirmação da fila de recebimento no navegador',async()=>{
+ const f=uiFixture({data:{token:'test-only',confirmed:true,options:pushDefaults(),subscription:{}},result:{ok:true,count:3,nextAt:instant+3600000,revision:'abc'}});
+ let receive;
+ f.target.addEventListener=()=>{};f.target.setInterval=()=>0;
+ f.target.navigator.serviceWorker.addEventListener=(name,fn)=>{if(name==='message')receive=fn};
+ f.ui.start();await f.ui.sync();
+ const html=f.ui.settings();
+ assert.match(html,/data-tone="ok"/);assert.match(html,/3 avisos/);assert.match(html,/Diagnóstico e conexão/);
+ assert.doesNotMatch(html,/Solicitação aceita pelo navegador/);
+ receive({data:{type:'retomar-push-receipt',receipt:{receivedAt:instant,presented:true}}});
+ receive({data:{type:'retomar-push-receipt',receipt:{receivedAt:instant-1,presented:false}}});
+ assert.match(f.ui.settings(),/Solicitação aceita pelo navegador/);
+});
+test('registro de falhas guarda apenas as três mais recentes e omite credenciais e conteúdo',async()=>{
+ const disk=new Map();
+ let status=500;
+ const client=new PushClient({storage:{getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)},target:{fetch:async()=>Response.json({info:'privado'},{status:status++})},server:'https://push.test'});
+ for(let i=0;i<4;i++)await assert.rejects(client.request('/schedule',{title:'particular'},'secreto'));
+ assert.deepEqual(client.diagnostics().failures.map(f=>f.code),[503,502,501]);
+ assert.doesNotMatch(disk.get(PUSH_KEY+':diagnostics'),/privado|particular|secreto/);
+});
