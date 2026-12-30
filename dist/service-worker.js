@@ -1,4 +1,4 @@
-const CACHE='entrelinhas-vida-shell-v114';
+const CACHE='entrelinhas-vida-shell-v115';
 const SHELL=['./','./index.html','./retomar.css','./fonts/inter-latin.woff','./fonts/manrope-latin.woff','./fonts/space-grotesk-latin.woff','./icon.svg','./leituras.svg','./estante.svg','./concursos.svg','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./manifest.webmanifest','./src/app.js','./src/background.js','./src/paint.js','./src/paint-worker.js','./src/sync/background.js','./src/bike.js','./src/silhuetta-ui.js','./src/silhuetta/suite.js','./src/silhuetta/legacy-appearance.js','./src/silhuetta/engine.js','./src/silhuetta/metrics.js','./src/silhuetta/shell.js','./silhuetta/retomar.css','./silhuetta/layout.css','./silhuetta/waist.webp','./silhuetta/underbust.webp','./silhuetta/thigh.webp','./silhuetta/shoulders.webp','./silhuetta/neck.webp','./silhuetta/hip.webp','./silhuetta/forearm.webp','./silhuetta/calf.webp','./silhuetta/bust.webp','./silhuetta/biceps.webp','./silhuetta/arm.webp','./silhuetta/abdomen.webp','./src/bike-ui.js','./src/bike-progress.js','./bike.css','./src/swipe.js','./src/gym.js','./src/gym-data.js','./src/gym-ui.js','./src/gym-media.js','./src/retired-preferences.js','./src/workflows.js','./src/workflow-ui.js','./src/rendering.js','./src/navigation.js','./src/domain.js','./src/repository.js','./src/drag.js','./src/forms.js','./src/app-events.js','./src/planning-editors.js','./src/collections.js','./src/pwa.js','./src/planning.js','./src/planning-ui.js','./src/push.js','./src/push-ui.js','./src/push-config.js','./src/sync/appearance.js','./src/sync/personalization.js','./src/sync/companions.js','./src/sync/gym.js','./src/sync/bike-history.js','./src/sync/bike-settings.js','./src/sync/connect.js','./src/sync/merge.js','./src/sync/crypto.js','./src/sync/gist.js','./src/sync/engine.js','./src/sync/preferences.js','./src/sync/ui.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL.map(path=>new Request(new URL(path,self.registration.scope).href,{cache:'reload'})))));self.skipWaiting()});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('entrelinhas-vida-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
@@ -48,3 +48,51 @@ self.addEventListener('notificationclick',event=>{event.notification.close();eve
   const existing=windows.find(client=>client.url.startsWith(self.registration.scope));
   if(existing){await existing.navigate(url.href);await existing.focus()}else await self.clients.openWindow(url.href);
 })())});
+
+// The worker cannot access localStorage. Keep only the device credential, never task data.
+async function renewalRecord(change){
+  const db=await new Promise((resolve,reject)=>{
+    const request=indexedDB.open('retomar:push:'+self.registration.scope,1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('binding');
+    request.onerror=()=>reject(request.error);
+    request.onsuccess=()=>resolve(request.result);
+  });
+  try{
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction('binding',change===undefined?'readonly':'readwrite');
+      const store=tx.objectStore('binding');
+      const req=change===undefined?store.get('device'):change===null?store.delete('device'):store.put(change,'device');
+      tx.oncomplete=()=>resolve(req.result);
+      tx.onabort=()=>reject(tx.error);
+    });
+  }finally{db.close()}
+}
+self.addEventListener('message',event=>{
+  if(!event.source?.url?.startsWith(self.registration.scope))return;
+  const data=event.data;
+  if(data?.type==='retomar-push-unbind')event.waitUntil(renewalRecord(null));
+  if(data?.type==='retomar-push-bind'&&/^https:\/\/retomar-push\.[a-z0-9-]+\.workers\.dev$/.test(data.server)&&/^[a-zA-Z0-9-]{64,128}$/.test(data.token)){
+    event.waitUntil(renewalRecord({server:data.server,token:data.token}));
+  }
+});
+self.addEventListener('pushsubscriptionchange',event=>event.waitUntil((async()=>{
+  try{
+    const device=await renewalRecord(),previous=event.oldSubscription;
+    if(!device||!previous)return;
+    let subscription=event.newSubscription;
+    if(!subscription){
+      const manager=self.registration.pushManager;
+      if(await manager.permissionState(previous.options)!=='granted')return;
+      subscription=await manager.subscribe(previous.options);
+    }
+    const response=await fetch(device.server+'/renew',{
+      method:'POST',credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(15000),
+      headers:{Authorization:'Bearer '+device.token,'Content-Type':'application/json'},
+      body:JSON.stringify({previous:previous.endpoint,subscription:subscription.toJSON()})
+    });
+    if(!response.ok)throw Error('Atualização de inscrição pendente.');
+  }finally{
+    const windows=await self.clients.matchAll({type:'window'});
+    for(const client of windows)client.postMessage({type:'retomar-push-changed'});
+  }
+})()));

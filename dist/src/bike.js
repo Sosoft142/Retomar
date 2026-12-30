@@ -109,11 +109,11 @@ export function bikeAlerts(b){
   }
   return result;
 }
-export function readAlerts(storage){
+export function readAlerts(storage,strict=false){
   try{
     const raw=storage.getItem(BIKE_KEY);if(!raw)return [];
     return bikeAlerts(validateBike(JSON.parse(raw)));
-  }catch{return []}
+  }catch{if(strict)throw Error('Recupere os dados da bicicleta antes de atualizar os avisos.');return []}
 }
 export function validateBike(b){
   const check=ok=>{if(!ok)throw Error('Dados da bicicleta inválidos. Guarde uma cópia antes de restaurar.')};

@@ -1,17 +1,28 @@
-import {readAlerts} from './bike.js';
+import {readAlerts,BIKE_KEY} from './bike.js';
 import {PUSH_SERVER} from './push-config.js';
-import {PushClient,validatePushOptions,PUSH_KEY,pushSchedule,pushScheduleDetails,PUSH_ITEMS_KEY,loadItemPush,validateItemPush} from './push.js';
+import {PushClient,validatePushOptions,PUSH_KEY,pushScheduleDetails,PUSH_ITEMS_KEY,loadItemPush,validateItemPush} from './push.js';
 import {PRIORITIES,activeAreas,isArchived} from './domain.js';
 import {submitOnce,checkForm} from './forms.js';
 import {updateMarkup} from './rendering.js';
-export function createPushUI({storage,getState,getPreferences,target,esc,icon,toast,openModal,closeModal,onChange,now=()=>Date.now()}){
-  const client=new PushClient({storage,getState,getPreferences,target,server:PUSH_SERVER,onChange:()=>refreshStatus()});let timer,busy=false,itemsRaw,itemsCache={};
+export function createPushUI({storage,blocked,getState,getPreferences,target,esc,icon,toast,openModal,closeModal,onChange,now=()=>Date.now()}){
+  const client=new PushClient({storage,blocked,getState,getPreferences,target,server:PUSH_SERVER,onChange:()=>refreshStatus()});let timer,busy=false,itemsRaw,itemsCache={};
   function itemOptions(){const raw=storage.getItem(PUSH_ITEMS_KEY);if(raw!==itemsRaw){const next=loadItemPush({getItem:()=>raw});itemsRaw=raw;itemsCache=next}return itemsCache}
   const check=(id,text,value)=>`<label class="planning-check" for="${id}"><input type="checkbox" id="${id}" ${value?'checked':''}><span>${esc(text)}</span></label>`;
   const time=(id,label,value)=>`<div class="field"><label for="${id}">${label}</label><input id="${id}" type="time" required step="60" value="${esc(value)}"></div>`;
   const leadOptions=current=>[[0,'Na hora'],[5,'5 minutos'],[15,'15 minutos'],[30,'30 minutos'],[60,'1 hora'],[180,'3 horas'],[1440,'1 dia']].map(([v,l])=>`<option value="${v}" ${v===current?'selected':''}>${l}</option>`).join('');
   const reasonLabels={closed:'Concluídas ou canceladas',undated:'Sem data',muted:'Silenciadas neste aparelho',priority:'Prioridade fora da seleção',type:'Tipo de tarefa fora da seleção',area:'Área fora da seleção','invalid-time':'Data ou horário incompatível com o fuso',past:'Horário do aviso já passou'};
   const formatAt=at=>Number.isSafeInteger(at)&&at>=0&&at<=8640000000000000?new Intl.DateTimeFormat('pt-BR',{timeZone:getPreferences().timeZone,dateStyle:'short',timeStyle:'short'}).format(at):'';
+  let previewCache;
+  function planFor(options){
+    const state=getState(),prefs=getPreferences(),at=now(),overrides=itemOptions();
+    const bike=storage.getItem(BIKE_KEY),old=previewCache;
+    const key=JSON.stringify([state.clock,state.updatedAt,prefs,options]);
+    if(old&&old.state===state&&old.key===key&&old.bike===bike&&old.overrides===overrides&&at>=old.at&&at<old.until)return old.plan;
+    const alerts=old&&old.bike===bike?old.alerts:readAlerts({getItem:()=>bike},true);
+    const plan=pushScheduleDetails(state,prefs,options,at,overrides,alerts);
+    previewCache={state,key,bike,overrides,alerts,at,until:Math.min(at+60000,(plan.entries[0]?.at??Infinity)+60001),plan};
+    return plan;
+  }
   function status(){
     if(!PUSH_SERVER)return 'Servidor ainda não ativado';
     if(target.Notification?.permission==='denied')return 'Permissão bloqueada no navegador';
@@ -23,12 +34,16 @@ export function createPushUI({storage,getState,getPreferences,target,esc,icon,to
     return 'Desativado neste aparelho';
   }
   function statusContent(){
-    let plan;try{plan=pushScheduleDetails(getState(),getPreferences(),client.options(),now(),itemOptions(),readAlerts(storage))}catch(error){return `<p class="planning-warning">${esc(error.message)}</p>`}
-    const next=plan.entries[0],ack=client.data?.lastSchedule,confirmedAt=formatAt(ack?.at),testAt=formatAt(client.data?.lastTestAcceptedAt);
+    let plan;try{plan=planFor(client.options())}catch(error){return `<p class="planning-warning">${esc(error.message)}</p>`}
+    const ack=client.data?.lastSchedule;
+    const confirmed=client.verified&&!client.pending&&!client.error&&ack?.revision;
+    const next=confirmed?plan.entries.find(e=>e.at===ack.nextAt):plan.entries[0];
+    const confirmedNext=confirmed&&ack.count&&ack.nextAt>=now()?formatAt(ack.nextAt):'';
+    const confirmedAt=formatAt(ack?.at),testAt=formatAt(client.data?.lastTestAcceptedAt);
     const backgroundTest=client.data?.backgroundTestAt>=now()?formatAt(client.data.backgroundTestAt):'';
     const permission=({granted:'Permitida',denied:'Bloqueada',default:'Ainda não solicitada'})[target.Notification?.permission]||'Não disponível';
     const reasons=new Map();for(const entry of plan.excluded)reasons.set(entry.reason,(reasons.get(entry.reason)||0)+1);
-    return `${client.error?`<p class="planning-warning" role="status">${esc(client.error)}${confirmedAt?' A fila anterior pode continuar gerando avisos até a atualização ser aceita.':''}</p>`:''}<dl class="push-facts"><div><dt>Permissão no navegador</dt><dd>${permission}</dd></div><div class="push-next"><dt>Próximo aviso calculado neste aparelho</dt><dd>${next?`<strong>${esc(next.title)}</strong><time datetime="${new Date(next.at).toISOString()}">${esc(formatAt(next.at))}</time>`:'Nenhum aviso futuro'}</dd></div><div><dt>Último agendamento aceito pelo servidor</dt><dd>${confirmedAt?`${esc(confirmedAt)}${Number.isSafeInteger(ack.count)&&ack.count>=0?' · '+ack.count+' '+(ack.count===1?'aviso':'avisos'):''}`:client.data?.confirmed?'Conexão registrada anteriormente. Revalide para atualizar este registro.':'Ainda sem confirmação'}</dd></div>${backgroundTest?`<div><dt>Teste com app fechado</dt><dd>Previsto para ${esc(backgroundTest)}</dd></div>`:''}</dl>${!plan.entries.length?`<div class="push-reasons"><p>Por que não há aviso calculado?</p>${reasons.size?`<ul>${[...reasons].map(([reason,count])=>`<li><span>${reasonLabels[reason]}</span><strong>${count}</strong></li>`).join('')}</ul>`:'<p class="field-help">Nenhuma tarefa ativa para agendar. Crie uma tarefa e defina seu prazo.</p>'}</div>`:''}<p class="field-help">Fuso: ${esc(getPreferences().timeZone)}. O horário calculado considera antecedência, adiamentos e período silencioso.${!client.active?' Ative neste aparelho para enviar os avisos ao servidor.':''}</p>${testAt?`<p class="field-help">Último teste aceito pelo serviço: ${esc(testAt)}.</p>`:''}<p class="field-help">A confirmação registra o agendamento no serviço. O recebimento, o som e o pop-up no celular precisam ser conferidos no aparelho.</p>`;
+    return `${client.error?`<p class="planning-warning" role="status">${esc(client.error)}${confirmedAt?' A fila anterior pode continuar gerando avisos até a atualização ser aceita.':''}</p>`:''}<dl class="push-facts"><div><dt>Permissão no navegador</dt><dd>${permission}</dd></div><div class="push-next"><dt>${confirmed?'Próximo aviso na última confirmação':'Próximo aviso calculado neste aparelho'}</dt><dd>${next?`<strong>${esc(next.title)}</strong><time datetime="${new Date(next.at).toISOString()}">${esc(formatAt(next.at))}</time>` :confirmedNext?esc(confirmedNext):'Nenhum aviso futuro'}</dd></div><div><dt>Último agendamento aceito pelo servidor</dt><dd>${confirmedAt?`${esc(confirmedAt)}${Number.isSafeInteger(ack.count)&&ack.count>=0?' · '+ack.count+' '+(ack.count===1?'aviso':'avisos'):''}`:client.data?.confirmed?'Conexão registrada anteriormente. Revalide para atualizar este registro.':'Ainda sem confirmação'}</dd></div>${backgroundTest?`<div><dt>Teste com app fechado</dt><dd>Previsto para ${esc(backgroundTest)}</dd></div>`:''}</dl>${!plan.entries.length?`<div class="push-reasons"><p>Por que não há aviso calculado?</p>${reasons.size?`<ul>${[...reasons].map(([reason,count])=>`<li><span>${reasonLabels[reason]}</span><strong>${count}</strong></li>`).join('')}</ul>`:'<p class="field-help">Nenhuma tarefa ativa para agendar. Crie uma tarefa e defina seu prazo.</p>'}</div>`:''}<p class="field-help">Fuso: ${esc(getPreferences().timeZone)}. O horário considera antecedência, adiamentos e período silencioso. Se a antecedência já passou e o prazo ainda não chegou, o aviso fica para o prazo, salvo se já enviado.${!client.active?' Ative neste aparelho para enviar os avisos ao servidor.':''}</p>${testAt?`<p class="field-help">Último teste aceito pelo serviço: ${esc(testAt)}.</p>`:''}<p class="field-help">A confirmação registra o agendamento no serviço. O recebimento, o som e o pop-up no celular precisam ser conferidos no aparelho.</p>`;
   }
   function refreshStatus(){
     const label=target.document?.querySelector('#push-status-label');if(label)label.textContent=status();
@@ -40,12 +55,12 @@ export function createPushUI({storage,getState,getPreferences,target,esc,icon,to
   function itemSummary(t){
     if(isArchived(getState(),t))return '<p class="item-notice">Tarefa arquivada: não gera avisos.</p>';
     try{
-      const plan=pushScheduleDetails(getState(),getPreferences(),client.options(),now(),itemOptions(),readAlerts(storage)),next=plan.entries.find(e=>e.item===t.id),reason=plan.excluded.find(e=>e.item===t.id)?.reason;
+      const plan=planFor(client.options()),next=plan.entries.find(e=>e.item===t.id),reason=plan.excluded.find(e=>e.item===t.id)?.reason;
       return `<p class="item-notice">${next?`Próximo aviso do prazo salvo: <strong>${esc(formatAt(next.at))}</strong>.${target.Notification?.permission!=='granted'?' Permissão de notificações pendente no navegador.':!client.active?' Envio desativado neste aparelho.':client.error||!client.verified?' Confirmação do servidor pendente.':''}`:esc(reasonLabels[reason]||'Nenhum aviso calculado para esta tarefa.')}</p>`;
     }catch(error){return `<p class="item-notice">${esc(error.message)}</p>`}
   }
   function preview(o=client.options()){
-    let entries;try{entries=pushSchedule(getState(),getPreferences(),o,now(),itemOptions(),readAlerts(storage))}catch(error){return `<p class="planning-warning">${esc(error.message)}</p>`}
+    let entries;try{entries=planFor(o).entries}catch(error){return `<p class="planning-warning">${esc(error.message)}</p>`}
     const date=new Intl.DateTimeFormat('pt-BR',{timeZone:getPreferences().timeZone,dateStyle:'short',timeStyle:'short'});
     return `<div class="push-preview"><h3>Prévia dos próximos avisos</h3><p class="field-help">${entries.length} ${entries.length===1?'aviso calculado':'avisos calculados'}. Esta prévia não confirma o envio.</p>${entries.length?`<ul>${entries.slice(0,3).map(e=>`<li><strong>${esc(e.title)}</strong><span>${esc(date.format(e.at))}</span></li>`).join('')}</ul>`:'<p class="field-help">Nenhum prazo futuro corresponde às opções escolhidas.</p>'}</div>`;
   }
@@ -82,6 +97,29 @@ export function createPushUI({storage,getState,getPreferences,target,esc,icon,to
       await client.saveOptions(next);closeModal(true);onChange();toast(client.active?'Preferências salvas e fila atualizada.':'Preferências salvas neste aparelho. O envio continua desativado.');
     }catch(error){const field=root.querySelector('.formerror');field.textContent=error.message;field.focus();field.scrollIntoView({block:'nearest'})}});
   }
-  const reload=e=>{if(e.key===PUSH_ITEMS_KEY){client.fingerprint='';client.sync();onChange();return}if(e.key===PUSH_KEY){try{client.data=JSON.parse(storage.getItem(PUSH_KEY)||'null');client.fingerprint='';client.sync();onChange()}catch{}}};
-  return {settings,action,itemButton,itemSummary,sync:()=>client.sync().finally(refreshStatus),start(){client.sync().finally(refreshStatus);timer=target.setInterval(()=>client.sync().finally(refreshStatus),60000);target.addEventListener('storage',reload)},dispose(){target.clearInterval(timer);target.removeEventListener('storage',reload)}};
+  const reload=e=>{
+    if(e.key===PUSH_ITEMS_KEY){client.sync().finally(refreshStatus);return}
+    if(e.key!==PUSH_KEY)return;
+    try{client.reload();refreshStatus()}catch{client.error='Confira as configurações deste aparelho.';refreshStatus()}
+  };
+  const resume=()=>{if(!target.document?.hidden){client.checked=0;client.sync().finally(refreshStatus)}};
+  const renewed=e=>{if(e.data?.type==='retomar-push-changed')resume()};
+  return {settings,action,itemButton,itemSummary,sync:()=>client.sync().finally(refreshStatus),
+    start(){
+      client.sync().finally(refreshStatus);
+      timer=target.setInterval(()=>{if(!target.document?.hidden)client.sync().finally(refreshStatus)},60000);
+      target.addEventListener('storage',reload);
+      target.addEventListener('online',resume);
+      target.navigator?.serviceWorker?.addEventListener?.('message',renewed);
+      target.navigator?.serviceWorker?.addEventListener?.('controllerchange',resume);
+      target.document?.addEventListener?.('visibilitychange',resume);
+    },
+    dispose(){
+      target.clearInterval(timer);target.removeEventListener('storage',reload);
+      target.removeEventListener('online',resume);
+      target.navigator?.serviceWorker?.removeEventListener?.('message',renewed);
+      target.navigator?.serviceWorker?.removeEventListener?.('controllerchange',resume);
+      target.document?.removeEventListener?.('visibilitychange',resume);
+    }
+  };
 }

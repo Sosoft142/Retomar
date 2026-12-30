@@ -3,10 +3,10 @@ import {STATUS_LABELS,openItem} from './domain.js';
 import {PlanningPreferences,PLANNING_KEY,dueReminders,postpone,reminderDate,validZone} from './planning.js';
 import {createPushUI} from './push-ui.js';
 import {checkForm,submitOnce} from './forms.js';
-export function createPlanningUI({storage,getState,icon,esc,openModal,closeModal,toast,onOpen,onEdit,onComplete,onClockChange=()=>{},onChanged=()=>{},target=window,now=()=>new Date(),appUrl=new URL('./',target.location.href).href}){
+export function createPlanningUI({storage,blocked=()=>false,getState,icon,esc,openModal,closeModal,toast,onOpen,onEdit,onComplete,onClockChange=()=>{},onChanged=()=>{},target=window,now=()=>new Date(),appUrl=new URL('./',target.location.href).href}){
   const preferences=new PlanningPreferences(storage);let visible=60,timer,renderTime=null,reminderCache=null;
   const prefs=()=>preferences.value;
-  const push=createPushUI({storage,getState,getPreferences:prefs,target,esc,icon,toast,openModal,closeModal,onChange:()=>onOpen?.(false),now:()=>+now()});
+  const push=createPushUI({storage,blocked:()=>blocked()||!!preferences.error,getState,getPreferences:prefs,target,esc,icon,toast,openModal,closeModal,onChange:()=>onOpen?.(false),now:()=>+now()});
   const option=(value,label,current)=>`<option value="${esc(value)}" ${String(value)===String(current)?'selected':''}>${esc(label)}</option>`;
   const check=(id,label,checked)=>`<label class="planning-check" for="${id}"><input type="checkbox" id="${id}" ${checked?'checked':''}><span>${label}</span></label>`;
   function beginRender(instant=now()){renderTime=instant;reminderCache=null}
