@@ -43,7 +43,8 @@ export class SyncEngine{
         }
         await this.adapter.write(this.gistId,encrypted,this.controller.signal);this.ensure();
       }
-      const verified=await (this.verifyUnseal||this.unseal)(await this.adapter.read(this.gistId,this.controller.signal),this.secret);this.ensure();carry=mergeStates(merged,verified);
+      const verifiedText=await this.adapter.read(this.gistId,this.controller.signal);this.ensure();
+      const verified=await (this.verifyUnseal||this.unseal)(verifiedText,this.secret);this.ensure();carry=mergeStates(merged,verified);
       if(comparable(carry)!==comparable(verified))continue;
       if(this.defer())return;
       let deferred=false,applied=false;
@@ -53,7 +54,7 @@ export class SyncEngine{
       this.rewriteRemote=false;
       if(this.syncExtra){
         if(this.defer())return;
-        const ready=await this.syncExtra({adapter:this.adapter,gistId:this.gistId,secret:this.secret,signal:this.controller.signal,ensure:()=>this.ensure(),isEditing:this.isEditing});
+        const ready=await this.syncExtra({verifiedText,verified,adapter:this.adapter,gistId:this.gistId,secret:this.secret,signal:this.controller.signal,ensure:()=>this.ensure(),isEditing:this.isEditing});
         this.ensure();if(this.defer())return;
         if(ready?.errors?.length){
           this.emit('error','Sincronização parcial. '+ready.errors.join(' '));return;

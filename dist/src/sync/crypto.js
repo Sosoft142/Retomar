@@ -35,6 +35,10 @@ const PERSONALIZATION_FORMAT='retomar-preferences-encrypted-v1';
 export const sealPersonalization=(data,secret)=>sealPayload(data,secret,PERSONALIZATION_FORMAT,'As preferências');
 export const unsealPersonalization=(text,secret)=>unsealPayload(text,secret,PERSONALIZATION_FORMAT);
 
+const NOTICES_FORMAT='retomar-push-profile-v1';
+export const sealNotices=(data,secret)=>sealPayload(data,secret,NOTICES_FORMAT,'O perfil de avisos');
+export const unsealNotices=(text,secret)=>unsealPayload(text,secret,NOTICES_FORMAT);
+
 const BACKGROUND_FORMAT='retomar-backgrounds-encrypted-v1';
 export const sealBackgrounds=(data,secret)=>sealPayload(data,secret,BACKGROUND_FORMAT,'Os fundos');
 export const unsealBackgrounds=(text,secret)=>unsealPayload(text,secret,BACKGROUND_FORMAT);

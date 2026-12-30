@@ -174,3 +174,75 @@ test('falha ao agendar teste não exibe uma prova inexistente',async()=>{
  f.target.fetch=async()=>Response.json({},{status:503});
  await assert.rejects(f.client.backgroundTest(),/503/);assert.equal(f.client.data.backgroundTestAt,undefined);
 });
+
+import {createNoticeSync} from '../dist/src/sync/notices.js';
+import {unsealNotices} from '../dist/src/sync/crypto.js';
+import {SYNC_FILE} from '../dist/src/sync/gist.js';
+async function paired(){
+ const server=deviceFixture(),{sub}=await subscription(),phone=fixture(),pc=structuredClone(phone);
+ const files={[SYNC_FILE]:{content:'v1'}},origin='https://example.test',requests=[];
+ const env={APP_ORIGIN:origin,VAPID_PRIVATE_JWK:'{}',VAPID_PUBLIC_KEY:'fake',DEVICES:{idFromName:id=>id,get:id=>{requests.push(id);return server.device}}};
+ const target={fetch:(url,init)=>worker.fetch(new Request(url,{...init,headers:{...init.headers,Origin:origin}}),env)};
+ const token='x'.repeat(64);
+ const client=(ctx,enabled)=>{
+   const disk=new Map(),storage={getItem:k=>disk.get(k)||null,setItem:(k,v)=>disk.set(k,v)};
+   if(enabled)storage.setItem(PUSH_KEY,JSON.stringify({confirmed:true,token,subscription:sub,backgroundTestAt:Date.now()+120000,options:{receiveShared:true,private:true,silent:true,minutes:30}}));
+   return new PushClient({target,storage,server:'https://push.test',getState:()=>ctx.state,getPreferences:()=>ctx.prefs});
+ };
+ const a=client(phone,true),b=client(pc,false);
+ const adapter={async request(path,{body}){
+   if(body)for(const [name,file] of Object.entries(body.files)){if(file)files[name]=file;else delete files[name]}
+   return {public:false,files:structuredClone(files)};
+ }};
+ const args=ctx=>({adapter,secret:'a-private-test-key',gistId:'ab12345',signal:new AbortController().signal,verified:structuredClone(ctx.state),verifiedText:files[SYNC_FILE].content,ensure(){},isEditing:()=>false});
+ const owner=createNoticeSync(a),peer=createNoticeSync(b);
+ await a.upload();assert.equal(await owner(args(phone)),true);
+ const name=Object.keys(files).find(n=>n.startsWith('retomar-notices-'));
+ const payload=await unsealNotices(files[name].content,args(phone).secret);
+ const access={Authorization:'Retomar '+payload.id+'.'+payload.grant};
+ const send=(path,body,headers=access)=>target.fetch('https://push.test/'+path,{method:body?'POST':'GET',headers,body:body?JSON.stringify(body):undefined});
+ const jobs=()=>server.db.prepare('SELECT * FROM jobs ORDER BY item').all();
+ return {server,files,name,owner,peer,a,b,pc,phone,args,payload,send,jobs,requests};
+}
+test('PC sem notificações altera e cancela prazos do telefone fechado, preservando privacidade, bicicleta e teste',async t=>{
+ const f=await paired();t.after(()=>f.server.db.close());
+ assert.doesNotMatch(JSON.stringify(f.payload),/endpoint|subscription|xxxxxx|auth"|p256dh/);
+ assert.doesNotMatch(f.files[f.name].content,/grant|private|p256dh/);
+ f.server.db.prepare('INSERT INTO jobs(tag,item,title,at) VALUES(?,?,?,?)').run('bike','retomar-bike-reminder','Bike',Date.now()+900000);
+ updateItem(f.pc.state,'c',{date:'2199-06-08',time:'13:00',title:'Sigiloso'},'pc');
+ f.files[SYNC_FILE].content='v2';
+ assert.equal(await f.peer(f.args(f.pc)),true);
+ const task=f.jobs().find(j=>j.item==='c');assert.ok(task);
+ assert.equal(task.at,Date.parse('2199-06-08T15:30:00Z'));
+ assert.equal(JSON.parse(task.presentation).silent,true);assert.doesNotMatch(task.title,/Sigiloso/);
+ const n=f.requests.length;await f.peer(f.args(f.pc));assert.equal(f.requests.length,n);
+ assert.equal(new Set(f.requests).size,1);
+ await assert.rejects(f.a.upload(true),/outro aparelho/);
+ assert.ok(f.jobs().some(j=>j.item==='c'));
+ updateItem(f.pc.state,'c',{status:'done'},'pc');f.files[SYNC_FILE].content='v3';
+ assert.equal(await f.peer(f.args(f.pc)),true);
+ assert.deepEqual(f.jobs().map(j=>j.item),['retomar-bike-reminder','retomar-prova']);
+ f.phone.state=structuredClone(f.pc.state);await f.a.sync();
+ assert.equal(await f.owner(f.args(f.phone)),true);assert.equal(f.a.error,'');
+});
+test('autorização de planejamento não administra inscrição, testes ou bicicleta e é revogada ao desativar',async t=>{
+ const f=await paired();t.after(()=>f.server.db.close());
+ assert.equal((await f.send('test',{})).status,401);
+ assert.equal((await f.send('schedule',{})).status,401);
+ assert.equal((await f.send('unlink',{})).status,401);
+ assert.equal((await f.send('planning',null,{Authorization:'Retomar '+f.payload.id+'.'+'0'.repeat(64)})).status,403);
+ const {revision}=await (await f.send('planning')).json();
+ const body={guard:revision,plan:'0'.repeat(64),entries:[{tag:'x',item:'retomar-prova',title:'fail',at:Date.now()+60000}]};
+ assert.equal((await f.send('planning',body)).status,400);
+ assert.equal((await f.send('planning',{...body,entries:[],guard:'old'})).status,409);
+ await f.a.saveOptions({...f.a.options(),receiveShared:false});
+ assert.equal((await f.send('planning')).status,403);
+ await f.owner(f.args(f.phone));assert.equal(f.files[f.name],undefined);
+});
+test('uma edição concorrente no backup impede que um PC atrasado substitua a fila',async t=>{
+ const f=await paired();t.after(()=>f.server.db.close());
+ updateItem(f.pc.state,'p',{date:'2199-06-08'},'pc');
+ const args=f.args(f.pc),request=args.adapter.request;let reads=0;
+ args.adapter.request=async(...a)=>{if(++reads===2)f.files[SYNC_FILE].content='newer';return request(...a)};
+ assert.equal(await f.peer(args),false);assert.equal(f.jobs().some(j=>j.item==='p'),false);
+});

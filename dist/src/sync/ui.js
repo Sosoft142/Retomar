@@ -5,13 +5,13 @@ import {openWithKeys,prepareConnection} from './connect.js';
 import {unsealState} from './crypto.js';
 import {SyncEngine} from './engine.js';
 import {loadSync,saveConnection,disconnect as clearConnection,SYNC_CONFIG_KEY,SYNC_CREDENTIAL_KEY} from './preferences.js';
-const partNames={plan:'Planejamento',bikeHistory:'Histórico da bicicleta',bikeSettings:'Configurações da bicicleta',appearance:'Aparência',backgrounds:'Fundos',preferences:'Desfoque e preferências',gym:'Academia'};
+const partNames={plan:'Planejamento',notices:'Avisos do Planejamento',bikeHistory:'Histórico da bicicleta',bikeSettings:'Configurações da bicicleta',appearance:'Aparência',backgrounds:'Fundos',preferences:'Desfoque e preferências',gym:'Academia'};
 const labels={local:'Não conectado',pending:'Envio pendente',syncing:'Sincronizando',confirmed:'Sincronizado',error:'Sincronização não confirmada'};
 export function syncHeader(status,{icon,esc}){
   const {kind,message=''}=status;
   return `<button type="button" class="sync-trigger sync-indicator" data-action="sync" data-sync-indicator data-sync-state="${kind}" aria-label="${esc(labels[kind]+'. '+message+' Abrir sincronização.')}" aria-busy="${kind==='syncing'}" aria-haspopup="dialog" aria-controls="retomar-sync-modal">${icon('cloud')}</button>`;
 }
-export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,onExport,isBlocked,syncExtra=null,storage=browserStorage()}){
+export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,onExport,isBlocked,syncExtra=null,beforeDisconnect=null,storage=browserStorage()}){
   const saved=loadSync(storage);
   let config=saved.config,credentials=saved.credentials,engine=null,connecting=false,connectionController=null,connectionEpoch=0,localError='';
   let status={kind:config.gistId?'pending':'local',message:config.gistId?'Conecte com o mesmo token para conferir seus dados.':'Conecte para sincronizar a aparência, o planejamento, a academia e o histórico e as configurações da bicicleta.'};
@@ -67,7 +67,15 @@ export function createSyncUI({repo,icon,esc,openModal,closeModal,toast,onApply,o
       </form>`,{id:'retomar-sync-modal',className:'sync-modal'});
     root.querySelector('#sync-export').onclick=onExport;
     root.querySelector('#sync-cancel')?.addEventListener('click',()=>closeModal(true));
-    root.querySelector('#sync-disconnect')?.addEventListener('click',()=>{
+    root.querySelector('#sync-disconnect')?.addEventListener('click',async event=>{
+      const button=event.currentTarget,prior=engine;
+      button.disabled=true;
+      if(beforeDisconnect){
+        try{await beforeDisconnect()}catch{
+          button.disabled=false;toast('Não foi possível desvincular os avisos. Confira a conexão e tente novamente.');return;
+        }
+      }
+      if(engine!==prior)return;
       engine.stop();engine=null;credentials=null;config={};
       try{clearConnection(storage)}catch{toast('Não foi possível remover a configuração salva. Confira o armazenamento do navegador.');}
       closeModal(true);setStatus({kind:'local',message:'Desconectado neste aparelho. Seu planejamento e o backup foram preservados.'});onApply(repo.load());toast('Aparelho desconectado.');

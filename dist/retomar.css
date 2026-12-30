@@ -2247,3 +2247,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   .push-settings .push-main-actions .btn{font-size:14px}
   #push-settings-form .push-fieldset{padding:12px}
 }
+#push-settings-form .dialogactions{background:var(--dialog-surface);margin-inline:-20px;padding-inline:20px}
+#push-settings-form .dialogactions::after{content:"";position:absolute;inset-inline:0;top:100%;height:20px;background:var(--dialog-surface);pointer-events:none}
+@media(max-width:550px){
+  #push-settings-form .dialogactions{margin-inline:-16px;padding-inline:16px}
+  #push-settings-form .dialogactions::after{height:max(16px,env(safe-area-inset-bottom))}
+}
