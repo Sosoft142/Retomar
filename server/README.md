@@ -38,3 +38,9 @@ Origem permitida, credencial por aparelho, tamanho, estrutura, endpoints dos pro
 ## Remoção da integração descontinuada
 
 O Worker atende somente às notificações. A configuração inclui `v3-remove-agenda` para excluir a antiga classe AgendaAccount e seus dados quando a titular publicar esta versão. Device, DEVICES e as chaves VAPID são preservados. Os três segredos da integração e as autorizações externas devem ser removidos conforme o [guia de limpeza](../docs/REMOVER-GOOGLE-AGENDA.md).
+
+### Agenda por aparelho a partir da versão 1.17.15
+
+Publicar o Worker antes do aplicativo. O servidor aceita agendas completas dos clientes anteriores. A resposta inclui a revisão, a quantidade de avisos pendentes e o próximo horário. As alterações parciais usam a revisão confirmada, sem alterar tentativas em espera. Uma revisão divergente retorna 409. A lista de tentativas recentes atualiza somente trabalhos já existentes.
+
+O evento pushsubscriptionchange, quando disponível, usa a credencial local do aparelho em IndexedDB para atualizar a inscrição em /renew, sem transferir tarefas. Ao reabrir, o app confere novamente a inscrição no navegador. O teste de recebimento real continua necessário.

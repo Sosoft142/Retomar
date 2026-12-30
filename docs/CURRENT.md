@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.17.14**, cache offline **v114**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.17.15**, cache offline **v115**. Produção: https://sosoft142.github.io/Retomar/
+- Push por aparelho com bloqueio em recuperação local, reconhecimento de alterações entre abas, atualização parcial por revisão e renovação da inscrição. Servidor e app precisam ser publicados nessa ordem.
 - Atalhos para Leituras, Minha Estante e Concursos com ícones vetoriais da suíte. Silhuetta permanece integrado.
 - Planejamento: prazo com seletor integrado de data e horário igual ao início/fim da Bicicleta, com opção de apenas data; edição rápida e em lote também adotam o controle.
 - Silhuetta usa os scripts e estilos já instalados com a versão atual, sem aguardar a rede ao trocar de guia.

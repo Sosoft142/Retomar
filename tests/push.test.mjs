@@ -60,3 +60,117 @@ test('teste em segundo plano usa a fila confirmada, persiste e evita duplicatas'
  assert.deepEqual(entries.filter(e=>e.tag.startsWith('retomar-prova-')).map(e=>e.at),[at]);
  assert.equal(f.client.data.backgroundTestAt,at);
 });
+
+test('antecedência perdida usa o prazo, preserva a tag e respeita silêncio e cancelamento',()=>{
+ const f=fixture(),early=pushSchedule(f.state,f.prefs,options,at)[0];
+ const now=Date.parse('2026-11-03T15:55Z');
+ const late=pushSchedule(f.state,f.prefs,options,now)[0];
+ assert.equal(late.at,Date.parse('2026-11-03T16:00Z'));
+ assert.equal(late.tag,early.tag);
+ const quiet={...options,quietEnabled:true,quietStart:'13:00',quietEnd:'14:30'};
+ assert.equal(pushSchedule(f.state,f.prefs,quiet,now)[0].at,Date.parse('2026-11-03T17:30Z'));
+ assert.ok(!pushSchedule(f.state,f.prefs,options,now,{c:{mode:'off'}}).some(x=>x.item==='c'));
+});
+test('falha de leitura não envia uma agenda vazia e não substitui a confirmação',async()=>{
+ const f=clientFixture();await f.client.enable(options);
+ const before=f.client.data.lastSchedule,n=f.requests.length;
+ f.client.blocked=()=>true;
+ await f.client.sync();assert.match(f.client.error,/Recupere/);
+ f.client.blocked=()=>false;f.disk.set('entrelinhas-vida:bike:v1','{');
+ await f.client.sync();assert.match(f.client.error,/bicicleta/);
+ assert.equal(f.requests.length,n);assert.deepEqual(f.client.data.lastSchedule,before);
+});
+test('revalidação detecta assinatura trocada e permissão revogada',async()=>{
+ const f=clientFixture();await f.client.enable(options);
+ const manager=(await f.target.navigator.serviceWorker.ready).pushManager;
+ manager.getSubscription=async()=>({toJSON:()=>({endpoint:'https://fcm.googleapis.com/new',keys:{}})});
+ f.client.checked=0;await f.client.sync();
+ assert.equal(JSON.parse(f.requests.at(-1).init.body).subscription.endpoint,'https://fcm.googleapis.com/new');
+ f.target.Notification.permission='denied';await f.client.sync();
+ assert.match(f.client.error,/Permita/);assert.equal(f.client.verified,false);
+});
+test('reinscreve assinatura ausente sem solicitar nova permissão',async()=>{
+ const f=clientFixture();await f.client.enable(options);
+ f.target.Notification.permission='granted';f.target.Notification.requestPermission=()=>assert.fail();
+ const manager=(await f.target.navigator.serviceWorker.ready).pushManager;
+ manager.getSubscription=async()=>null;manager.subscribe=async()=>({toJSON:()=>({endpoint:'novo'})});
+ f.client.checked=0;await f.client.sync();
+ assert.equal(f.client.data.subscription.endpoint,'novo');assert.equal(f.client.verified,true);
+});
+test('duas abas compartilham confirmação sem repetir o envio',async()=>{
+ const f=clientFixture();f.target.navigator.locks={request:(_,fn)=>fn()};
+ await f.client.enable(options);
+ const other=new PushClient({storage:f.client.storage,target:f.target,server:f.client.server,getState:()=>f.state,getPreferences:()=>f.prefs});
+ await Promise.all([other.sync(),other.sync(),other.sync()]);assert.equal(other.verified,true);
+ assert.equal(f.requests.filter(r=>r.url.endsWith('/schedule')).length,1);
+});
+test('valida limite do corpo antes da transmissão',async()=>{
+ const f=clientFixture();
+ await assert.rejects(f.client.request('/schedule',{title:'é'.repeat(760000)}),/1,5 MB/);
+ assert.equal(f.requests.length,0);
+});
+test('atualização parcial preserva outros jobs e tentativas, rejeita base desatualizada',async()=>{
+ const f=deviceFixture(),{sub}=await subscription(),now=Date.now();
+ const post=body=>f.device.fetch(new Request('https://test/schedule',{method:'POST',body:JSON.stringify({subscription:sub,...body})}));
+ const first={tag:'one',item:'a',title:'A',at:now-90000},second={tag:'two',item:'b',title:'B',at:now+90000};
+ const a=await (await post({entries:[first,second]})).json();assert.equal(a.count,2);
+ f.db.prepare('UPDATE jobs SET attempts=3,at=? WHERE tag=?').run(now+240000,'one');
+ const b=await (await post({entries:[],base:a.revision,removed:[],retry:[first]})).json();
+ assert.equal(b.count,2);assert.equal(b.nextAt,second.at);
+ assert.equal((await post({entries:[],base:a.revision,removed:['one']})).status,409);
+ const row=f.db.prepare("SELECT * FROM jobs WHERE tag='one'").get();
+ assert.equal(row.at,now+240000);assert.equal(row.attempts,3);
+ const c=await (await post({entries:[second],retry:[{...first,title:'Genérico'}]})).json();
+ assert.equal(c.count,2);assert.equal(f.db.prepare("SELECT title FROM jobs WHERE tag='one'").get().title,'Genérico');
+ const d=await (await post({entries:[],base:c.revision,removed:['one']})).json();assert.equal(d.count,1);
+ f.db.prepare("INSERT INTO sent VALUES('two',?)").run(now);
+ const e=await (await post({entries:[second]})).json();
+ assert.equal(e.count,0);assert.equal(e.nextAt,null);assert.equal(f.alarm(),null);
+ f.db.close();
+});
+test('renovação do navegador troca apenas a inscrição vinculada e preserva o alarme',async()=>{
+ const f=deviceFixture(),{sub}=await subscription(),next={...sub,endpoint:'https://fcm.googleapis.com/novo'};
+ const send=(path,body)=>f.device.fetch(new Request('https://test/'+path,{method:'POST',body:JSON.stringify(body)}));
+ const at=Date.now()+500000;
+ await send('schedule',{subscription:sub,entries:[{tag:'a',item:'a',title:'a',at}]});
+ assert.equal((await send('renew',{subscription:next,previous:'other'})).status,409);
+ assert.equal((await send('renew',{subscription:next,previous:sub.endpoint})).status,200);
+ assert.equal(f.kv.get('subscription').endpoint,next.endpoint);assert.equal(f.alarm(),at);f.db.close();
+});
+test('cliente envia somente a alteração e adota contagem real do servidor',async()=>{
+ const f=clientFixture();for(const id of ['c','p'])updateItem(f.state,id,{date:'2199-11-11'},'qa');
+ const old=f.target.fetch;
+ f.target.fetch=async(url,init)=>{const response=await old(url,init);return url.endsWith('/schedule')?Response.json({ok:true,revision:crypto.randomUUID(),count:0,nextAt:null}):response};
+ await f.client.enable(options);assert.equal(f.client.data.lastSchedule.count,0);assert.equal(f.client.data.lastSchedule.nextAt,null);
+ updateItem(f.state,'c',{title:'Novo título'},'qa');await f.client.sync();
+ const data=JSON.parse(f.requests.at(-1).init.body);assert.ok(data.base);assert.deepEqual(data.entries.map(e=>e.item),['c']);
+});
+
+test('endpoint recusado não recebe nova confirmação até renovar a inscrição',async()=>{
+ const f=deviceFixture(),{sub}=await subscription();
+ const {createHash}=await import('node:crypto');
+ const hash=Array.from(createHash('sha256').update(sub.endpoint).digest()).join('-');
+ f.db.prepare('INSERT INTO rejected VALUES(1,?)').run(hash);
+ const post=subscription=>f.device.fetch(new Request('https://test/schedule',{method:'POST',body:JSON.stringify({subscription,entries:[]})}));
+ assert.equal((await post(sub)).status,412);
+ assert.equal((await post({...sub,endpoint:'https://fcm.googleapis.com/replacement'})).status,200);
+ f.db.close();
+});
+test('resposta de inscrição expirada renova apenas uma vez, sem apagar preferências',async()=>{
+ const f=clientFixture();await f.client.enable(options);f.target.Notification.permission='granted';
+ const manager=(await f.target.navigator.serviceWorker.ready).pushManager;
+ let sub=await manager.getSubscription(),renewals=0;
+ sub.endpoint=sub.toJSON().endpoint;
+ manager.getSubscription=async()=>sub;
+ manager.subscribe=async()=>{renewals++;sub={toJSON:()=>({endpoint:'novo'})};return sub};
+ const original=f.target.fetch;
+ f.target.fetch=(url,init)=>url.endsWith('/schedule')&&JSON.parse(init.body).subscription.endpoint!=='novo'?Response.json({}, {status:412}):original(url,init);
+ await f.client.upload(true);
+ assert.equal(renewals,1);assert.equal(f.client.data.subscription.endpoint,'novo');
+ assert.equal(f.client.options().minutes,15);
+});
+test('falha ao agendar teste não exibe uma prova inexistente',async()=>{
+ const f=clientFixture();await f.client.enable(options);
+ f.target.fetch=async()=>Response.json({},{status:503});
+ await assert.rejects(f.client.backgroundTest(),/503/);assert.equal(f.client.data.backgroundTestAt,undefined);
+});
