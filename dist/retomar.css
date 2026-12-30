@@ -2204,3 +2204,46 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
   #item-form .dialogactions{margin-inline:-16px;padding-inline:16px}
   #item-form .dialogactions::after{height:max(16px,env(safe-area-inset-bottom))}
 }
+
+/* Resumo e diagnóstico de notificações deste aparelho */
+.push-settings .push-overview{
+  --notice-color:var(--muted);
+  display:grid;gap:10px;border:1px solid var(--glass-border);border-radius:16px;
+  padding:16px;margin:4px 0 14px;background:var(--glass-strong);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--notice-color) 8%,var(--glass-strong)),var(--glass-strong));
+}
+.push-overview[data-tone=ok]{--notice-color:#137454}
+.push-overview[data-tone=waiting]{--notice-color:var(--accent)}
+.push-overview[data-tone=warning]{--notice-color:#925700}
+.push-overview[data-tone=blocked]{--notice-color:#ab3945}
+#push-status-label{display:flex;gap:9px;align-items:center;font-size:15px;line-height:1.35;font-weight:680}
+#push-status-label::before{content:"";background:var(--notice-color);width:9px;height:9px;border-radius:50%;flex:none}
+.push-overview p,.push-overview small,.push-metrics span{font-size:13px;line-height:1.5;margin:0;color:var(--muted);overflow-wrap:anywhere}
+.push-overview small{font-size:12px}
+.push-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-block:1px solid var(--line);padding:12px 0}
+.push-metrics>div{display:grid;align-content:start;gap:3px}
+.push-metrics strong{font-size:16px;line-height:1.4;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.push-settings .push-main-actions,.push-settings .push-maintenance{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+.push-settings .push-main-actions .btn,.push-maintenance>*{min-height:44px;white-space:normal;flex:1 1 155px;line-height:1.4}
+.push-settings .push-delayed{display:block;min-height:44px;margin:0 auto 8px;font-size:13px;white-space:normal}
+.push-settings .push-group{padding:0;margin:0}
+.push-settings .push-group>summary,#push-settings-form summary{font-size:14px;line-height:1.5;min-height:46px;padding:12px 0}
+.push-settings .push-group p,#push-settings-form .field-help{font-size:13px;line-height:1.55;margin:6px 0 12px}
+.push-settings #push-diagnostic,.push-settings #push-agenda{padding:2px 0 12px}
+.push-settings .push-facts{gap:9px;margin-bottom:12px}
+.push-settings .push-facts>div{padding-bottom:9px}
+.push-settings .push-facts dd{font-weight:600;font-variant-numeric:tabular-nums}
+.push-settings h3{font-size:14px}
+.notice-list,.notice-errors{margin:0;padding:0;list-style:none;font-size:13px;line-height:1.55}
+.notice-list li,.notice-errors li{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.notice-list li{display:grid;gap:4px 16px;grid-template-columns:minmax(0,1fr) auto;align-items:baseline}
+.notice-list time{font-variant-numeric:tabular-nums;color:var(--muted)}
+.notice-caption{grid-column:1/-1;font-size:12px;color:var(--accent);font-weight:600}
+#push-settings-form .settings-details{padding-top:0;margin-top:0}
+#push-settings-form .push-fieldset{margin:12px 0}
+@media(max-width:550px){
+  .push-metrics,.notice-list li{grid-template-columns:1fr}
+  .push-settings .push-overview{padding:14px}
+  .push-settings .push-main-actions .btn{font-size:14px}
+  #push-settings-form .push-fieldset{padding:12px}
+}

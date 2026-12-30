@@ -9,14 +9,14 @@ export function validateItemPush(value){
   return value.mode==='custom'?{mode:'custom',minutes:value.minutes}:{mode:value.mode};
 }
 export function loadItemPush(storage){try{const raw=JSON.parse(storage.getItem(PUSH_ITEMS_KEY)||'{}');if(!raw||Array.isArray(raw)||typeof raw!=='object'||Object.keys(raw).length>20000)throw Error();const result={};for(const [id,value] of Object.entries(raw)){if(['__proto__','constructor','prototype'].includes(id)||id.length>100)throw Error();result[id]=validateItemPush(value)}return result}catch{throw Error('Não foi possível ler os ajustes de notificações por tarefa. Os dados foram preservados; recupere essas preferências antes de atualizar o push.')}}
-export const pushDefaults=()=>({minutes:15,defaultTime:'09:00',priorities:['urgent','high','normal','low'],priorityMinutes:{urgent:15,high:15,normal:15,low:15},includeItems:true,includeSubitems:true,areas:[],atDeadline:false,quietEnabled:false,quietStart:'22:00',quietEnd:'08:00',private:false,silent:false,sticky:false});
+export const pushDefaults=()=>({minutes:15,defaultTime:'09:00',priorities:['urgent','high','normal','low'],priorityMinutes:{urgent:15,high:15,normal:15,low:15},includeItems:true,includeSubitems:true,includeBike:true,areas:[],atDeadline:false,quietEnabled:false,quietStart:'22:00',quietEnd:'08:00',private:false,silent:false,sticky:false});
 export function validatePushOptions(value){
   if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Confira as opções das notificações.');
   const defaults=pushDefaults(),o={...defaults,...value,priorityMinutes:{...defaults.priorityMinutes,...value.priorityMinutes}};
   if(!o.quietEnabled){if(!validTime(o.quietStart))o.quietStart=defaults.quietStart;if(!validTime(o.quietEnd))o.quietEnd=defaults.quietEnd;}
   const allowed=[0,5,15,30,60,180,1440],priorities=defaults.priorities;
   if(!allowed.includes(o.minutes)||!validTime(o.defaultTime)||!validTime(o.quietStart)||!validTime(o.quietEnd))throw Error('Confira a antecedência e os horários dos avisos.');
-  for(const key of ['includeItems','includeSubitems','atDeadline','quietEnabled','private','silent','sticky'])if(typeof o[key]!=='boolean')throw Error('Confira as opções das notificações.');
+  for(const key of ['includeItems','includeSubitems','includeBike','atDeadline','quietEnabled','private','silent','sticky'])if(typeof o[key]!=='boolean')throw Error('Confira as opções das notificações.');
   if(!Array.isArray(o.priorities)||!o.priorities.length||new Set(o.priorities).size!==o.priorities.length||o.priorities.some(x=>!priorities.includes(x)))throw Error('Selecione pelo menos uma prioridade.');
   if(!Array.isArray(o.areas)||o.areas.length>500||new Set(o.areas).size!==o.areas.length||o.areas.some(x=>typeof x!=='string'||!x||x.length>200))throw Error('Confira as áreas selecionadas.');
   if(!o.includeItems&&!o.includeSubitems)throw Error('Selecione itens, subitens ou ambos.');
@@ -62,7 +62,7 @@ export function pushScheduleDetails(state,prefs,options,now=Date.now(),overrides
     }
     if(entries.length===before)skip(invalidTime?'invalid-time':'past');
   }
-  for(const a of alerts){
+  if(o.includeBike)for(const a of alerts){
     const at=outsideQuiet(a.at,o,prefs.timeZone);
     if(at<now-3600000)continue;
     (at<now-60000?retry:entries).push({tag:JSON.stringify([BIKE_ITEM,a.id,at]),item:BIKE_ITEM,title:o.private?'Você tem um lembrete.':a.title,at,silent:o.silent,sticky:o.sticky});
@@ -78,7 +78,40 @@ export class PushClient{
   get active(){return !!this.data?.token&&this.data.confirmed===true}
   options(){try{return validatePushOptions(this.data?.options||pushDefaults())}catch{this.error='As preferências de notificações precisam ser salvas novamente.';return pushDefaults()}}
   async saveOptions(options){return this.queue(async()=>{const next={...this.data,options:validatePushOptions(options)};this.persist(next);if(next.token){try{await this.upload(true)}catch(error){this.error='Preferências salvas neste aparelho, mas não foi possível atualizar o servidor. A fila anterior ainda pode gerar avisos. Tente novamente.';this.onChange();throw Error(this.error)}}this.onChange()})}
-  async request(path,body,token=this.data?.token,method='POST'){
+  // Device-local diagnostics never include payloads, server responses or credentials.
+  diagnostics(){
+    try{
+      const value=JSON.parse(this.storage.getItem(PUSH_KEY+':diagnostics')||'null');
+      if(Array.isArray(value?.failures))return value;
+    }catch{}
+    return {failures:[]};
+  }
+  recordAttempt(path,at,error){
+    try{
+      const next=this.diagnostics();
+      next.at=at;
+      if(error){
+        const kind=path==='/test'?'test':path==='/config'?'config':'schedule';
+        const code=Number.isInteger(error.status)?error.status:error.name==='TimeoutError'?'timeout':'network';
+        const last=next.failures[0];
+        if(last?.kind===kind&&last.code===code&&at-last.at<60000)next.failures.shift();
+        next.failures=[{kind,code,at},...next.failures].slice(0,3);
+      }
+      this.storage.setItem(PUSH_KEY+':diagnostics',JSON.stringify(next));
+    }catch{} // Logging must not affect the schedule.
+  }
+  async request(path,body,token,method){
+    const at=Date.now();
+    try{
+      const result=await this.sendRequest(path,body,token,method);
+      this.recordAttempt(path,at);
+      return result;
+    }catch(error){
+      this.recordAttempt(path,at,error);
+      throw error;
+    }
+  }
+  async sendRequest(path,body,token=this.data?.token,method='POST'){
     const serialized=body===undefined?undefined:JSON.stringify(body);
     // Keep small schedule updates alive if Android closes the page during upload.
     const bytes=serialized?new TextEncoder().encode(serialized).length:0;

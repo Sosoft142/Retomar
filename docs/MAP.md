@@ -19,7 +19,7 @@ Lista de melhorias acordadas e próximas etapas: [IMPROVEMENTS.md](IMPROVEMENTS.
 | Voltar, janelas e rolagem | `dist/src/navigation.js` | `navigation` |
 | Arraste e listas extensas | `dist/src/drag.js`, `collections.js` | `drag`, `subitems`, `extreme` |
 | Lembretes internos e fuso | `dist/src/planning.js`, `planning-ui.js` | `planning`, `planning-ui` |
-| Preferências e ajustes push | `dist/src/push.js`, `push-ui.js` | `push`, `push-customization` |
+| Preferências e diagnóstico push | `dist/src/push.js`, `push-ui.js`, `dist/service-worker.js` | `push`, `push-status`, `push-customization`, `service-worker` |
 | Envio e implantação push — endpoint publicado | `server/`, `server/deployment.mjs` | `push`, `push-customization`, `push-deployment` |
 | Gist, criptografia, combinação e conexão (inclui histórico em `sync/bike-history.js` e preferências em `sync/bike-settings.js`) | `dist/src/sync/` (preferências complementares em `personalization.js`, isolamento em `companions.js`) | `sync`, `connection`, `transport`, `sync-ui` |
 | Instalação e cache offline | `dist/src/pwa.js`, `dist/service-worker.js`, manifest | `pwa`, `service-worker`; verificar instalação quando alterada |
