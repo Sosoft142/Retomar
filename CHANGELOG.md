@@ -1,5 +1,9 @@
 # Histórico
 
+## 1.17.12
+
+- Planejamento: campos separados de horas e minutos, sem o seletor de horário do Chrome/Android.
+
 ## 1.17.11
 
 - Silhuetta usa os scripts e estilos já instalados com a versão atual, sem aguardar a rede ao trocar de guia.

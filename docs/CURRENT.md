@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.17.11**, cache offline **v111**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.17.12**, cache offline **v112**. Produção: https://sosoft142.github.io/Retomar/
+- Planejamento: horário em 24h com campos separados de horas e minutos, no padrão da duração da Bicicleta, inclusive edição rápida e em lote.
 - Silhuetta usa os scripts e estilos já instalados com a versão atual, sem aguardar a rede ao trocar de guia.
 - Silhuetta aguarda os dois estilos antes de exibir os cartões e oferece nova tentativa se o carregamento falhar.
 - Janelas e formulários de tarefas e áreas separados do controlador principal. A ordenação de subitens continua funcionando após atualizar a busca.
