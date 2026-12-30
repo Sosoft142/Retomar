@@ -1,8 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bindItemSchedule,scheduleFieldErrors,fieldValidationMessage,checkForm} from '../dist/src/forms.js';
+import {bindItemSchedule,scheduleFieldErrors,fieldValidationMessage,checkForm,clockFields} from '../dist/src/forms.js';
 import {initialState,activeAreas,updateItem,validateState} from '../dist/src/domain.js';
 import {Repository,DATA_KEY} from '../dist/src/repository.js';
+import {JSDOM} from 'jsdom';
 class Field extends EventTarget{
   constructor(type,value=''){super();this.type=type;this.value=value;this.required=false;this.disabled=false;this.attrs=new Map();this.validity={badInput:false,stepMismatch:false};}
   setCustomValidity(value){this.validationMessage=value;this.validity.customError=!!value}
@@ -13,9 +14,16 @@ class Field extends EventTarget{
   edit(value,event='input'){this.value=value;this.dispatchEvent(new Event(event))}
 }
 function form(date='',time=''){
- const dateInput=new Field('date',date),timeInput=new Field('time',time),dateOptional={},help={},clearButton=new EventTarget();let clears=0;
+ const dom=new JSDOM('<form><input type="date" id="date" value="'+date+'">'+clockFields('time',time)+'</form>');
+ const doc=dom.window.document,dateInput=doc.querySelector('#date'),timeInput=doc.querySelector('#time'),hour=doc.querySelector('#time-hour'),minute=doc.querySelector('#time-minute'),dateOptional={},help={},clearButton=new EventTarget();let clears=0;
+ const edit=(input,value,event='input')=>{input.value=value;input.dispatchEvent(new dom.window.Event(event));};
+ dateInput.edit=(v,e)=>edit(dateInput,v,e);
+ timeInput.edit=(v,e)=>{const parts=v.split(':');edit(hour,parts[0]||'',e);edit(minute,parts[1]||'',e);};
+ // Access the actual visible validation target, not the hidden value field.
+ Object.defineProperty(timeInput,'validationMessage',{get:()=>hour.validationMessage});
  const schedule=bindItemSchedule({dateInput,timeInput,dateOptional,help,clearButton,onClear:()=>clears++});
- return {dateInput,timeInput,dateOptional,help,clearButton,schedule,clears:()=>clears};
+ return {dateInput,timeInput,hour,minute,dateOptional,help,clearButton,schedule,clears:()=>clears};
+
 }
 const disk=()=>{let raw=null;return {getItem:()=>raw,setItem:(key,value)=>raw=value}};
 function add(s,id,extra={}){return updateItem(s,id,{title:'Fictício '+id,notes:'',areaId:activeAreas(s)[0].id,status:'pending',priority:'normal',date:'',time:'',...extra},'qa')}
@@ -36,14 +44,14 @@ test('todos os 1440 minutos do dia são aceitos com data, inclusive meia-noite',
 });
 test('horários incompletos, fora do intervalo e com segundos têm mensagem junto ao horário',()=>{
  for(const time of ['9:00','24:00','12:60','12:','12:30:00','-1:00','abc'])assert.match(scheduleFieldErrors('2026-11-16',time).time,/horário completo/,time);
- assert.match(scheduleFieldErrors('2026-11-16','',{timeBadInput:true}).time,/horário completo/);assert.match(scheduleFieldErrors('2026-11-16','12:30',{timeStepMismatch:true}).time,/sem segundos/);
+
 });
 test('datas impossíveis e limites fora de 1900–2200 são rejeitados preservando horário',()=>{
  for(const date of ['2026-02-30','1900-02-29','1899-12-31','2201-01-01','2026-1-1'])assert.match(scheduleFieldErrors(date,'08:05').date,/data válida/,date);
  for(const date of ['1900-01-01','2000-02-29','2200-12-31'])assert.deepEqual(scheduleFieldErrors(date,'08:05'),{});
 });
 test('datas e horários parcialmente digitados não são tratados como campos opcionais vazios',()=>{
- const f=form();f.dateInput.validity.badInput=true;assert.equal(f.schedule.validate(),false);assert.match(f.dateInput.validationMessage,/data válida/);f.dateInput.validity.badInput=false;f.timeInput.validity.badInput=true;assert.equal(f.schedule.validate(),false);assert.match(f.timeInput.validationMessage,/horário completo/);
+ const f=form();Object.defineProperty(f.dateInput,'validity',{value:{badInput:true},configurable:true});assert.equal(f.schedule.validate(),false);assert.match(f.dateInput.validationMessage,/data válida/);Object.defineProperty(f.dateInput,'validity',{value:{badInput:false},configurable:true});f.timeInput.edit('12:');assert.equal(f.schedule.validate(),false);assert.match(f.timeInput.validationMessage,/horário completo/);
 });
 test('validação considera os valores atuais mesmo sem evento de edição',()=>{
  const f=form();f.timeInput.value='14:35';assert.equal(f.schedule.validate(),false);f.dateInput.value='2026-11-16';assert.equal(f.schedule.validate(),true);assert.equal(f.dateInput.validationMessage,'');

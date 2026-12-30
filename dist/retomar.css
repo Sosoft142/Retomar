@@ -179,9 +179,6 @@ dialog::backdrop{background:rgba(19,44,61,.36);backdrop-filter:blur(5px);-webkit
 .dialogactions .delete{margin-right:auto}
 .notehelp{font-size:10px;color:var(--muted);margin-top:8px}
 .formerror{padding:11px;background:var(--redsoft);color:var(--red);font-size:12px;line-height:1.7;border-radius:10px;margin-bottom:14px}
-.more-details{margin-bottom:20px}
-.more-details summary{font-size:12px;font-weight:550;min-height:42px;padding:9px 0;color:var(--accent);cursor:pointer}
-.more-details[open] summary{margin-bottom:10px}
 .confirmtext{font-size:13px;color:var(--muted);line-height:1.85;margin-bottom:20px}
 .colors{display:flex}
 .colorchoice{width:38px;height:38px;background:var(--area-color);border-radius:50%;border:4px solid var(--surface);outline:2px solid transparent}
@@ -621,7 +618,6 @@ dialog[open]{display:flex;flex-direction:column;overflow:hidden;max-height:calc(
 .dialogbody .field{margin-bottom:17px}
 .dialogbody input,.dialogbody select,.dialogbody textarea{font-size:14px;min-width:0;max-width:100%}
 .dialogbody input:disabled{opacity:.55;cursor:not-allowed}
-.more-details .field:last-child{margin-bottom:0}
 .sync-state-banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:var(--soft);color:var(--muted);font-size:12px;margin-bottom:19px}
 .sync-state-banner[data-sync-state=confirmed]{color:var(--green)}
 .sync-state-banner[data-sync-state=error]{color:var(--red)}
@@ -1079,8 +1075,6 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .subitems-heading{font-size:12px}
 .results .subitem-row.task-content{padding:9px 10px;background:rgba(255,255,255,.85)}
 .results .subitem-row.task-content .task-title{font-size:16px}
-.item-management{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
-.item-management .btn{flex:1 1 145px;min-height:44px}
 .priority-explanation{grid-column:1/-1;color:var(--muted);font-size:12px;line-height:1.7}
 .reminder-content{padding:12px 14px;background:rgba(255,255,255,.94);border-radius:14px;box-shadow:none}
 .reminder-content .reminder-title:hover{text-decoration:none}
@@ -1134,8 +1128,6 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 }
 
 /* Formulários: campos principais sempre visíveis, detalhes opcionais recolhidos. */
-#item-form .more-details{margin:16px 0}
-#item-form .more-details>summary{min-height:44px;padding:10px 0;font-size:14px}
 #item-form .dialogactions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;z-index:2;gap:10px;background:#f7f9fa;box-shadow:0 -8px 12px #f7f9fa;padding-bottom:10px}
 #item-form .field-help{font-size:12px;line-height:1.6}
 
@@ -1194,10 +1186,6 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .compact-task .task-information .due-date{font-size:13px}
 .compact-task .subitems-bar{font-size:12px}
 .color-swatch{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid #7b899f55;background:var(--priority-color);margin-right:5px}
-.item-tools{margin:18px 0 12px;border-top:1px solid #a4b1bf44;padding-top:12px}
-.item-tools summary{font-size:14px;font-weight:650;cursor:pointer}
-.item-tools .item-management{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.item-tools .btn{font-size:13px;min-height:42px;padding:9px}
 .settings-stack{gap:18px;max-width:900px;margin:auto}
 .settingscard{padding:20px}
 .settings-heading{margin-bottom:14px}
@@ -1205,7 +1193,6 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .settings-buttons{gap:10px}
 .settings-buttons .btn{font-size:14px;min-height:42px;padding:10px 14px}
 .dialogbody .fieldsrow{column-gap:16px;row-gap:0}
-.dialogbody .more-details{margin:14px 0}
 @media(max-width:600px){
 .filter-main{gap:6px}.filter-toggle{padding:7px}.filter-toggle span{font-size:12px}
 .searchline{padding:0 8px}.searchline input{width:100%;padding:5px 0}
@@ -1216,7 +1203,6 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .searchline input{position:static;min-width:0}
 .settings-category>summary{cursor:pointer;font-size:17px;font-weight:700;padding:3px 0}
 .settings-category[open]>summary{margin-bottom:16px}
-.item-tools:not(:has(button)){display:none}
 
 /* Alinhamento comum às listas, aos lembretes e aos formulários. */
 .task-information>.due-date,.task-information>.reminder-date{flex:1 1 170px;min-width:0}
@@ -1242,12 +1228,9 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
  .filter-main{flex-wrap:wrap}
  .filter-main .searchline{flex-basis:100%;max-width:none}
  .filter-main .filter-toggle{flex:1}
- .item-tools .item-management{grid-template-columns:minmax(0,1fr)}
 }
 
-#item-form .dialogactions:has(#delete-item){grid-template-columns:auto minmax(0,1fr) minmax(0,1fr)}
 #item-form .dialogactions>.btn{width:100%;padding:10px;white-space:nowrap;overflow-wrap:normal}
-#item-form .dialogactions>.delete{margin:0}
 
 .settings-category>.settings-status{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 14px}
 .settings-category>summary .sync-dot{display:inline-block;margin-left:8px}
@@ -1340,7 +1323,7 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .editor-danger>summary{color:var(--red)}
 .editor-danger .btn{margin-top:10px}
 .item-notice{font-size:13px;line-height:1.7;color:#526674;margin:0 0 10px;overflow-wrap:anywhere}
-#item-form .dialogactions,#item-form .dialogactions:has(#delete-item){grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(145deg,rgba(248,251,252,.98),rgba(248,251,252,.96));box-shadow:0 -8px 12px rgba(247,249,250,.8);padding:16px 0 2px;margin-top:20px;position:sticky;bottom:0;z-index:2}
+#item-form .dialogactions{grid-template-columns:repeat(2,minmax(0,1fr));background:linear-gradient(145deg,rgba(248,251,252,.98),rgba(248,251,252,.96));box-shadow:0 -8px 12px rgba(247,249,250,.8);padding:16px 0 2px;margin-top:20px;position:sticky;bottom:0;z-index:2}
 #item-form .dialogactions>.btn{font-size:14px;min-height:46px;white-space:normal}
 #item-form .save-note{font-size:12px;margin-top:12px;line-height:1.6}
 .push-facts{display:grid;gap:12px;margin:0 0 16px}
@@ -1990,7 +1973,7 @@ dialog,.view-options-dialog,.item-editor[open]{
   align-items:center;gap:10px;padding-top:12px;border-top:1px solid var(--line)
 }
 .dialogbody .dialogactions>.btn{min-height:46px;white-space:normal;overflow-wrap:anywhere}
-#item-form .dialogactions,#item-form .dialogactions:has(#delete-item),
+#item-form .dialogactions,
 #gym-personalize-form .dialogactions,.quick-dialog .dialogactions,
 .bulk-dialog .dialogactions,.saved-views-dialog .dialogactions,
 .view-options-dialog .dialogactions,.dialogbody .b-form-actions{
@@ -2207,4 +2190,17 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
  .plan-search-tools .searchline{padding-inline:9px;gap:5px}
  .plan-search-tools .area-selector select{padding-inline:8px 3px}
  .tracker-shell[data-page=plan] .planning-overview:not(.is-archive) .page-heading p{display:none}
+}
+
+/* Horário de 24h: dois campos compactos, no padrão dos campos de duração da Bicicleta. */
+.clock-parts{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px;min-width:0}
+.dialogbody .clock-parts input:not([type=hidden]){width:100%;min-width:0;min-height:50px;padding-inline:4px;text-align:center;font-variant-numeric:tabular-nums}
+.clock-parts>span{color:var(--muted);font-weight:600}
+
+/* A barra fixa deve cobrir a margem inferior e não deixar texto passar atrás dela. */
+#item-form .dialogactions{margin-inline:-20px;padding-inline:20px}
+#item-form .dialogactions::after{content:"";position:absolute;inset-inline:0;top:100%;height:20px;background:var(--dialog-surface);pointer-events:none}
+@media(max-width:650px){
+  #item-form .dialogactions{margin-inline:-16px;padding-inline:16px}
+  #item-form .dialogactions::after{height:max(16px,env(safe-area-inset-bottom))}
 }
