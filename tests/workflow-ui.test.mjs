@@ -101,20 +101,15 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="workflow-quick"][data-id="p"][data-field="priority"]');fill('#quick-value','urgent');await submit();assert.equal(state().items.p.priority,'urgent');assert.equal(w.document.querySelector('dialog[open]'),null);
       await click('[data-action="workflow-undo"]');assert.equal(state().items.p.priority,'normal');assert.equal(w.document.querySelector('[data-action="workflow-undo"]'),null);
     });
-    await t.test('horário sem data mantém o formulário e corrigir data salva meia-noite',async()=>{
-      await click('[data-action="workflow-quick"][data-id="p"][data-field="deadline"]');fill('#quick-date','');fill('#quick-time-hour','0');fill('#quick-time-minute','0');await submit();assert.ok(w.document.querySelector('dialog[open]'));assert.equal(state().items.p.time,'14:35');
-      fill('#quick-date','2200-11-20');await submit();assert.equal(state().items.p.time,'00:00');assert.equal(state().items.p.date,'2200-11-20');await click('[data-action="workflow-undo"]');
+    await t.test('o prazo usa o controle da bicicleta e rejeita uma data/hora incompleta',async()=>{
+      await click('[data-action="workflow-quick"][data-id="p"][data-field="deadline"]');assert.equal(node('#quick-date').type,'datetime-local');assert.equal(node('#quick-date').value,'2200-11-12T14:35');
+      fill('#quick-date','');await submit();assert.ok(w.document.querySelector('dialog[open]'));assert.equal(state().items.p.time,'14:35');
+      fill('#quick-date','2200-11-20T00:00');await submit();assert.equal(state().items.p.time,'00:00');assert.equal(state().items.p.date,'2200-11-20');await click('[data-action="workflow-undo"]');
     });
-    await t.test('campos separados rejeitam hora parcial e inválida, preservam o prazo e permitem limpar',async()=>{
-      await click('[data-action="workflow-quick"][data-id="p"][data-field="deadline"]');
-      assert.equal(node('#quick-time-hour').value,'14');assert.equal(node('#quick-time-minute').value,'35');
-      assert.equal(w.document.querySelector('dialog input[type="time"]'),null);
-      fill('#quick-time-minute','');await submit();assert.ok(w.document.querySelector('dialog[open]'));assert.equal(state().items.p.time,'14:35');
-      fill('#quick-time-hour','24');fill('#quick-time-minute','05');await submit();assert.ok(w.document.querySelector('dialog[open]'));
-      fill('#quick-time-hour','7');fill('#quick-time-minute','5');await submit();assert.equal(state().items.p.time,'07:05');
-      await click('[data-action="workflow-undo"]');
-      await click('[data-action="workflow-quick"][data-id="p"][data-field="deadline"]');await click('#quick-clear');
-      assert.equal(node('#quick-time-hour').value,'');assert.equal(node('#quick-time-minute').value,'');await submit();assert.equal(state().items.p.time,'');await click('[data-action="workflow-undo"]');
+    await t.test('modo somente data e limpar prazo preservam as opções anteriores',async()=>{
+      await click('[data-action="workflow-quick"][data-id="p"][data-field="deadline"]');assert.equal(node('#quick-include-time').checked,true);
+      await click('#quick-include-time');assert.equal(node('#quick-date').type,'date');assert.equal(node('#quick-date').value,'2200-11-12');await submit();assert.equal(state().items.p.time,'');assert.equal(state().items.p.date,'2200-11-12');await click('[data-action="workflow-undo"]');
+      await click('[data-action="workflow-quick"][data-id="p"][data-field="deadline"]');await click('#quick-clear');assert.equal(node('#quick-date').value,'');assert.equal(node('#quick-include-time').checked,false);await submit();assert.equal(state().items.p.time,'');assert.equal(state().items.p.date,'');await click('[data-action="workflow-undo"]');
     });
     await t.test('andamento rápido conclui e reverte sem alterar subitem',async()=>{
       await click('[data-action="workflow-quick"][data-id="p"][data-field="status"]');fill('#quick-value','done');await submit();assert.equal(state().items.p.status,'done');assert.equal(state().items.c.status,'pending');await click('[data-action="workflow-undo"]');assert.equal(state().items.p.status,'pending');
@@ -214,7 +209,7 @@ test('fluxos integrados de ações rápidas, seleção, reversão e favoritas',a
       await click('[data-action="workflow-mode"]');await click('[data-action="clear"]');assert.equal(w.localStorage.getItem(DATA_KEY),raw);
     });
     await t.test('prazo independente do subitem não separa a família no agrupamento por prazo',async()=>{
-      await click('[data-action="workflow-quick"][data-id="c"][data-field="deadline"]');fill('#quick-date','2200-11-14');await submit();await click('[data-action="ordering"]');fill('#group-by','date');await submit();assert.equal(state().items.p.date,'2200-11-12');assert.equal(state().items.c.date,'2200-11-14');assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);await click('[data-action="workflow-undo"]');assert.equal(state().items.c.time,'00:00');
+      await click('[data-action="workflow-quick"][data-id="c"][data-field="deadline"]');fill('#quick-date','2200-11-14T00:00');await submit();await click('[data-action="ordering"]');fill('#group-by','date');await submit();assert.equal(state().items.p.date,'2200-11-12');assert.equal(state().items.c.date,'2200-11-14');assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);await click('[data-action="workflow-undo"]');assert.equal(state().items.c.time,'00:00');
     });
     await t.test('cartões e todos os agrupamentos mantêm cada família reunida',async()=>{
       const raw=w.localStorage.getItem(DATA_KEY);for(const group of ['none','area','priority','date']){await click('[data-action="ordering"]');fill('#group-by',group);await submit();assert.ok(node('#subitems-p [data-drag-item="c"]'));assert.equal(w.document.querySelectorAll('[data-drag-item="c"]').length,1);assert.equal(w.localStorage.getItem(DATA_KEY),raw);}

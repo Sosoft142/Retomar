@@ -15,53 +15,48 @@ export function scheduleFieldErrors(date,time,{dateBadInput=false}={}){
   if(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))errors.time='Informe um horário completo entre 00:00 e 23:59, sem segundos.';
   return errors;
 }
-// Campos numéricos separados, como a duração na Bicicleta. O valor persistido
-// continua sendo HH:MM, e não há painel de horário nativo do navegador.
-export function clockFields(id,value='',{name='',help=''}={}){
-  const valid=/^([01]\d|2[0-3]):[0-5]\d$/.test(value)?value:'';
-  const [hour='',minute='']=valid.split(':');
-  const described=help?' aria-describedby="'+help+'"':'';
-  return '<div class="clock-parts" role="group" aria-label="Horário em 24 horas">'+
-    '<input type="hidden" id="'+id+'"'+(name?' name="'+name+'"':'')+' value="'+valid+'">'+
-    '<input type="text" id="'+id+'-hour" data-clock-hour aria-label="Horas" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="HH" value="'+hour+'"'+described+'>'+
-    '<span aria-hidden="true">:</span>'+
-    '<input type="text" id="'+id+'-minute" data-clock-minute aria-label="Minutos" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="MM" value="'+minute+'"'+described+'></div>';
+// O mesmo datetime-local dos horários de início e fim da Bicicleta.
+export function deadlineFields(prefix,date='',time=''){
+  const timed=!!time, value=validDate(date)?date+(timed&&/^([01]\d|2[0-3]):[0-5]\d$/.test(time)?'T'+time:''):'';
+  return '<div class="field"><label for="'+prefix+'-date" id="'+prefix+'-date-label">'+(timed?'Data e horário':'Data · opcional')+'</label>'+
+    '<input id="'+prefix+'-date" type="'+(timed?'datetime-local':'date')+'" min="'+(timed?'1900-01-01T00:00':'1900-01-01')+'" max="'+(timed?'2200-12-31T23:59':'2200-12-31')+'"'+(timed?' step="60"':'')+' value="'+value+'"'+(timed?' required':'')+'></div>'+
+    '<label class="deadline-toggle"><input type="checkbox" id="'+prefix+'-include-time"'+(timed?' checked':'')+'><span>Incluir horário</span></label>';
 }
-export function bindClockFields(value){
-  const group=value.closest('.clock-parts');
-  const hour=group.querySelector('[data-clock-hour]'),minute=group.querySelector('[data-clock-minute]');
-  const fromParts=()=>{
-    const h=hour.value.trim(),m=minute.value.trim();
-    const pad=v=>/^\d{1,2}$/.test(v)?v.padStart(2,'0'):v;
-    const next=h||m?pad(h)+':'+pad(m):'';
-    clearFieldError(hour);clearFieldError(minute);
-    if(value.value!==next){value.value=next;value.dispatchEvent(new value.ownerDocument.defaultView.Event('input'));}
-  };
-  for(const input of [hour,minute]){
-    input.addEventListener('input',fromParts);
-    input.addEventListener('change',()=>{if(/^\d$/.test(input.value))input.value=input.value.padStart(2,'0');fromParts();});
+export function deadlineValues(input){
+  const [date='',time='']=input.value.split('T');
+  return {date,time:input.type==='datetime-local'?time:''};
+}
+export function setDeadlineMode(input,timed){
+  const {date,time}=deadlineValues(input);
+  const type=timed?'datetime-local':'date';
+  if(input.type!==type){
+    input.type=type;
+    input.value=date+(timed&&date?'T'+(time||'00:00'):'');
   }
-  return {field:hour,clear(){value.value=hour.value=minute.value='';clearFieldError(hour);clearFieldError(minute);},
-    setEnabled(enabled){hour.disabled=minute.disabled=value.disabled=!enabled;clearFieldError(hour);clearFieldError(minute);},
-    validate(required=false){clearFieldError(hour);const error=required&&!value.value?'Informe o horário.':scheduleFieldErrors('2000-01-01',value.value).time||'';hour.setCustomValidity(error);return !error;}};
+  input.min=timed?'1900-01-01T00:00':'1900-01-01';
+  input.max=timed?'2200-12-31T23:59':'2200-12-31';
+  if(timed)input.step='60';else input.removeAttribute('step');
+  clearFieldError(input);
 }
-export function bindItemSchedule({dateInput,timeInput,dateOptional,help,clearButton,onClear=()=>{}}){
-  const clock=bindClockFields(timeInput),timeField=clock.field;
+export function validateDeadline(input){
+  clearFieldError(input);
+  const values=deadlineValues(input),timed=input.type==='datetime-local';
+  const errors=scheduleFieldErrors(values.date,values.time,{dateBadInput:input.validity.badInput});
+  const message=errors.date||errors.time||(timed&&!values.time?'Escolha uma data e um horário completos.':'');
+  input.setCustomValidity(message);return !message;
+}
+export function bindItemSchedule({dateInput,includeTime,label,clearButton,onClear=()=>{}}){
   const refresh=()=>{
-    dateInput.required=!!timeInput.value;
-    if(dateOptional)dateOptional.textContent=dateInput.required?'· necessária para o horário':'· opcional';
-    help.textContent=dateInput.value?'Formato de 24 horas (00:00 a 23:59).':'Pode preencher o horário primeiro; escolha também uma data antes de salvar.';
-    clearFieldError(dateInput);clearFieldError(timeField);
+    const timed=includeTime.checked;
+    setDeadlineMode(dateInput,timed);
+    dateInput.required=timed;
+    label.textContent=timed?'Data e horário':'Data · opcional';
   };
-  for(const input of [dateInput,timeInput])for(const event of ['input','change'])input.addEventListener(event,refresh);
-  clearButton.addEventListener('click',()=>{dateInput.value='';clock.clear();refresh();onClear()});
+  includeTime.addEventListener('change',refresh);
+  for(const event of ['input','change'])dateInput.addEventListener(event,()=>clearFieldError(dateInput));
+  clearButton.addEventListener('click',()=>{dateInput.value='';includeTime.checked=false;refresh();onClear()});
   refresh();
-  return {validate(){
-    clearFieldError(dateInput);clearFieldError(timeField);
-    const errors=scheduleFieldErrors(dateInput.value,timeInput.value,{dateBadInput:dateInput.validity.badInput});
-    dateInput.setCustomValidity(errors.date||'');timeField.setCustomValidity(errors.time||'');
-    return Object.keys(errors).length===0;
-  }};
+  return {validate:()=>validateDeadline(dateInput),values:()=>deadlineValues(dateInput)};
 }
 export function refreshSelectHint(field){
   const text=field.selectedOptions[0]?.textContent||'',parent=field.closest('.field');if(!parent)return;
@@ -77,6 +72,7 @@ export function fitTextArea(field){field.addEventListener('input',()=>resizeText
 export function fieldValidationMessage(field){
   const v=field.validity;
   if(v.customError)return field.validationMessage;
+  if(field.type==='datetime-local'&&(v.valueMissing||v.badInput||v.stepMismatch))return 'Escolha uma data e um horário completos.';
   if(v.valueMissing)return 'Preencha este campo.';
   if(field.type==='time'&&(v.badInput||v.stepMismatch))return 'Informe um horário completo entre 00:00 e 23:59, sem segundos.';
   if(field.type==='date'&&(v.badInput||v.rangeUnderflow||v.rangeOverflow))return 'Escolha uma data válida entre 1900 e 2200.';
