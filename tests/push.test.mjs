@@ -246,3 +246,28 @@ test('uma edição concorrente no backup impede que um PC atrasado substitua a f
  args.adapter.request=async(...a)=>{if(++reads===2)f.files[SYNC_FILE].content='newer';return request(...a)};
  assert.equal(await f.peer(args),false);assert.equal(f.jobs().some(j=>j.item==='p'),false);
 });
+
+test('vínculo recusado não confirma o envio e a próxima sincronização tenta de novo',async t=>{
+ const f=await paired();t.after(()=>f.server.db.close());
+ const saved=f.server.kv.get('sharing');f.server.kv.delete('sharing');
+ await assert.rejects(f.peer(f.args(f.pc)),/recusou o vínculo/);
+ f.server.kv.set('sharing',saved);
+ const n=f.requests.length;assert.equal(await f.peer(f.args(f.pc)),true);assert.ok(f.requests.length>n);
+ const after=f.requests.length;await f.peer({...f.args(f.pc),manual:true});assert.ok(f.requests.length>after);
+});
+test('recusa na gravação não fica no cache e o reenvio respeita as regras do destino',async t=>{
+ const f=await paired();t.after(()=>f.server.db.close());
+ updateItem(f.pc.state,'p',{date:'2199-06-08',time:'14:00'},'pc');
+ f.files[SYNC_FILE].content='alterado';
+ const fetch=f.b.target.fetch;
+ f.b.target.fetch=(url,opt)=>url.endsWith('/planning')&&opt.method==='POST'?Response.json({},{status:403}):fetch(url,opt);
+ await assert.rejects(f.peer(f.args(f.pc)),/recusou o vínculo/);
+ assert.ok(!f.jobs().some(j=>j.item==='p'));
+ f.b.target.fetch=fetch;await f.peer(f.args(f.pc));assert.ok(f.jobs().some(j=>j.item==='p'));
+});
+test('ao desativar os avisos o aparelho remove apenas o próprio perfil criptografado',async t=>{
+ const f=await paired();t.after(()=>f.server.db.close());
+ f.a.registration=async()=>({pushManager:{getSubscription:async()=>null}});
+ await f.a.disable();await f.owner(f.args(f.phone));
+ assert.equal(f.files[f.name],undefined);assert.ok(f.files[SYNC_FILE]);assert.equal(f.a.data.retired,undefined);
+});

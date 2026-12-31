@@ -305,7 +305,8 @@ export class PushClient{
   disable(){return this.queue(async()=>{if(!this.data?.token)return;
     // Delete server schedule before forgetting the device capability.
     const result=await this.request('/schedule',undefined,undefined,'DELETE');if(result?.ok!==true)throw Error('O servidor não confirmou o cancelamento. Tente novamente.');
-    const options=this.options();this.persist({options});
+    const options=this.options(),retired=this.data.link?await noticeHash(this.data.token):null;
+    this.persist(retired?{options,retired}:{options});
     this.previous=null;this.cache=null;this.checked=0;this.bound=null;
     this.target.navigator?.serviceWorker?.controller?.postMessage({type:'retomar-push-unbind'});
     const registration=await this.registration();

@@ -29,10 +29,10 @@ async function request(client,peer,body,signal){
 
 // Each device owns one encrypted file. A peer can replace only Planning jobs.
 // A fresh read after obtaining the server revision guards against an older sync round.
-export function createNoticeSync(client){
+export function createNoticeSync(client,report=()=>{}){
   const seen=new Map();
   let own=null;
-  return async function syncNotices({adapter,gistId,secret,signal,ensure,isEditing,verified,verifiedText}){
+  return async function syncNotices({adapter,gistId,secret,signal,ensure,isEditing,verified,verifiedText,manual=false}){
     const scope=parseGistId(gistId),path='/gists/'+scope;
     const read=async()=>{
       const gist=await adapter.request(path,{signal});ensure();
@@ -43,6 +43,19 @@ export function createNoticeSync(client){
     const current=()=>{ensure();return !isEditing()&&!client.blocked()&&comparable(client.getState())===snapshot};
     let files=await read();
     if(!current()||files[SYNC_FILE].content!==verifiedText)return false;
+    if(client.data?.retired){
+      await client.queue(async()=>{
+        const retired=client.data?.retired;
+        if(!retired||!current())return;
+        const old=nameFor(retired);
+        if(files[old]){
+          await adapter.request(path,{method:'PATCH',signal,body:{files:{[old]:null}}});
+          files=await read();
+          if(files[old])throw problem();
+        }
+        const data={...client.data};delete data.retired;client.persist(data);
+      });
+    }
     let ownId;
     if(client.data?.token){
       const ok=await client.queue(async()=>{
@@ -62,7 +75,7 @@ export function createNoticeSync(client){
         const binding=await noticeHash(JSON.stringify([scope,secret,signature]));
         let link=client.data.link;
         const changed=link?.binding!==binding;
-        if(changed||!link.confirmed||!client.verified||client.error){
+        if(manual||changed||!link.confirmed||!client.verified||client.error){
           const remote=await client.request('/schedule',undefined,undefined,'GET');
           files=await read();
           if(!current()||files[SYNC_FILE].content!==verifiedText)return false;
@@ -100,32 +113,55 @@ export function createNoticeSync(client){
     }
     const names=Object.keys(files).filter(name=>filePattern.test(name)&&name!==nameFor(ownId));
     for(const key of seen.keys())if(!names.includes(key))seen.delete(key);
-    let failed=false,ready=true;
+    const confirmed=[];
+    let failed=false,ready=true,inactive=0;
+    async function refused(name,text){
+      seen.delete(name);
+      const latest=await read();
+      if(!current()||latest[SYNC_FILE].content!==verifiedText||latest[name]?.content!==text){
+        ready=false;
+        return;
+      }
+      inactive++;
+    }
     for(const name of names){
       const text=files[name].content,previous=seen.get(name);
-      if(previous?.text===text&&previous.source===verifiedText&&previous.until>Date.now())continue;
+      if(!manual&&previous?.text===text&&previous.source===verifiedText&&previous.until>Date.now()){
+        confirmed.push(previous.summary);continue;
+      }
       try{
         if(files[name].truncated||!text)throw problem();
         const peer=await unsealNotices(text,secret);
         const prefs=validProfile(peer,filePattern.exec(name)[1],scope);
         if(!current())return false;
         const remote=await request(client,peer,null,signal);ensure();
-        if(remote){
-          if(!remote.revision)throw problem();
-          const {entries,retry}=pushScheduleDetails(verified,prefs,prefs.options,Date.now(),prefs.overrides);
-          const plan=await planHash({entries,retry});
-          if(plan!==remote.plan){
-            const latest=await read();
-            if(!current()||latest[SYNC_FILE].content!==verifiedText||latest[name]?.content!==text)return false;
-            const result=await request(client,peer,{entries,retry,guard:remote.revision,plan},signal);ensure();
-            if(result?.conflict){ready=false;continue}
-            if(result&&!result.ok)throw problem();
-          }
+        if(!remote){await refused(name,text);continue}
+        if(!remote.revision)throw problem();
+        const {entries,retry,excluded}=pushScheduleDetails(verified,prefs,prefs.options,Date.now(),prefs.overrides);
+        const plan=await planHash({entries,retry});
+        if(plan!==remote.plan){
+          const latest=await read();
+          if(!current()||latest[SYNC_FILE].content!==verifiedText||latest[name]?.content!==text)return false;
+          const result=await request(client,peer,{entries,retry,guard:remote.revision,plan},signal);ensure();
+          if(!result){await refused(name,text);continue}
+          if(result.conflict){ready=false;continue}
+          if(!result.ok||!result.revision)throw problem();
         }
-        seen.set(name,{text,source:verifiedText,until:Date.now()+900000});
+        // Retain only timing and filter information in memory for the per-task diagnostic.
+        const summary={times:new Map(),excluded:new Map(excluded.map(e=>[e.item,e.reason]))};
+        for(const e of entries)if(!summary.times.has(e.item))summary.times.set(e.item,e.at);
+        confirmed.push(summary);
+        seen.set(name,{text,source:verifiedText,summary,until:Math.min(Date.now()+900000,(entries[0]?.at??Infinity)+60000)});
       }catch(error){ensure();failed=true}
     }
     if(failed)throw problem();
-    return ready;
+    if(!ready||!current())return false;
+    const count=confirmed.length;
+    const message=count===0?'Nenhum outro aparelho habilitado para receber avisos.':
+      count===1?'Agenda conferida para outro aparelho.':'Agendas conferidas para '+count+' outros aparelhos.';
+    const warning=inactive?' '+(inactive===1?'1 vínculo inativo.':inactive+' vínculos inativos.')+' Revalide a conexão no aparelho de destino.':'';
+    report({message:message+warning,confirmed,source:snapshot});
+    if(inactive&&!count)throw Error('O servidor recusou o vínculo. Revalide as notificações no aparelho de destino.');
+    return true;
   };
 }

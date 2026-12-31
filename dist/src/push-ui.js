@@ -1,4 +1,5 @@
 import {readAlerts,BIKE_KEY} from './bike.js';
+import {comparable} from './sync/merge.js';
 import {createNoticeSync} from './sync/notices.js';
 import {PUSH_SERVER} from './push-config.js';
 import {PushClient,validatePushOptions,PUSH_KEY,pushScheduleDetails,PUSH_ITEMS_KEY,loadItemPush,validateItemPush} from './push.js';
@@ -7,7 +8,18 @@ import {submitOnce,checkForm} from './forms.js';
 import {updateMarkup} from './rendering.js';
 export function createPushUI({storage,blocked,getState,getPreferences,target,esc,icon,toast,openModal,closeModal,onChange,onSharedChange=()=>{},now=()=>Date.now()}){
   const client=new PushClient({storage,blocked,getState,getPreferences,target,server:PUSH_SERVER,onChange:()=>refreshStatus()});let timer,busy=false,itemsRaw,itemsCache={};
-  const syncNotices=createNoticeSync(client);
+  let peerStatus=null;
+  const checkPeers=createNoticeSync(client,value=>{peerStatus=value});
+  async function syncNotices(args){
+    try{
+      const ok=await checkPeers(args);
+      if(!ok)peerStatus=null;
+      return ok&&peerStatus?.message;
+    }catch(error){
+      peerStatus={message:error.message||'Não foi possível conferir os outros aparelhos.'};
+      throw error;
+    }finally{refreshStatus()}
+  }
   function itemOptions(){const raw=storage.getItem(PUSH_ITEMS_KEY);if(raw!==itemsRaw){const next=loadItemPush({getItem:()=>raw});itemsRaw=raw;itemsCache=next}return itemsCache}
   const check=(id,text,value)=>`<label class="planning-check" for="${id}"><input type="checkbox" id="${id}" ${value?'checked':''}><span>${esc(text)}</span></label>`;
   const time=(id,label,value)=>`<div class="field"><label for="${id}">${label}</label><input id="${id}" type="time" required step="60" value="${esc(value)}"></div>`;
@@ -85,6 +97,7 @@ export function createPushUI({storage,blocked,getState,getPreferences,target,esc
     return `<dl class="push-facts">
       ${row('Permissão no navegador',perm)}
       ${row('Prazos de outros aparelhos',!client.options().receiveShared?'Desativado':!client.active?'Ative os avisos neste aparelho':client.data.link?.published?'Vínculo ativo':'Aguardando sincronização')}
+      ${row('Envio para outros aparelhos',esc(peerStatus?.message||'Aguardando sincronização com a nuvem.'))}
       ${row('Última tentativa de conexão',stamp(log.at))}
       ${row('Último agendamento aceito pelo servidor',ack?.at?stamp(ack.at):'Ainda sem confirmação')}
       ${row('Último teste imediato aceito',stamp(client.data?.lastTestAcceptedAt))}
@@ -120,11 +133,21 @@ export function createPushUI({storage,blocked,getState,getPreferences,target,esc
     if(disable)disable.disabled=busy||client.pending;
   }
 
+  function peerSummary(t){
+    if(!peerStatus?.confirmed?.length)return '';
+    if(peerStatus.source!==comparable(getState()))return '<p class="item-notice">Outros aparelhos aguardam sincronização.</p>';
+    return peerStatus.confirmed.map((device,i)=>{
+      const at=device.times.get(t.id),reason=device.excluded.get(t.id);
+      const label=peerStatus.confirmed.length===1?'Outro aparelho':'Outro aparelho '+(i+1);
+      const text=at>=now()?'Previsão para '+formatAt(at):reasonLabels[reason]||'Sem aviso futuro para esta tarefa.';
+      return '<p class="item-notice">'+label+' · '+esc(text)+'</p>';
+    }).join('');
+  }
   function itemSummary(t){
     if(isArchived(getState(),t))return '<p class="item-notice">Tarefa arquivada: não gera avisos.</p>';
     try{
       const plan=planFor(client.options()),next=plan.entries.find(e=>e.item===t.id),reason=plan.excluded.find(e=>e.item===t.id)?.reason;
-      return `<p class="item-notice">${next?`Próximo aviso do prazo salvo: <strong>${esc(formatAt(next.at))}</strong>.${target.Notification?.permission!=='granted'?' Permissão de notificações pendente no navegador.':!client.active?' Envio desativado neste aparelho.':client.error||!client.verified?' Confirmação do servidor pendente.':''}`:esc(reasonLabels[reason]||'Nenhum aviso calculado para esta tarefa.')}</p>`;
+      return `<p class="item-notice">${next?`Próximo aviso do prazo salvo: <strong>${esc(formatAt(next.at))}</strong>.${target.Notification?.permission!=='granted'?' Permissão de notificações pendente no navegador.':!client.active?' Envio desativado neste aparelho.':client.error||!client.verified?' Confirmação do servidor pendente.':''}`:esc(reasonLabels[reason]||'Nenhum aviso calculado para esta tarefa.')}</p>`+peerSummary(t);
     }catch(error){return `<p class="item-notice">${esc(error.message)}</p>`}
   }
   function preview(o=client.options()){
@@ -213,7 +236,7 @@ export function createPushUI({storage,blocked,getState,getPreferences,target,esc
       }
     }
   };
-  return {settings,action,itemButton,itemSummary,syncNotices:args=>syncNotices(args).finally(refreshStatus),unlink:()=>client.queue(()=>client.unlink()),sync:()=>client.sync().finally(refreshStatus),
+  return {settings,action,itemButton,itemSummary,syncNotices,unlink:()=>client.queue(async()=>{await client.unlink();peerStatus=null;refreshStatus()}),sync:()=>client.sync().finally(refreshStatus),
     start(){
       client.sync().finally(refreshStatus);
       timer=target.setInterval(()=>{if(!target.document?.hidden)client.sync().finally(refreshStatus)},60000);

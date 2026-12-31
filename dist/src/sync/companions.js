@@ -7,7 +7,7 @@ export async function syncCompanions(parts,{ensure=()=>{},isEditing=()=>false,on
     onPart(id,'syncing','Conferindo…');
     try{
       const ok=await run();ensure();
-      if(ok)onPart(id,'confirmed','Conferido no GitHub.');
+      if(ok)onPart(id,'confirmed',typeof ok==='string'?ok:'Conferido no GitHub.');
       else{ready=false;onPart(id,'pending','Aguardando nova conferência.');}
     }catch(error){
       ensure();if(error.name==='AbortError')throw error;
