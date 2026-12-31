@@ -27,7 +27,7 @@ import {createModalController,checkForm,submitOnce,refreshSelectHint,restoreUIFo
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.17.16';
+const VERSION='1.17.17';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -101,6 +101,7 @@ function receivePreferences(){
 async function syncExtras(args){
   const nextAdapter=companionReader(args.adapter);
   return syncCompanions([
+    ['notices','Avisos do Planejamento',()=>planningUI.syncNotices({...args,adapter:nextAdapter()})],
     ['bikeHistory','Histórico da bicicleta',()=>syncBikeHistory({...args,adapter:nextAdapter(),storage,onApply:()=>bikeUI?.reload()})],
     ['bikeSettings','Configurações da bicicleta',()=>syncBikeSettings({...args,adapter:nextAdapter(),storage,deviceId,onApply:()=>bikeUI?.reload()})],
     ['appearance','Aparência',()=>syncAppearanceFile({...args,adapter:nextAdapter(),read:readStoredLook,apply:data=>{
@@ -691,7 +692,7 @@ bindAppEvents(document.querySelector('#app'),{
   onOrder(value){subitemOrder=ui.subitemOrder=value;saveUI('subitemOrder');collections.reset();refreshResults()}
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(()=>{});
-syncUI=createSyncUI({repo,syncExtra:syncExtras,icon,esc,openModal,closeModal,toast,onExport:exportBackup,onApply:next=>{state=next;fatal='';render()},isBlocked:()=>!!fatal||dialogs.dirty});
+syncUI=createSyncUI({repo,beforeDisconnect:()=>planningUI.unlinkNotices(),syncExtra:syncExtras,icon,esc,openModal,closeModal,toast,onExport:exportBackup,onApply:next=>{state=next;fatal='';render()},isBlocked:()=>!!fatal||dialogs.dirty});
 if(fatal)syncUI.localFailure(fatal);
 planningUI=createPlanningUI({storage,blocked:()=>!!fatal||repo.blocked,getState:()=>state,icon,esc,openModal,closeModal,toast,onChanged:()=>syncUI?.changed(),
   onOpen:open=>{if(open){if(page==='silhuetta'&&silhuettaUI&&!silhuettaUI.canLeave())return;page='reminders';window.scrollTo(0,0)}render()},

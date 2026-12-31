@@ -44,3 +44,11 @@ O Worker atende somente às notificações. A configuração inclui `v3-remove-a
 Publicar o Worker antes do aplicativo. O servidor aceita agendas completas dos clientes anteriores. A resposta inclui a revisão, a quantidade de avisos pendentes e o próximo horário. As alterações parciais usam a revisão confirmada, sem alterar tentativas em espera. Uma revisão divergente retorna 409. A lista de tentativas recentes atualiza somente trabalhos já existentes.
 
 O evento pushsubscriptionchange, quando disponível, usa a credencial local do aparelho em IndexedDB para atualizar a inscrição em /renew, sem transferir tarefas. Ao reabrir, o app confere novamente a inscrição no navegador. O teste de recebimento real continua necessário.
+
+### Atualizar prazos em outro aparelho
+
+Na versão 1.17.17, ative **Receber alterações de prazos de outros aparelhos** em Personalizar avisos no aparelho de destino. Deixe as notificações ativas e confira a primeira sincronização com o mesmo backup. O computador que altera as tarefas pode ficar sem notificações. A atualização depende de uma sincronização bem-sucedida na origem.
+
+Cada destino publica um perfil criptografado próprio com fuso, adiamentos, opções e exceções de tarefas. O perfil contém uma autorização aleatória limitada a consultar a revisão e substituir apenas os avisos do Planejamento. A inscrição e a credencial de administração ficam no aparelho e no serviço de envio. O Worker guarda o resumo da autorização. A desativação do vínculo, a desconexão e a exclusão da fila revogam a autorização. Os alarmes da bicicleta e as provas de entrega continuam por aparelho.
+
+O cliente confere o planejamento remoto novamente depois de obter a revisão da fila. A gravação exige a mesma revisão. Um conflito mantém a fila e pede outra sincronização. Publicar o Worker antes do cliente.
