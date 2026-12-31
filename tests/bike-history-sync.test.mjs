@@ -92,3 +92,14 @@ test('esforço e regulagem atravessam a sincronização criptografada nos dois s
  b.edit(x=>x.rides[0].resistanceVariation='large','B');
  await sync(b,s);await sync(a,s);assert.deepEqual(a.read().rides,[{...r,resistanceVariation:'large'}]);
 });
+
+test('FC manual e leituras por intervalo sobrevivem à sincronização criptografada',async()=>{
+ const heart={mean:135,peak:148,seconds:2,series:[122,null,148,...Array(12).fill(null)],stride:1};
+ const a=device([{...ride('A'),heart}]),b=device(),s=server();
+ await sync(a,s);await sync(b,s);
+ assert.deepEqual(b.read().rides[0].heart,heart);
+ b.edit(x=>{x.rides[0].heart={mean:129,peak:150}},'mobile');
+ await sync(b,s);await sync(a,s);
+ assert.deepEqual(a.read().rides[0].heart,{mean:129,peak:150});
+ assert.ok(s.patches.every(p=>!p.includes('"heart"')));
+});

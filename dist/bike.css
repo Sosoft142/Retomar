@@ -379,3 +379,61 @@
 }
 .bike .b-week-settings[open]{margin-bottom:16px}
 .bike .b-readings dd{overflow-wrap:anywhere}
+
+/* Treino, comparações e batimentos */
+.bike .bt-consistency,.bt-sensor,.bt-record,.bt-links{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.bt-consistency{font-size:14px;margin:18px 0 4px}
+.bt-consistency strong{margin-left:auto;font-size:13px}
+.bt-dots{display:flex;gap:4px}
+.bt-dots i{height:9px;width:14px;background:var(--line);border-radius:6px}
+.bt-dots .on{background:var(--accent)}
+.bt-targets,.bt-best{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 18px}
+.bt-target{border-radius:var(--control-radius);background:var(--soft);padding:12px 14px}
+.bt-target .ig-line{margin:0 0 6px;flex-wrap:wrap}
+.bt-targets progress{width:100%}
+.bike .bt-history,.bike .bt-heart small{font-size:13px;color:var(--muted);font-weight:550}
+.bike .bt-heart,.bike .bt-goals{margin:8px 0}
+.bike .bt-heart[open],.bike .bt-goals[open]{padding-bottom:8px}
+.bt-goals .b-grid+.b-grid{margin-top:10px}
+.bike .btn.bt-record{padding:13px 15px;width:100%;height:auto;white-space:normal;text-align:left;justify-content:space-between;font-size:14px}
+.bt-record small,.bt-sensor small{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:4px}
+.bt-record strong{font-variant-numeric:tabular-nums;color:var(--accent)}
+.bt-analysis{padding:16px;line-height:1.5}
+.bt-analysis>small{margin-left:10px;font-size:12px;color:var(--muted)}
+.bt-analysis p{margin-top:6px}
+.bt-analysis .b-optional summary{font-size:13px;padding:10px 0 2px}
+.bt-compare{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0;line-height:1.4}
+.bt-compare :is(th,td){text-align:right;padding:8px 2px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.bt-compare th:first-child{text-align:left}
+.bt-compare thead,.bt-compare td:last-child{color:var(--muted)}
+.bt-links{justify-content:flex-start;margin-top:10px}
+.bt-links .btn{font-size:12px;min-height:36px}
+.bike .bt-chart{margin:16px 0}
+.bt-chart .b-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.bt-chart label{display:grid;min-width:0;gap:6px;font-size:13px;font-weight:600}
+.bike .bt-chart select{width:100%;min-width:0;font-size:14px;text-overflow:ellipsis}
+.bt-chart .bt-scroll{padding:0 0 8px;margin-top:14px}
+.bt-track{width:max-content;min-width:100%}
+.bt-series{position:relative;padding:0 0 24px}
+.bt-series+.bt-series{margin-top:12px}
+.bt-series>b{position:sticky;left:0;display:block;width:max-content;color:var(--muted);font-size:12px;margin-bottom:22px;line-height:1.5}
+.bt-series .ig-bars{height:105px}
+.bt-series .bt-alt i,.bt-trace i{background:linear-gradient(#cb4876,#9346bf)}
+.bt-series .bt-free:before{display:none}
+.bt-series .ig-bars button:focus-visible{outline:2px solid var(--accent);outline-offset:-1px}
+.bt-sensor{background:var(--soft);border-radius:var(--control-radius);padding:12px 14px;margin:14px 0;font-size:15px;text-align:left}
+.bt-sensor small{max-width:40ch;line-height:1.5}
+.bt-sensor .btn{font-size:13px;min-height:42px}
+.bt-trace{height:88px;display:flex;gap:2px;align-items:flex-end;margin:14px 0}
+.bt-trace i{flex:1;border-radius:3px 3px 0 0}
+@media(max-width:600px){
+  .bt-targets,.bt-best{grid-template-columns:1fr;gap:8px}
+  .bt-analysis{padding:12px}
+  .bt-compare{font-size:12px}
+  .bt-chart .b-grid{gap:8px}
+  .bike .bt-chart select{padding-inline:8px;font-size:13px}
+  .bt-sensor .btn{flex:1 0 132px}
+  .bt-consistency{gap:6px}
+  .bt-consistency>span:first-child{width:100%}
+  .bt-consistency strong{margin-left:0}
+}

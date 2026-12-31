@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initialBike,BIKE_KEY,plans} from '../dist/src/bike.js';
-import {BIKE_SETTINGS_FILE,BIKE_SETTINGS_RECOVERY,noteBikeSettingsChanges,syncBikeSettings} from '../dist/src/sync/bike-settings.js';
+import {BIKE_SETTINGS_FILE,BIKE_SETTINGS_RECOVERY,mergeBikeSettings,noteBikeSettingsChanges,syncBikeSettings} from '../dist/src/sync/bike-settings.js';
 import {unsealBikeSettings} from '../dist/src/sync/crypto.js';
 import {SYNC_FILE} from '../dist/src/sync/gist.js';
 const secret='token-ficticio-123456789';
@@ -53,4 +53,33 @@ test('falha de chave, arquivo remoto truncado e edição durante sincronização
  const {sealBikeSettings}=await import('../dist/src/sync/crypto.js');
  assert.equal(await sync(b,s,{seal:async(h,key)=>{if(!edited){edited=true;b.edit(x=>x.profile.weekStyle='long','B');}return sealBikeSettings(h,key);}}),true);
  await sync(a,s);assert.equal(a.read().profile.trend,'time');assert.equal(a.read().profile.weekStyle,'long');assert.equal(a.read().goal.weekly,4);
+});
+
+test('metas mensais e anuais se sincronizam separadamente e podem ser removidas',async()=>{
+ const a=device(),b=device(),s=server();
+ const month={kind:'count',value:14},year={kind:'distance',value:1220.5};
+ await sync(a,s);await sync(b,s);
+ a.edit(x=>x.profile.monthTarget=month,'pc');
+ b.edit(x=>x.profile.yearTarget=year,'mobile');
+ await sync(a,s);await sync(b,s);await sync(a,s);
+ for(const d of [a,b]){
+  assert.deepEqual(d.read().profile.monthTarget,month);
+  assert.deepEqual(d.read().profile.yearTarget,year);
+ }
+ b.edit(x=>x.profile.monthTarget=null,'mobile');
+ await sync(b,s);await sync(a,s);
+ assert.equal(a.read().profile.monthTarget,null);
+ assert.deepEqual(a.read().profile.yearTarget,year);
+});
+
+test('configurações anteriores sem metas por período mantêm a meta semanal',()=>{
+ const base=initialBike(),old=structuredClone(base);
+ old.goal.weekly=4;noteBikeSettingsChanges(base,old,'old');
+ delete old.settingsSync.fields.monthTarget;delete old.settingsSync.fields.yearTarget;
+ const newer=structuredClone(old);newer.profile.monthTarget={kind:'distance',value:100};
+ noteBikeSettingsChanges(old,newer,'new');
+ const v=mergeBikeSettings(old.settingsSync,newer.settingsSync);
+ assert.equal(v.fields.weekly.value,4);
+ assert.deepEqual(v.fields.monthTarget.value,newer.profile.monthTarget);
+ assert.equal(v.fields.yearTarget.value,null);
 });
