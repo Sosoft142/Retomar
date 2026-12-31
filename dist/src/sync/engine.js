@@ -7,7 +7,7 @@ export class SyncEngine{
   changed(){this.queued=true;if(this.halted)return;if(!this.busy)this.emit('pending','Alterações salvas neste aparelho; envio pendente.');this.schedule(1400)}
   schedule(delay=1400){if(!this.active||this.halted)return;clearTimeout(this.timer);this.timer=setTimeout(()=>this.run(),delay)}
   async run({manual=false}={}){
-    if(!this.active)return;if(manual){this.halted=false;this.failures=0}if(this.halted)return;
+    if(!this.active)return;if(manual){this.manualPending=true;this.halted=false;this.failures=0}if(this.halted)return;
     if(this.busy){this.queued=true;return this.running}
     clearTimeout(this.timer);
     if(!this.isOnline()){this.emit('pending','Sem conexão. O envio será retomado quando a internet voltar.');return}
@@ -54,7 +54,8 @@ export class SyncEngine{
       this.rewriteRemote=false;
       if(this.syncExtra){
         if(this.defer())return;
-        const ready=await this.syncExtra({verifiedText,verified,adapter:this.adapter,gistId:this.gistId,secret:this.secret,signal:this.controller.signal,ensure:()=>this.ensure(),isEditing:this.isEditing});
+        const manual=!!this.manualPending;this.manualPending=false;
+        const ready=await this.syncExtra({manual,verifiedText,verified,adapter:this.adapter,gistId:this.gistId,secret:this.secret,signal:this.controller.signal,ensure:()=>this.ensure(),isEditing:this.isEditing});
         this.ensure();if(this.defer())return;
         if(ready?.errors?.length){
           this.emit('error','Sincronização parcial. '+ready.errors.join(' '));return;
