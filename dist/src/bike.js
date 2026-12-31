@@ -1,3 +1,4 @@
+import {validBpm} from './bike-heart.js';
 export const BIKE_KEY='entrelinhas-vida:bike:v1';
 export const BIKE_ITEM='retomar-bike-reminder';
 export const MILE=1.609344, LB=0.45359237;
@@ -133,6 +134,10 @@ export function validateBike(b){
     (p.levelNotes==null||Array.isArray(p.levelNotes)&&p.levelNotes.length===5&&p.levelNotes.every(x=>str(x,60))));
   check((p.showWeek==null||typeof p.showWeek==='boolean')&&
     (p.weekStyle==null||['short','long','year'].includes(p.weekStyle)));
+  for(const target of [p.monthTarget,p.yearTarget])if(target!=null){
+    check(['count','distance','time','igp'].includes(target.kind)&&num(target.value,.01,1e7)&&
+      (target.kind!=='count'||Number.isInteger(target.value))&&Object.keys(target).length===2);
+  }
   const hidden=b.hiddenPlans??[];
   check(Array.isArray(hidden)&&new Set(hidden).size===hidden.length&&hidden.every(id=>plans.some(p=>p.id===id&&id!=='free')));
   check(list([...plans.filter(p=>!hidden.includes(p.id)),...b.plans])&&b.plans.every(validPlan)&&b.agenda.every(a=>date(a.at)&&validPlan(a.plan)&&typeof a.notify==='boolean'));
@@ -145,6 +150,18 @@ export function validateBike(b){
     else check(num(r.active,1,1e9)&&num(r.total,r.active,1e9)&&str(r.notes,3000)&&str(r.mood,80)&&opt(r.effort,1,10)&&['rpmMax','speedMax','estimate','speedAvg'].every(k=>opt(r[k])));
     if(r.resistanceLevel!=null)check(Number.isInteger(r.resistanceLevel)&&num(r.resistanceLevel,1,5)&&
       ['steady','small','large'].includes(r.resistanceVariation)&&str(r.resistanceProfileId,40));
+    const h=r.heart;
+    if(h!=null){
+      check(h&&typeof h==='object'&&!Array.isArray(h)&&r!==b.live&&
+        Object.keys(h).every(k=>['mean','peak','series','seconds','stride'].includes(k))&&
+        (h.mean!=null||h.peak!=null)&&(h.mean==null||validBpm(h.mean))&&
+        (h.peak==null||validBpm(h.peak))&&(h.peak==null||h.mean==null||h.peak>=h.mean));
+      if(h.seconds!=null||h.series!=null||h.stride!=null){
+        check(Number.isInteger(h.seconds)&&num(h.seconds,1,r.active)&&validBpm(h.mean)&&validBpm(h.peak)&&
+          Number.isSafeInteger(h.stride)&&h.stride>=1&&Array.isArray(h.series)&&h.series.length>0&&h.series.length<=60&&
+          h.series.every(v=>v===null||validBpm(v)&&v<=h.peak));
+      }
+    }
     let t=0,d=0;
     for(const s of r.samples){
       check(reading(s)&&num(s.at,t,r===b.live?1e9:r.active)&&opt(s.distance,d));

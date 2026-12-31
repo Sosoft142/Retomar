@@ -4,7 +4,7 @@ Lista de melhorias acordadas e próximas etapas: [IMPROVEMENTS.md](IMPROVEMENTS.
 
 | Objetivo | Fonte | Testes relacionados |
 | --- | --- | --- |
-| Bicicleta, sessões, agenda e gráficos | `dist/src/bike.js`, `bike-ui.js`, `dist/bike.css`, `app.js`, `push*.js` | `bike`, `push`, `workflow-ui`, `service-worker` e navegador offline |
+| Bicicleta, sessões, agenda e gráficos | `dist/src/bike.js`, `bike-ui.js`, `bike-heart.js`, `bike-training.js`, `bike-insights.js`, `dist/bike.css`, `app.js`, `push*.js` | `bike`, `push`, `workflow-ui`, `service-worker` e navegador offline |
 | Silhuetta, medidas, gráficos, nutrição e rotina | `dist/src/silhuetta-ui.js`, `dist/src/silhuetta/`, `dist/silhuetta/` | `silhuetta-integration`, `appearance-sync`, `background-sync`, auditoria no navegador |
 | Academia, roteiro, edição, links e miniaturas | `dist/src/gym*.js`, `retomar.css` e integração em `app.js` | `gym`, `gym-ui-regressions`, `workflow-ui`; navegador em PC e 360 px |
 | Personalização da Academia e gestos entre guias/treinos | `gym.js`, `gym-ui.js`, `swipe.js`, integração em `app.js`, `retomar.css` | `gym`, `gym-ui-regressions`, `swipe`, `workflow-ui`, `drag`; navegador em PC e 360 px |

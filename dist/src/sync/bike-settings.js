@@ -12,6 +12,7 @@ const invalid=()=>Error('Configurações da bicicleta inválidas. Os dados locai
 function values(b){
   const p=b.profile,g=b.goal;
   return {target:{kind:g.kind,value:g.value},weekly:g.weekly,split:{split:g.split,step:g.step},
+    monthTarget:p.monthTarget??null,yearTarget:p.yearTarget??null,
     trend:p.trend??'igp',showWeek:p.showWeek??true,weekStyle:p.weekStyle??'short',
     resistance:{scale:p.scale||'Vymo V100',levelNotes:p.levelNotes??['','','','','']},
     mass:p.mass,age:p.age??null,kg:p.kg??null,cm:p.cm??null,sex:p.sex,level:p.level,fields:p.fields,
@@ -23,6 +24,11 @@ function withValues(b,v){
 }
 const defaults=values(initialBike()),keys=Object.keys(defaults);
 function validate(data){
+  // Profiles written before 1.18 have neither period target.
+  if(data?.version===1&&data.fields&&!Object.hasOwn(data.fields,'monthTarget')&&!Object.hasOwn(data.fields,'yearTarget')){
+    const empty=()=>({value:null,counter:0,device:''});
+    data={...data,fields:{...data.fields,monthTarget:empty(),yearTarget:empty()}};
+  }
   if(data?.version!==1||!data.fields||Object.keys(data.fields).length!==keys.length)throw invalid();
   for(const k of keys){
     const r=data.fields[k];
@@ -37,8 +43,7 @@ function validate(data){
 }
 function materialize(b,device){
   validateBike(b);
-  const v=values(b),prior=b.settingsSync;
-  if(prior)validate(prior);
+  const v=values(b),prior=b.settingsSync?validate(b.settingsSync):null;
   const fields={},max=prior?Math.max(...Object.values(prior.fields).map(r=>r.counter)):0;
   for(const k of keys){
     const r=prior?.fields[k];
@@ -61,7 +66,7 @@ export function noteBikeSettingsChanges(before,next,device='local'){
   return changed;
 }
 export function mergeBikeSettings(a,b){
-  validate(a);validate(b);
+  a=validate(a);b=validate(b);
   const fields={};
   for(const k of keys){
     const x=a.fields[k],y=b.fields[k];
