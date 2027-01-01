@@ -28,8 +28,7 @@ try{
   assert.equal(await select.evaluate(el=>el.nextElementSibling?.dataset.action),'expand-subitems');assert.equal(await expand.count(),1);
   assert.equal(await page.locator('#results-summary').isVisible(),false);assert.equal(await page.locator('.brandcaption').count(),0);
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(await page.locator('[data-drag-item="child"]').count(),0);
-  // Reproduce a long page with a classic scrollbar, including the small
-  // horizontal jump that otherwise occurs when a native dialog locks scrolling.
+  // Exercise overlay and classic gutters separately, keeping the modal geometry check in both.
   const scrollTestStyle=await page.addStyleTag({content:'#app::after{content:"";display:block;height:1200px}'+(!mobile?'html::-webkit-scrollbar{width:15px}':'')});
   const geometry=()=>page.evaluate(()=>({
    scrollY:window.scrollY,
@@ -37,21 +36,42 @@ try{
     const {x,width}=document.querySelector(selector).getBoundingClientRect();return {x,width};
    })
   }));
-  const beforeModal=await geometry();
-  if(!mobile)assert(await page.evaluate(()=>innerWidth-document.body.clientWidth>=14),'A classic scrollbar gutter is required for this regression');
-  await page.locator('[data-action="ordering"]:visible').first().click();
-  await page.locator('dialog[open]').waitFor();
-  assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).overflow),'hidden');
-  const duringModal=await geometry();
-  assert.equal(duringModal.scrollY,beforeModal.scrollY);
-  for(let i=0;i<beforeModal.rects.length;i++){
-   assert(Math.abs(beforeModal.rects[i].x-duringModal.rects[i].x)<.5,'Background shifted horizontally at '+width+' px');
-   assert(Math.abs(beforeModal.rects[i].width-duringModal.rects[i].width)<.5,'Background resized at '+width+' px');
+  const desktop=width>=951;
+  for(const overlay of desktop?[true,false]:[false]){
+   if(desktop){
+    await page.emulateMedia({forcedColors:overlay?'none':'active'});
+    await page.waitForFunction(expected=>!!document.querySelector('.page-rail')===expected,overlay);
+   }
+   const beforeModal=await geometry();
+   if(overlay){
+    const rail=page.locator('.page-rail');
+    await rail.waitFor();
+    assert.equal(await page.evaluate(()=>innerWidth-document.body.clientWidth),0);
+    const head=beforeModal.rects[1];
+    assert.equal(head.x+head.width/2,width/2);
+    await rail.press('End');
+    await page.waitForFunction(()=>Math.abs(scrollY+innerHeight-document.documentElement.scrollHeight)<2);
+    await rail.press('Home');await page.waitForFunction(()=>scrollY===0);
+   }else if(!mobile)assert(await page.evaluate(()=>innerWidth-document.body.clientWidth>=14),'A classic scrollbar gutter is required for this regression');
+   await page.locator('[data-action="ordering"]:visible').first().click();
+   await page.locator('dialog[open]').waitFor();
+   assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).overflow),'hidden');
+   if(overlay)assert.equal(await page.locator('.page-rail').isVisible(),false);
+   const duringModal=await geometry();
+   assert.equal(duringModal.scrollY,beforeModal.scrollY);
+   for(let i=0;i<beforeModal.rects.length;i++){
+    assert(Math.abs(beforeModal.rects[i].x-duringModal.rects[i].x)<.5,'Background shifted horizontally at '+width+' px');
+    assert(Math.abs(beforeModal.rects[i].width-duringModal.rects[i].width)<.5,'Background resized at '+width+' px');
+   }
+   if(!mobile)await page.screenshot({path:'qa/planning-drag-output/modal-stable-'+width+(overlay?'-overlay':'')+'.png'});
+   await page.locator('#close-modal').click();
+   await page.locator('dialog').waitFor({state:'detached'});
+   assert.deepEqual(await geometry(),beforeModal);
   }
-  if(!mobile)await page.screenshot({path:'qa/planning-drag-output/modal-stable-'+width+'.png'});
-  await page.locator('#close-modal').click();
-  await page.locator('dialog').waitFor({state:'detached'});
-  assert.deepEqual(await geometry(),beforeModal);
+  if(desktop){
+   await page.emulateMedia({forcedColors:'none'});
+   await page.locator('.page-rail').waitFor();
+  }
   await scrollTestStyle.evaluate(el=>el.remove());
   await page.screenshot({path:'qa/planning-drag-output/before-'+width+'.png'});
   const source=page.locator('[data-drag-item="leaf"] .task-title');

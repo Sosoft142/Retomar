@@ -1,9 +1,8 @@
 import {createMetricReader,EXTRA_MEASURE_GROUPS,BODY_LABELS,isDate,METRIC_KEYS,metricRange,migrateMetricHistory,cleanNum,safeNum,nfmt,dateAdd,dateBR,dateDiff,nowISO,nowStamp,metricUnit,fmtMetric} from './metrics.js';
 // Silhuetta 2.9.43 — motor reutilizado com DOM isolado, dados e sincronização originais.
-export function startSilhuetta({document,window,RetomarSuite,Appearance,createSilhuetaNavigation,isActive,motion,onAppearance=()=>{},onSyncStatus=()=>{},onSyncClose=()=>{}}){
+export function startSilhuetta({icon=()=>'',onHome=()=>{},onModal=()=>{},document,window,RetomarSuite,Appearance,createSilhuetaNavigation,isActive,motion,onAppearance=()=>{},onSyncStatus=()=>{},onSyncClose=()=>{}}){
 
 
-const APP_VERSION='2.9.43';
 const STORAGE_KEY='silhueta.app.v1', VERSION=7;
 const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
 const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
@@ -173,7 +172,7 @@ function applyNavigationRoute(route,options={}){
  const open=new Set(screen.openDetails);for(const details of document.querySelectorAll('#main details[id]'))details.open=open.has(details.id);
  if(route.layer==='sync')showSync();else hideSync();
  if(previous&&previous.view!==screen.view&&tabSwipe)clearTabSwipe();
- if(repaint&&previous?.view!==screen.view&&!options.initial){
+ if(repaint&&previous?.view!==screen.view&&screen.view!=='settings'&&!options.initial){
   if(swipeEntryOffset)slideTabFrom(swipeEntryOffset);else enterContent(swipeSurface);
  }
  window.scrollTo({left:route.scroll.x,top:route.scroll.y,behavior:'instant'});renderedNavigationScreen=captureNavigationScreen();
@@ -198,7 +197,7 @@ function swipeDestination(view,dx){
 }
 swipeSurface.addEventListener('touchstart',event=>{
  clearTabSwipe();
- if(!mobileSwipeViewport.matches||event.touches.length!==1||appNavigation.layer||appNavigation.moving||
+ if(ui.view==='settings'||!mobileSwipeViewport.matches||event.touches.length!==1||appNavigation.layer||appNavigation.moving||
     RetomarSuite.gestureBlocked(event.target,swipeSurface))return;
  const touch=event.touches[0],edge=24;
  if(touch.clientX<=edge||touch.clientX>=innerWidth-edge)return;
@@ -254,6 +253,8 @@ function toast(msg,duration=3200){
   const action=document.createElement('button');action.type='button';action.className='toast-action';action.dataset.action='undoDelete';action.textContent='Desfazer';action.setAttribute('aria-label','Desfazer exclusão de '+BODY_LABELS[pendingDeletion.entry.metric]);el.append(action);
   const context=document.createElement('span');context.className='toast-undo-context';context.textContent='Exclusão de '+BODY_LABELS[pendingDeletion.entry.metric]+' · '+fmtMetric(pendingDeletion.entry.metric,pendingDeletion.entry.value);el.append(context);
  }
+ const layer=document.getElementById('silhSettings')||document.body;
+ if(el.parentElement!==layer)layer.append(el);
  el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.classList.remove('show');el.replaceChildren();},Math.max(duration,remaining));
 }
 function offerDeletionUndo(id,entry){clearDeletionUndo();pendingDeletion={id,entry:{...entry},deletedAt:state.metricEntries[id].updatedAt,expiresAt:Date.now()+10000};deletionUndoTimer=setTimeout(clearDeletionUndo,10000);toast('Medição excluída.');}
@@ -512,10 +513,35 @@ function historyList(allEntries=allMetricEntries()){
 }
 
 const expandedSettings=new Set();
+function dismissSettings(){
+ if(appNavigation.layer==='calendar'){appNavigation.close();return}
+ if(confirmDiscardEdits())appNavigation.closeSettings();
+}
+function renderSettings(main){
+ let dialog=document.getElementById('silhSettings');
+ if(!dialog){
+  dialog=document.createElement('dialog');
+  dialog.id='silhSettings';dialog.setAttribute('aria-labelledby','silhSettingsTitle');
+  dialog.innerHTML='<header><button type="button" data-action="settingsHome" aria-label="Voltar ao planejamento">'+icon('resume')+'</button><h2 id="silhSettingsTitle" tabindex="-1">Configurações do Silhuetta</h2><button type="button" data-action="closeSettings" aria-label="Fechar configurações">'+icon('close')+'</button></header><div class="silh-settings-body"></div>';
+  dialog.addEventListener('cancel',e=>{e.preventDefault();dismissSettings()});
+  dialog.addEventListener('click',e=>{if(e.target===dialog)dismissSettings()});
+  main.append(dialog);
+ }
+ const body=dialog.querySelector('.silh-settings-body');
+ const scroll=body.scrollTop;
+ body.innerHTML=settings();
+ RetomarSuite.wrapSettingsGroups(body,expandedSettings);
+ if(!dialog.open&&dialog.isConnected){
+  if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
+  dialog.querySelector('h2').focus({preventScroll:true});
+ }
+ body.scrollTop=scroll;
+ onModal(true);
+ updateLastSyncConfirmation();RetomarSuite.updateSettingsSync();
+}
 function settings(){const weekday=state.preferences.measurementWeekday;
- return heading('Configurações','Aparência, rotina e preferências do aplicativo.')+
-  `<div class="settings-stack suite-settings"><section class="card settings-section routine-settings" data-suite-group="routine" data-suite-glyph="preferences"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha a frequência para acompanhar a próxima medição na tela inicial.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementFrequency">Frequência das medições</label><select id="measurementFrequency" name="measurementFrequency">${Object.entries(MEASUREMENT_FREQUENCIES).map(([value,label])=>`<option value="${value}" ${state.preferences.measurementFrequency===value?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="field"><label for="measurementAnchor">Primeira data da rotina</label><input class="input-highlight" type="date" id="measurementAnchor" name="measurementAnchor" value="${state.preferences.measurementAnchor||nowISO()}" /><small>Quinzenal: a cada ${FORTNIGHT_DAYS} dias. Mensal: no mesmo dia do mês, usando o último dia nos meses mais curtos.</small></div><div class="settings-summary"><span class="small-muted">${upcomingMeasurement()?measurementRoutineLabel()+' · próxima data: '+dateBR(upcomingMeasurement().date):'Nenhuma rotina definida.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar rotina</button></div></form>${measurementCalendarSection()}</section>
- <section class="card settings-section" data-suite-group="tracking" data-suite-glyph="preferences"><h2>Preferências de acompanhamento</h2><div class="settings-links"><button type="button" class="btn btn-plain" data-action="retomar-appearance">Aparência do Retomar</button>${button('Metas corporais','trends','go','data-view="trends"','btn-plain')}</div></section><section class="card settings-section" data-suite-group="sync"><h2>Dados e sincronização</h2>${RetomarSuite.settingsSyncSummary()}<div class="settings-links"><button type="button" class="btn btn-plain" data-action="openSync">Gerenciar conexão</button></div><h3 class="suite-backup-heading">Cópia de segurança neste aparelho</h3><div class="suite-backup-actions">${button('Baixar backup','download','exportJSON','','btn-plain')}${button('Restaurar backup','upload','import','','btn-plain')}</div><details class="help-extra"><summary>Onde meus dados ficam?</summary><p class="small-muted">Os dados são salvos neste aparelho. A conexão com o GitHub mantém uma cópia criptografada. O backup JSON contém dados pessoais legíveis; guarde-o em local privado.</p></details><h3 class="suite-backup-heading">Exportação de medidas</h3><div class="suite-backup-actions">${button('Exportar CSV','download','exportCSV','','btn-plain')}</div><details class="help-extra"><summary>Sobre os dados do perfil antigo</summary><p class="small-muted">Idade, altura, peso de referência e demais informações anteriores continuam preservados nos dados salvos e nos backups, mas não são exigidos para registrar medidas.</p></details></section><section class="card settings-section" data-suite-group="help"><h2>Ajuda</h2><div class="settings-links">${button('Como acompanhar suas medidas','help','go','data-view="help"','btn-plain')}</div><details class="help-extra" id="measurementDateHelp"><summary>Sobre as datas</summary><p class="card-sub">Cada registro conserva sua data. Você pode medir a mesma região mais de uma vez no dia; o painel mostra o registro mais recente.</p></details></section></div><footer class="app-version suite-version" aria-label="Versão do aplicativo">Silhuetta · Versão <span data-app-version>${APP_VERSION}</span></footer>`;
+ return `<div class="settings-stack suite-settings"><section class="card settings-section routine-settings" data-suite-group="routine" data-suite-glyph="preferences"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha a frequência para acompanhar a próxima medição na tela inicial.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementFrequency">Frequência das medições</label><select id="measurementFrequency" name="measurementFrequency">${Object.entries(MEASUREMENT_FREQUENCIES).map(([value,label])=>`<option value="${value}" ${state.preferences.measurementFrequency===value?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="field"><label for="measurementAnchor">Primeira data da rotina</label><input class="input-highlight" type="date" id="measurementAnchor" name="measurementAnchor" value="${state.preferences.measurementAnchor||nowISO()}" /><small>Quinzenal: a cada ${FORTNIGHT_DAYS} dias. Mensal: no mesmo dia do mês, usando o último dia nos meses mais curtos.</small></div><div class="settings-summary"><span class="small-muted">${upcomingMeasurement()?measurementRoutineLabel()+' · próxima data: '+dateBR(upcomingMeasurement().date):'Nenhuma rotina definida.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar rotina</button></div></form>${measurementCalendarSection()}</section>
+ <section class="card settings-section" data-suite-group="tracking" data-suite-glyph="preferences"><h2>Preferências de acompanhamento</h2><div class="settings-links"><button type="button" class="btn btn-plain" data-action="retomar-appearance">Aparência do Retomar</button>${button('Metas corporais','trends','go','data-view="trends"','btn-plain')}</div></section><section class="card settings-section" data-suite-group="sync"><h2>Dados e sincronização</h2>${RetomarSuite.settingsSyncSummary()}<div class="settings-links"><button type="button" class="btn btn-plain" data-action="openSync">Gerenciar conexão</button></div><h3 class="suite-backup-heading">Cópia de segurança neste aparelho</h3><div class="suite-backup-actions">${button('Baixar backup','download','exportJSON','','btn-plain')}${button('Restaurar backup','upload','import','','btn-plain')}</div><details class="help-extra"><summary>Onde meus dados ficam?</summary><p class="small-muted">Os dados são salvos neste aparelho. A conexão com o GitHub mantém uma cópia criptografada. O backup JSON contém dados pessoais legíveis; guarde-o em local privado.</p></details><h3 class="suite-backup-heading">Exportação de medidas</h3><div class="suite-backup-actions">${button('Exportar CSV','download','exportCSV','','btn-plain')}</div><details class="help-extra"><summary>Sobre os dados do perfil antigo</summary><p class="small-muted">Idade, altura, peso de referência e demais informações anteriores continuam preservados nos dados salvos e nos backups, mas não são exigidos para registrar medidas.</p></details></section><section class="card settings-section" data-suite-group="help"><h2>Ajuda</h2><div class="settings-links">${button('Como acompanhar suas medidas','help','go','data-view="help"','btn-plain')}</div><details class="help-extra" id="measurementDateHelp"><summary>Sobre as datas</summary><p class="card-sub">Cada registro conserva sua data. Você pode medir a mesma região mais de uma vez no dia; o painel mostra o registro mais recente.</p></details></section></div>`;
 }
 /* Sincronização de duas vias, por campo, preservando dados existentes e backups legados. */
 const GIST_ID_KEY='silhueta.gist.id.v1',TOKEN_KEY='silhueta.github.token.v2',GIST_FILENAME='silhueta.enc.json',SYNC_CONFIRM_KEY='silhueta.ui.lastSyncConfirmation';
@@ -606,8 +632,8 @@ output.meta.updatedAt=new Date(Math.max(Date.parse(local.meta.updatedAt)||0,Date
 function syncComparable(d){return metricStable({fields:flattenSyncFields(d),clock:d.meta?.clock||{},metricFieldClock:d.meta?.metricFieldClock||{}})}
 function commitSyncState(data){const previous=state;state=normalizeStateData(data);if(!persist({keepSync:true,preserveTimestamp:true,suppressSync:true})){state=previous;lastSyncSnapshot=makeSyncSnapshot();throw Error('Não foi possível confirmar a gravação local. Os dados anteriores foram mantidos.');}lastSyncSnapshot=makeSyncSnapshot();render();}
 function hasTokenSaved(){return !!(localRead(TOKEN_KEY)||gistSessionToken)}
-function showSync(){if(!document.getElementById('syncModal').hidden)return;document.getElementById('syncModal').hidden=false;document.getElementById('syncModal').showModal?.();document.body.classList.add('sync-open');const token=localRead(TOKEN_KEY),input=document.getElementById('gistToken');input.value='';document.getElementById('gistOriginal').value='';input.placeholder=token?'Token já conectado neste dispositivo':'Cole seu token clássico aqui';document.getElementById('gistRemember').checked=true;document.getElementById('syncConnectArea').hidden=hasTokenSaved()&&syncStateKind!=='error';document.getElementById('syncMainButton').textContent=hasTokenSaved()?'Sincronizar agora':'Conectar e sincronizar';if(gistBusy)setSyncState('Conferindo nuvem…','progress');else if(!['error','dirty'].includes(syncStateKind)){if(syncVerifiedAt)setSyncState('Nuvem verificada neste aparelho','ok');else if(hasTokenSaved())setSyncState('Aguardando confirmação da nuvem','ready');else setSyncState('Não conectado');}updateLastSyncConfirmation();document.querySelector('#syncModal .sync-close')?.focus({preventScroll:true});}
-function hideSync(){const modal=document.getElementById('syncModal');if(modal.hidden)return;modal.hidden=true;if(modal.open)modal.close?.();document.getElementById('gistOriginal').value='';document.getElementById('gistToken').value='';document.body.classList.remove('sync-open');onSyncClose();}
+function showSync(){if(!document.getElementById('syncModal').hidden)return;document.getElementById('syncModal').hidden=false;document.getElementById('syncModal').showModal?.();document.body.classList.add('sync-open');onModal(true);const token=localRead(TOKEN_KEY),input=document.getElementById('gistToken');input.value='';document.getElementById('gistOriginal').value='';input.placeholder=token?'Token já conectado neste dispositivo':'Cole seu token clássico aqui';document.getElementById('gistRemember').checked=true;document.getElementById('syncConnectArea').hidden=hasTokenSaved()&&syncStateKind!=='error';document.getElementById('syncMainButton').textContent=hasTokenSaved()?'Sincronizar agora':'Conectar e sincronizar';if(gistBusy)setSyncState('Conferindo nuvem…','progress');else if(!['error','dirty'].includes(syncStateKind)){if(syncVerifiedAt)setSyncState('Nuvem verificada neste aparelho','ok');else if(hasTokenSaved())setSyncState('Aguardando confirmação da nuvem','ready');else setSyncState('Não conectado');}updateLastSyncConfirmation();document.querySelector('#syncModal .sync-close')?.focus({preventScroll:true});}
+function hideSync(){const modal=document.getElementById('syncModal');if(modal.hidden)return;modal.hidden=true;if(modal.open)modal.close?.();document.getElementById('gistOriginal').value='';document.getElementById('gistToken').value='';document.body.classList.remove('sync-open');onModal(ui.view==='settings');onSyncClose();}
 function openSync(){appNavigation.open('sync');}
 function closeSync(){if(appNavigation.layer==='sync')appNavigation.close();else hideSync();}
 function currentToken(){return document.getElementById('gistToken')?.value.trim()||gistSessionToken||localRead(TOKEN_KEY)||''}
@@ -622,7 +648,7 @@ async function githubGist(method,path,token,data){let response;try{response=awai
 async function remoteEnvelope(id,token){const gist=await githubGist('GET','/gists/'+encodeURIComponent(id),token),file=gist.files?.[GIST_FILENAME];if(gist.public!==false)throw Error('Use um Gist secreto para o Silhuetta.');if(!file)throw Error('O Gist não contém o backup do Silhuetta.');if(file.truncated)throw Error('O Gist remoto está grande demais. Faça backup JSON local.');return {gist,content:file.content}}
 async function discoverGist(token){const saved=savedGistId();if(saved){try{return (await remoteEnvelope(saved,token)).gist.id}catch(e){if(!String(e.message).includes('404'))throw e;rememberGistId('')}}let candidates=[];for(let page=1;page<=100;page++){const items=await githubGist('GET','/gists?per_page=100&page='+page,token);if(!Array.isArray(items))throw Error('Não foi possível localizar o backup.');candidates.push(...items.filter(x=>x.files?.[GIST_FILENAME]));if(items.length<100)break;if(page===100)throw Error('Não foi possível conferir todas as cópias. Nenhuma cópia foi criada.')}if(!candidates.length)return '';const unique=[...new Set(candidates.map(x=>x.id))];if(unique.length!==1)throw Error('Há mais de um backup remoto. Confira os Gists antes de reconectar; nenhuma cópia foi alterada.');rememberGistId(unique[0]);return unique[0]}
 function confirmDiscardEdits(){return !pendingFormChanges()||confirm('Há alterações não salvas neste formulário. Deseja sair sem salvá-las?')}
-function pendingFormChanges(root=document.getElementById('main')){
+function pendingFormChanges(root=document.getElementById('silhSettings')||document.getElementById('main')){
  return [...(root?.querySelectorAll('form')||[])].some(form=>[...form.elements].some(el=>{
   if(el.disabled||el.type==='submit'||el.type==='button'||el.type==='hidden')return false;
   if(el.type==='checkbox'||el.type==='radio')return el.checked!==el.defaultChecked;
@@ -703,7 +729,20 @@ function fitReadableSelects(){
  for(const select of document.querySelectorAll('#main select[id]')){observedCaptionSelects.add(select);selectCaptionObserver?.observe(select);}
  updateSelectCaptions();
 }
-function render(options={}){return withMetricSnapshot(()=>{MOTION_BY_ELEMENT.get(document.getElementById('main'))?.cancel();const drafts=options.preserveDrafts?captureFormDrafts(options.excludeForm):null;const oldSettings=document.querySelector('#main .settings-stack');if(oldSettings){expandedSettings.clear();oldSettings.querySelectorAll('.suite-category[open]').forEach(el=>expandedSettings.add(el.dataset.suiteCategory));}navRender();const views={dashboard,measure:measurement,trends,settings,help};document.getElementById('main').innerHTML=(views[ui.view]||dashboard)();if(ui.view==='settings'){RetomarSuite.wrapSettingsGroups(document.getElementById('main'),expandedSettings);updateLastSyncConfirmation();RetomarSuite.updateSettingsSync();}restoreFormDrafts(drafts);updateScheduleFields();updateQuickLastMeasurement();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();renderedNavigationScreen=captureNavigationScreen();appNavigation?.remember();});}
+function render(options={}){return withMetricSnapshot(()=>{MOTION_BY_ELEMENT.get(document.getElementById('main'))?.cancel();const drafts=options.preserveDrafts?captureFormDrafts(options.excludeForm):null;const oldSettings=document.querySelector('#main .settings-stack');if(oldSettings){expandedSettings.clear();oldSettings.querySelectorAll('.suite-category[open]').forEach(el=>expandedSettings.add(el.dataset.suiteCategory));}
+ const main=document.getElementById('main'),dialog=document.getElementById('silhSettings');
+ if(ui.view==='settings'){
+  renderSettings(main);
+ }else{
+  if(dialog?.querySelector('#toast'))document.body.append(document.getElementById('toast'));
+  dialog?.close?.();
+  onModal(!document.getElementById('syncModal').hidden);
+  navRender();
+  const views={dashboard,measure:measurement,trends,help};
+  main.innerHTML=(views[ui.view]||dashboard)();
+  if(dialog)document.querySelector('.silh-icon')?.focus({preventScroll:true});
+ }
+ restoreFormDrafts(drafts);updateScheduleFields();updateQuickLastMeasurement();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();renderedNavigationScreen=captureNavigationScreen();appNavigation?.remember();});}
 
 
 function inputObj(form){return Object.fromEntries(new FormData(form).entries())}
@@ -859,6 +898,8 @@ function reset(){
 }
 document.addEventListener('click',e=>{const summary=e.target.closest('summary'),panel=summary?.parentElement;if(panel?.dataset.historyLayer){e.preventDefault();if(panel.open&&appNavigation.layer===panel.dataset.historyLayer)appNavigation.close();else if(panel.open)panel.open=false;else{appNavigation.remember();const screen=captureNavigationScreen();screen.openDetails=[...new Set([...screen.openDetails,panel.id])];appNavigation.open(panel.dataset.historyLayer,screen);}return;}const el=e.target.closest('[data-action]');if(!el)return;appNavigation.remember();const act=el.dataset.action;
  switch(act){
+ case'closeSettings':dismissSettings();break;
+ case'settingsHome':onHome();break;
  case'toggleDashboardCustomization':{ui.favoritesOpen=!ui.favoritesOpen;const panel=document.getElementById('dashboardCustomization');if(panel){panel.hidden=!ui.favoritesOpen;el.setAttribute('aria-expanded',String(ui.favoritesOpen));if(ui.favoritesOpen)enterContent(panel);}break;}
  case'undoDelete':undoLastDeletion();break;
  case'retomar-appearance':onAppearance();break;
@@ -896,7 +937,7 @@ appNavigation=createSilhuetaNavigation({captureScreen:captureNavigationScreen,no
 
 document.addEventListener('keydown',e=>{
  const measureTab=e.target.closest('.measurement-tabs [role="tab"]');if(measureTab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const section=e.key==='Home'?'register':e.key==='End'?'history':measureTab.dataset.section==='register'?'history':'register';const nextTab=document.getElementById(section==='history'?'measureHistoryTab':'measureRegisterTab');nextTab?.click();nextTab?.focus();return;}
- if(e.key==='Escape'){e.preventDefault();if(!document.getElementById('syncModal').hidden)document.querySelector('[data-action=closeSync]').click();return;}
+ if(e.key==='Escape'){e.preventDefault();if(!document.getElementById('syncModal').hidden)document.querySelector('[data-action=closeSync]').click();else if(ui.view==='settings')dismissSettings();return;}
  const sync=document.getElementById('syncModal'),active=!sync.hidden?sync.querySelector('.sync-dialog'):null;if(e.key==='Tab'&&active)RetomarSuite.trapDialogTab(e,active);
 });function refreshFromStorage(){
  if(!isActive()||pendingFormChanges()||gistBusy||localStorage.getItem(STORAGE_KEY)===rawLocal)return;
@@ -905,10 +946,17 @@ document.addEventListener('keydown',e=>{
  render({preserveDrafts:true});
 }
 window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY)refreshFromStorage()});
-function reactivate(){refreshFromStorage();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();if(hasTokenSaved())refreshSyncIfNeeded();}
+function reactivate(){
+ const dialog=document.getElementById('silhSettings');
+ if(dialog&&!dialog.open&&dialog.isConnected)dialog.showModal?.();
+ refreshFromStorage();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();if(hasTokenSaved())refreshSyncIfNeeded();}
 document.getElementById('syncModal').addEventListener('cancel',event=>{event.preventDefault();closeSync()});
 function canLeave(){if(!confirmDiscardEdits())return false;if(RetomarSuite.hasCredentialDraft(document.getElementById('syncConnectArea'))&&!confirm('Descartar os dados não salvos da conexão?'))return false;return true}
-function discardDrafts(){if(pendingFormChanges())render();if(appNavigation.layer==='sync'){hideSync();appNavigation.clearLayer()}}
+function discardDrafts(){
+ if(appNavigation.layer==='sync'){hideSync();appNavigation.clearLayer()}
+ if(ui.view==='settings')appNavigation.closeSettings(true);
+ else if(pendingFormChanges())render();
+}
 function startMeasurement(){
  if(!isActive()||modalOpenForMeasurement())return;
  if(ui.view==='measure'&&ui.measureSection==='register'&&!ui.editEntryId&&!appNavigation.layer){
@@ -919,6 +967,6 @@ function startMeasurement(){
  appNavigation.navigate(screen,{guard:false});
 }
 function modalOpenForMeasurement(){return !document.getElementById('syncModal').hidden;}
-return {reactivate,startMeasurement,openSync,canLeave,discardDrafts,capture:()=>appNavigation.capture(),restore:route=>appNavigation.restore(route),canRestore:route=>appNavigation.canRestore(route),hasLayer:()=>!!appNavigation.layer,modalOpen:()=>!document.getElementById('syncModal').hidden};
+return {reactivate,startMeasurement,openSync,canLeave,discardDrafts,capture:()=>appNavigation.capture(),restore:route=>appNavigation.restore(route),canRestore:route=>appNavigation.canRestore(route),hasLayer:()=>!!appNavigation.layer,modalOpen:()=>ui.view==='settings'||!document.getElementById('syncModal').hidden};
 
 }

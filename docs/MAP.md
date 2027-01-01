@@ -16,7 +16,7 @@ Lista de melhorias acordadas e próximas etapas: [IMPROVEMENTS.md](IMPROVEMENTS.
 | Renderização, ações e formulários do app | `dist/src/app.js`, `dist/src/rendering.js`, `dist/retomar.css` | `forms`, `fluency`, `extreme`; revisão visual |
 | Validação, prioridades e hierarquia | `dist/src/domain.js` | `core`, `subitems`, `extreme`, `checkup` |
 | Persistência e recuperação | `dist/src/repository.js` | `core`, `extreme`, `checkup` |
-| Voltar, janelas e rolagem | `dist/src/navigation.js` | `navigation` |
+| Voltar, janelas e rolagem | `dist/src/navigation.js`, `dist/src/page-scroll.js`, `dist/retomar.css` | `navigation`, `qa/silhuetta-browser.mjs` |
 | Arraste e listas extensas | `dist/src/drag.js`, `collections.js` | `drag`, `subitems`, `extreme` |
 | Lembretes internos e fuso | `dist/src/planning.js`, `planning-ui.js` | `planning`, `planning-ui` |
 | Preferências e diagnóstico push, vínculo entre aparelhos | `dist/src/sync/notices.js`, `dist/src/push.js`, `push-ui.js`, `dist/service-worker.js` | `push`, `push-status`, `push-customization`, `service-worker` |

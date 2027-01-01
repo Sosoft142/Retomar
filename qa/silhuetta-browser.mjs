@@ -24,6 +24,17 @@ try{for(const width of [320,360,390,1280]){
  const mainAdd=page.locator(actionSelector);await mainAdd.waitFor();
  const buttonStyle=el=>{const st=getComputedStyle(el),r=el.getBoundingClientRect(),svg=el.querySelector('svg').getBoundingClientRect();return {right:Math.round(innerWidth-r.right),top:Math.round(r.top),bottom:Math.round(innerHeight-r.bottom),height:Math.round(r.height),radius:st.borderRadius,padding:st.padding,font:st.fontSize,iconWidth:Math.round(svg.width),iconHeight:Math.round(svg.height)}};
  const originalAction=await mainAdd.evaluate(buttonStyle);
+ const headerPosition=()=>page.evaluate(()=>{
+   const rect=s=>document.querySelector(s).getBoundingClientRect();
+   const h=rect('.masthead');
+   return [h.height,rect('.header-tools').top,rect('.retomar-sections').top,Math.abs(h.left+h.width/2-innerWidth/2)];
+ });
+ const reference=await headerPosition();
+ assert(reference[3]<=.5);
+ if(width===1280){
+   const rail=page.locator('.page-rail');await rail.waitFor({state:'attached'});
+   assert.equal(await page.evaluate(()=>document.documentElement.clientWidth),width);
+ }else assert.equal(await page.locator('.page-rail').count(),0);
  const planTitle=page.locator('.planning-overview .page-heading h1');assert.equal(await planTitle.textContent(),'Planejamento');
  assert(await planTitle.evaluate(el=>el.getBoundingClientRect().width>50&&el.getBoundingClientRect().height>10&&getComputedStyle(el).clipPath==='none'));
  await page.evaluate(()=>document.fonts.ready);
@@ -105,6 +116,10 @@ try{for(const width of [320,360,390,1280]){
  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('silhueta.app.v1')).metricEntries.old.value),67);
  await page.screenshot({path:'qa/silhuetta-browser-output/trends-'+width+'.png',fullPage:true});
  await component.locator('[aria-label="Configurações do Silhuetta"]').click();await component.locator('#measurementScheduleForm').waitFor({state:'attached'});assert.doesNotMatch(await component.locator('#main').textContent(),/nutrição|macronutriente/i);
+ assert(await component.locator('#silhSettings:modal').isVisible());
+ assert.equal(await page.locator('.page-rail').isVisible(),false);
+ assert.equal(await component.locator('.silh-icon svg').evaluate(el=>getComputedStyle(el).fill),'none');
+ assert.deepEqual(await headerPosition(),reference);
  const help=component.locator('#suite-category-help'),sync=component.locator('#suite-category-sync');
  if(!(await help.evaluate(e=>e.open)))await help.locator(':scope > summary').click();
  await help.locator('#measurementDateHelp summary').click();
@@ -117,12 +132,16 @@ try{for(const width of [320,360,390,1280]){
  const csv=await readFile(await download.path(),'utf8');assert.match(csv,/Data,Região,Medida,Unidade,ID,Observações/);assert.match(csv,/Amostra fictícia/);assert.match(csv,/2026-12-27,Cintura,75/);
  await page.screenshot({path:'qa/silhuetta-browser-output/settings-'+width+'.png',fullPage:true});
 
+ await component.locator('#silhSettings [data-action=closeSettings]').click();
+ await component.locator('#silhSettings').waitFor({state:'hidden'});
  await page.locator('[data-action=silhuetta-sync]').click();await component.locator('#syncModal').waitFor({state:'visible'});await page.screenshot({path:'qa/silhuetta-browser-output/sync-'+width+'.png'});await component.locator('#syncModal [data-action=closeSync]').last().click();await component.locator('#syncModal').waitFor({state:'hidden'});
  assert.deepEqual(errors,[]);
  await page.locator('.retomar-sections [data-page=bike]').click();assert.equal(await component.count(),0);
+ assert.deepEqual(await headerPosition(),reference);
  assert.deepEqual(await page.locator('.b-page-heading h1').evaluate(titleStyle),planHeading);
  await page.screenshot({path:'qa/silhuetta-browser-output/bike-'+width+'.png'});
  await page.locator('.retomar-sections [data-page=gym]').click();
+ assert.deepEqual(await headerPosition(),reference);
  assert.deepEqual(await page.locator('.gym-header .page-heading h1').evaluate(titleStyle),planHeading);
  await page.screenshot({path:'qa/silhuetta-browser-output/gym-'+width+'.png'});
  await page.locator('.retomar-sections [data-page=silhuetta]').click();assert.equal(await component.count(),1);

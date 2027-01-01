@@ -48,6 +48,7 @@ textarea{min-height:100px;resize:vertical}
 .brandname{display:block;font:800 29px/1.1 var(--heading)}
 .brandcaption{display:block;font-weight:450;color:var(--muted);margin-top:5px}
 .header-actions{display:flex;align-items:center;gap:10px}
+.masthead .desktop-add{min-height:44px;padding-block:10px}
 .header-actions>.iconbtn{background:var(--glass);border:1px solid var(--glass-border);box-shadow:var(--shadow);width:44px}
 .viewnav{display:flex;background:var(--glass);border:1px solid var(--glass-border);box-shadow:var(--shadow);border-radius:16px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
 .view-tab{flex:1;display:flex;align-items:center;justify-content:center;border-radius:11px;font-size:12px;color:var(--muted);font-weight:550;transition:background .15s,color .15s}
@@ -1020,6 +1021,16 @@ body{min-height:100dvh;background:#edf3f6}
 @media(max-width:480px){.push-priorities{grid-template-columns:1fr}.push-fieldset{padding:12px}.push-buttons{display:grid;grid-template-columns:1fr}.push-buttons .btn{width:100%}}
 /* Reserve the classic scrollbar gutter even while a modal locks scrolling. */
 html{scrollbar-gutter:stable}
+@media(min-width:951px){html{scrollbar-gutter:stable both-edges}}
+html.page-scroll{scrollbar-width:none;scrollbar-gutter:auto}
+.page-rail{position:fixed;z-index:20;inset:12px 0 12px auto;width:22px;touch-action:none;user-select:none;cursor:pointer;border-radius:12px}
+.page-rail::before,.page-rail span{position:absolute;inset:0 7px;border-radius:12px;transition:background-color .14s,opacity .14s}
+.page-rail::before{content:'';background:var(--glass);opacity:.38;box-shadow:inset 0 0 0 1px var(--line)}
+.page-rail span{bottom:auto;background:linear-gradient(var(--accent),var(--accent-end));box-shadow:inset 0 0 0 1px rgba(255,255,255,.44),0 1px 4px #19384b22;opacity:.72}
+.page-rail:is(:hover,:focus-visible,:active) span,.page-rail:is(:hover,:focus-visible,:active)::before{opacity:1}
+.page-rail:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+html:has(dialog[open]) .page-rail,html:has(.retomar-silhuetta[data-modal]) .page-rail{visibility:hidden}
+html:has(.retomar-silhuetta[data-modal]){overflow:hidden}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .toast{flex-wrap:wrap}
 .toast>span{min-width:0;overflow-wrap:anywhere}

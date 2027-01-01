@@ -27,7 +27,8 @@ import {createModalController,checkForm,submitOnce,refreshSelectHint,restoreUIFo
 import {createInstallation,installationGuide} from './pwa.js';
 import {createPlanningUI} from './planning-ui.js';
 import {createDeadlineContext,dateInZone} from './planning.js';
-const VERSION='1.18.0';
+import {bindPageScroll} from './page-scroll.js';
+const VERSION='1.18.1';
 const openSettingsCategories=new Set();
 const collections=new CollectionWindow();
 const installation=createInstallation({onChange:updateInstallControls});
@@ -727,7 +728,7 @@ function mountSilhuetta(){
  target.textContent='Carregando Silhuetta…';
  if(loadingSilhuetta)return;
  loadingSilhuetta=import('./silhuetta-ui.js').then(({createSilhuettaUI})=>{
-  silhuettaUI=createSilhuettaUI({motion:()=>effectEnabled('pages'),onAppearance:()=>action('page',{page:'settings'}),onBack:after=>navigation?.backNested(after),onNavigate:({replace}={})=>{if(page==='silhuetta'){syncVisualMotion();if(replace)navigation?.replaceView();else navigation?.record()}}});
+  silhuettaUI=createSilhuettaUI({icon,onHome:()=>action('home',{}),motion:()=>effectEnabled('pages'),onAppearance:()=>action('page',{page:'settings'}),onBack:after=>navigation?.backNested(after),onNavigate:({replace}={})=>{if(page==='silhuetta'){syncVisualMotion();if(replace)navigation?.replaceView();else navigation?.record()}}});
   if(page!=='silhuetta')return;
   if(pendingRoute)silhuettaUI.restore(pendingRoute);
   const container=document.getElementById('retomar-silhuetta-mount');
@@ -758,4 +759,5 @@ render();
 if(linked&&!linked.deleted){const button=document.querySelector(`[data-action="edit"][data-id="${CSS.escape(linked.id)}"]`);button?.scrollIntoView({block:'center'});button?.focus({preventScroll:true})}
 syncUI.start();
 planningUI.start();
+bindPageScroll();
 
