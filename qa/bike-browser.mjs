@@ -44,6 +44,12 @@ try{
   await page.locator('.b-week-settings summary').click();
   await page.locator('dialog .b-backup summary').click();
   assert(await page.locator('dialog #bike-import').count());
+  assert(await page.evaluate(()=>{
+   const rect=selector=>document.querySelector(selector).getBoundingClientRect();
+   const fields=rect('dialog .form-fields'),footer=rect('dialog .b-form-actions');
+   const download=rect('.b-backup [data-action="bike-export"]'),restore=rect('.b-backup label');
+   return fields.bottom<=footer.top+1&&Math.abs(download.top-restore.top)<1&&Math.abs(download.height-restore.height)<1;
+  }));
   await page.screenshot({path:'qa/bike-browser-output/settings-'+width+'.png'});
   await page.locator('dialog button[type="submit"]').click();await page.locator('dialog').waitFor({state:'detached'});
   await page.locator('[data-action="bike-period"][data-id="all"]').click();

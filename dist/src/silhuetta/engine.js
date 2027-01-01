@@ -354,7 +354,7 @@ function measurementCalendarURL(time){
 }
 function measurementCalendarSection(){
  const next=upcomingMeasurement(),ready=!!next,saved=localRead(MEASUREMENT_REMINDER_TIME_KEY),time=/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(saved)?saved:'09:00';
- return `<details class="routine-reminder section-disclosure" id="measurementCalendarSection" data-history-layer="calendar"><summary>${ico('calendar',18)}<span class="disclosure-label">Google Agenda <small>Opcional</small></span><span class="disclosure-chevron" aria-hidden="true">${ico('chevron',16)}</span></summary><div class="disclosure-content"><p>Adicione um lembrete com a frequência salva na sua rotina.</p><form id="measurementCalendarForm"><div class="field"><label for="measurementReminderTime">Horário da medição</label><input type="time" id="measurementReminderTime" name="measurementReminderTime" value="${time}" step="60" required aria-describedby="measurementCalendarDay" ${ready?'':'disabled'}/></div><div class="settings-summary"><span class="small-muted" id="measurementCalendarDay">${ready?measurementRoutineLabel()+' · próxima data: '+dateBR(next.date)+'. Horário local deste aparelho.':'Defina e salve a rotina de medições acima para continuar.'}</span><button type="submit" class="btn btn-soft" ${ready?'':'disabled'}>${ico('calendar',16)} Adicionar ao Google Agenda</button></div></form><p class="help-mini">Confira a repetição e a notificação na agenda antes de salvar. Edite ou exclua eventos já criados no Google Agenda.</p></div></details>`;
+ return `<details class="routine-reminder section-disclosure" id="measurementCalendarSection"><summary>${ico('calendar',18)}<span class="disclosure-label">Google Agenda <small>Opcional</small></span><span class="disclosure-chevron" aria-hidden="true">${ico('chevron',16)}</span></summary><div class="disclosure-content"><p>Adicione um lembrete com a frequência salva na sua rotina.</p><form id="measurementCalendarForm"><div class="field"><label for="measurementReminderTime">Horário da medição</label><input type="time" id="measurementReminderTime" name="measurementReminderTime" value="${time}" step="60" required aria-describedby="measurementCalendarDay" ${ready?'':'disabled'}/></div><div class="settings-summary"><span class="small-muted" id="measurementCalendarDay">${ready?measurementRoutineLabel()+' · próxima data: '+dateBR(next.date)+'. Horário local deste aparelho.':'Defina e salve a rotina de medições acima para continuar.'}</span><button type="submit" class="btn btn-soft" ${ready?'':'disabled'}>${ico('calendar',16)} Adicionar ao Google Agenda</button></div></form><p class="help-mini">Confira a repetição e a notificação na agenda antes de salvar. Edite ou exclua eventos já criados no Google Agenda.</p></div></details>`;
 }
 function openMeasurementCalendar(){
  const form=document.getElementById('measurementCalendarForm');if(!form||!form.reportValidity())return;
@@ -514,7 +514,6 @@ function historyList(allEntries=allMetricEntries()){
 
 const expandedSettings=new Set();
 function dismissSettings(){
- if(appNavigation.layer==='calendar'){appNavigation.close();return}
  if(confirmDiscardEdits())appNavigation.closeSettings();
 }
 function renderSettings(main){

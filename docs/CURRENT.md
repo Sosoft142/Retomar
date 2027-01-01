@@ -1,6 +1,7 @@
 # Estado atual — Retomar
 
-- Versão **1.18.1**, cache offline **v120**. Produção: https://sosoft142.github.io/Retomar/
+- Versão **1.18.2**, cache offline **v121**. Produção: https://sosoft142.github.io/Retomar/
+- Revisão visual com barra inferior no celular, formulários com rolagem independente, categorias de configuração e fechamento direto do Silhuetta mesmo com o calendário expandido.
 - No desktop com mouse, a barra lateral acompanha a cor da guia sem deslocar o conteúdo. Em telas estreitas ou cores forçadas, a rolagem permanece nativa. Cabeçalho alinhado nas quatro guias. Configurações do Silhuetta em janela integrada ao histórico.
 - Bicicleta com FC média e pico opcionais e leitura experimental pelo serviço Bluetooth de frequência cardíaca. A média de leituras parciais com cobertura abaixo de 80% fica fora da comparação. IGP inalterado. Metas mensais e anuais sincronizadas e gráficos alinhados em Evolução. Para novos perfis de metas, atualizar todos os aparelhos.
 - A sincronização manual reconfere as filas sem o cache local. Um vínculo recusado não entra no cache de sucesso. Diagnóstico do envio e previsão por tarefa na origem.

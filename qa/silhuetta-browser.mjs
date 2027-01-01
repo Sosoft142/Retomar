@@ -132,6 +132,10 @@ try{for(const width of [320,360,390,1280]){
  const csv=await readFile(await download.path(),'utf8');assert.match(csv,/Data,Região,Medida,Unidade,ID,Observações/);assert.match(csv,/Amostra fictícia/);assert.match(csv,/2026-12-27,Cintura,75/);
  await page.screenshot({path:'qa/silhuetta-browser-output/settings-'+width+'.png',fullPage:true});
 
+ const routine=component.locator('#suite-category-routine');
+ if(!(await routine.evaluate(e=>e.open)))await routine.locator(':scope > summary').click();
+ await component.locator('#measurementCalendarSection > summary').click();
+ assert(await component.locator('#measurementCalendarSection').evaluate(e=>e.open));
  await component.locator('#silhSettings [data-action=closeSettings]').click();
  await component.locator('#silhSettings').waitFor({state:'hidden'});
  await page.locator('[data-action=silhuetta-sync]').click();await component.locator('#syncModal').waitFor({state:'visible'});await page.screenshot({path:'qa/silhuetta-browser-output/sync-'+width+'.png'});await component.locator('#syncModal [data-action=closeSync]').last().click();await component.locator('#syncModal').waitFor({state:'hidden'});
