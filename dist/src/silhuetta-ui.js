@@ -5,7 +5,7 @@ import {createSuite} from './silhuetta/suite.js';
 
 // Isolated DOM component, not an iframe. The Retomar document owns the appearance,
 // navigation, installation and animated background. Keep the Silhuetta schema unchanged.
-export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearance=()=>{},motion=()=>true}={}){
+export function createSilhuettaUI({icon,onHome,onNavigate=()=>{},onBack=()=>false,onAppearance=()=>{},motion=()=>true}={}){
   let host,shadow,engine,active=false,pendingRoute,ready=false,syncStatus;
   const syncButton=()=>document.querySelector('.header-tools [data-action="silhuetta-sync"]');
   function refreshSyncButton(status=syncStatus){
@@ -16,7 +16,7 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
     button.setAttribute('aria-busy',String(status.kind==='syncing'));
   }
   function createNavigation({captureScreen,normalizeScreen,applyRoute,mayLeave}){
-    let current,applying=false,parentRoute=null;
+    let current,applying=false,parentRoute=null,settingsParent=null;
     const point=()=>({x:0,y:Math.max(0,window.scrollY||0)});
     const update=()=>{if(current&&!applying)current={...current,screen:normalizeScreen(captureScreen()),scroll:point()}};
     function show(route,options={}){
@@ -28,6 +28,10 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
       update();const next={screen:normalizeScreen(screen),layer,scroll:layer?point():{x:0,y:0}};
       if(guard&&!mayLeave(current,next))return;
       if(current.layer===layer&&JSON.stringify(current.screen)===JSON.stringify(next.screen)){update();return}
+      if(screen.view==='settings'&&current.screen.view!=='settings'){
+        settingsParent=structuredClone(current);
+        next.scroll=point();
+      }
       if(layer&&!current.layer)parentRoute=structuredClone(current);
       show(next,{navigating:true});if(ready)onNavigate({replace});
     }
@@ -40,6 +44,11 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
       if(ready)onNavigate({replace:true});after?.();
     }
     return {
+      closeSettings(leaving=false){
+        const previous=settingsParent;settingsParent=null;
+        show(previous||{screen:normalizeScreen({view:'dashboard'}),scroll:{x:0,y:0},layer:null});
+        if(ready&&!leaving&&(!previous||!onBack()))onNavigate({replace:true});
+      },
       start(){current={screen:normalizeScreen(captureScreen()),layer:null,scroll:{x:0,y:0}};show(current,{initial:true})},
       remember:update,navigate,open:(layer,screen=captureScreen())=>navigate(screen,{layer}),close,
       capture(){update();return structuredClone(current)},
@@ -91,6 +100,9 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
     const url=new URL('../silhuetta/',import.meta.url);
     shadow.innerHTML='<link rel="stylesheet" href="'+new URL('layout.css',url).href+'"><link rel="stylesheet" href="'+new URL('retomar.css',url).href+'">'+shell;
     const surface=shadow.querySelector('.silh-surface');
+    const gear=shadow.querySelector('.silh-icon');
+    if(icon)gear.innerHTML=icon('gear');
+    gear.setAttribute('aria-haspopup','dialog');
     const localDocument={
       querySelector:selector=>shadow.querySelector(selector),
       querySelectorAll:selector=>shadow.querySelectorAll(selector),
@@ -111,7 +123,7 @@ export function createSilhuettaUI({onNavigate=()=>{},onBack=()=>false,onAppearan
       return typeof value==='function'?value.bind(target):value;
     }});
     const RetomarSuite=createSuite(localDocument,localWindow);
-    engine=startSilhuetta({document:localDocument,window:localWindow,RetomarSuite,Appearance,createSilhuetaNavigation:createNavigation,isActive:()=>active,motion,onAppearance,onSyncStatus:refreshSyncButton,onSyncClose:()=>syncButton()?.focus({preventScroll:true})});
+    engine=startSilhuetta({icon,onHome,onModal:open=>host.toggleAttribute('data-modal',open),document:localDocument,window:localWindow,RetomarSuite,Appearance,createSilhuetaNavigation:createNavigation,isActive:()=>active,motion,onAppearance,onSyncStatus:refreshSyncButton,onSyncClose:()=>syncButton()?.focus({preventScroll:true})});
     ready=true;
   }
   return {
