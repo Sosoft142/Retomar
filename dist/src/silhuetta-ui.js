@@ -54,7 +54,7 @@ export function createSilhuettaUI({icon,onHome,onNavigate=()=>{},onBack=()=>fals
       capture(){update();return structuredClone(current)},
       canRestore(route){return !route?.screen||mayLeave(current,{screen:normalizeScreen(route.screen),layer:route.layer||null})},
       clearLayer(){if(current)current={...current,layer:null}},
-      restore(route){if(!route?.screen)return;parentRoute=null;const next={screen:normalizeScreen(route.screen),layer:['sync','editor','goals','calendar'].includes(route.layer)?route.layer:null,scroll:{x:0,y:Number(route.scroll?.y)||0}};if(JSON.stringify(current)!==JSON.stringify(next))show(next,{traversing:true});},
+      restore(route){if(!route?.screen)return;parentRoute=null;const next={screen:normalizeScreen(route.screen),layer:['sync','editor','goals'].includes(route.layer)?route.layer:null,scroll:{x:0,y:Number(route.scroll?.y)||0}};if(JSON.stringify(current)!==JSON.stringify(next))show(next,{traversing:true});},
       get layer(){return current?.layer},get applying(){return applying},get moving(){return false}
     };
   }

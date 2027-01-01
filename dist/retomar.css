@@ -1020,8 +1020,7 @@ body{min-height:100dvh;background:#edf3f6}
 .push-buttons .btn{white-space:normal;line-height:1.6;min-height:44px}
 @media(max-width:480px){.push-priorities{grid-template-columns:1fr}.push-fieldset{padding:12px}.push-buttons{display:grid;grid-template-columns:1fr}.push-buttons .btn{width:100%}}
 /* Reserve the classic scrollbar gutter even while a modal locks scrolling. */
-html{scrollbar-gutter:stable}
-@media(min-width:951px){html{scrollbar-gutter:stable both-edges}}
+html{scrollbar-gutter:stable both-edges}
 html.page-scroll{scrollbar-width:none;scrollbar-gutter:auto}
 .page-rail{position:fixed;z-index:20;inset:12px 0 12px auto;width:22px;touch-action:none;user-select:none;cursor:pointer;border-radius:12px}
 .page-rail::before,.page-rail span{position:absolute;inset:0 7px;border-radius:12px;transition:background-color .14s,opacity .14s}
@@ -1046,9 +1045,9 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .area-selector select{width:100%;min-width:0;min-height:44px}
 .area-selector>.btn{width:auto;min-width:44px;min-height:44px;padding:8px;gap:6px;flex:none;border:0;background:transparent;box-shadow:none}
 .archive-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:8px 0 14px}
-.archive-tabs{display:flex;gap:12px}
-.archive-tabs button{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:5px 3px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;font-size:13px;color:var(--muted)}
-.archive-tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--accent);font-weight:650}
+.archive-tabs{display:flex;gap:4px;padding:4px;border-radius:var(--control-radius);background:var(--soft);max-width:100%;flex-wrap:wrap}
+.archive-tabs button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:6px 12px;border:0;border-radius:calc(var(--control-radius) - 3px);background:transparent;font-size:13px;color:var(--muted)}
+.archive-tabs button[aria-pressed=true]{color:var(--accent);background:var(--glass-strong);box-shadow:var(--panel-shadow);font-weight:650}
 .archive-tabs button>span{font-size:11px;color:var(--muted)}
 .archive-toolbar>.textbtn{min-height:40px;font-size:12px;padding:4px 0}
 .compact-list,.card-list{gap:10px}
@@ -1475,7 +1474,7 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .gym-tab.active{background:var(--soft);border-color:var(--accent);color:var(--accent)}
 .gym-overview{background:var(--glass-strong);border:1px solid var(--glass-border);border-radius:18px;box-shadow:var(--shadow);padding:25px;margin-bottom:28px}
 .gym-workout-heading h2{font-size:26px;margin-top:4px}
-.gym-intro{margin:14px 0 20px;color:var(--muted);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
+.gym-intro{font-size:14px;margin:10px 0 16px;color:var(--muted);line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere}
 .gym-stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:20px 0;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .gym-stages>div{display:flex;gap:12px;align-items:center;min-width:0;color:var(--accent)}
 .gym-stages span{font-size:14px;color:var(--muted);overflow-wrap:anywhere}
@@ -2083,8 +2082,7 @@ dialog,.view-options-dialog,.item-editor[open]{
 .gym-header .gym-section-actions{width:auto;flex-wrap:nowrap;margin-left:auto}
 .gym-header .gym-section-actions>.btn{flex:none;min-height:44px;white-space:nowrap}
 .gym-header .b-settings-icon{flex:0 0 44px}
-#gym-personalize-form .gym-preference-group{border:0;margin:0 0 14px;padding:0}
-#gym-personalize-form .gym-preference-group legend{padding:0;margin-bottom:10px}
+#gym-personalize-form .gym-preference-group{border:0;border-radius:0;box-shadow:none;background:transparent;margin:0;padding:0}
 #gym-personalize-form .gym-option{margin:0;min-height:44px;font-size:14px}
 #gym-personalize-form .gym-backup{margin-top:12px;padding:12px 0 0}
 #gym-personalize-form .gym-backup .btn{flex:1;min-height:44px;white-space:normal}
@@ -2263,4 +2261,42 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;bac
 @media(max-width:550px){
   #push-settings-form .dialogactions{margin-inline:-16px;padding-inline:16px}
   #push-settings-form .dialogactions::after{height:max(16px,env(safe-area-inset-bottom))}
+}
+
+/* Um único espaço para as ações do celular, inclusive em telas com recorte. */
+@media(max-width:650px){
+ html:has(.mobile-actions){scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+ .tracker-shell:has(+.mobile-actions){padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+ .mobile-actions{inset:auto 0 0;display:flex;justify-content:flex-end;padding:8px 16px calc(8px + env(safe-area-inset-bottom));border-radius:0;border-top:1px solid var(--line);background:var(--dialog-surface);box-shadow:0 -4px 18px #122f4409}
+ .tracker-shell[data-page=plan]:has(+.mobile-actions) .empty [data-action=new]{display:none}
+ .compact-task .task-title{overflow-wrap:anywhere}
+}
+#task-results:has(>.empty){padding-block:14px}
+#gym-personalize-form .formerror:not(:empty){margin:6px 16px;max-height:20dvh;overflow:auto}
+.tracker-shell[data-page=plan] :is(.example,.workflow-toolbar button,.archive-toolbar>.textbtn){min-height:44px}
+.tracker-shell[data-page=plan]:has(.empty [data-action=new]):not(:has(.compact-task)) .workflow-toolbar:not(:has([aria-pressed=true])){display:none}
+.dialogbody{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent) 62%,transparent) transparent;scroll-padding-block:12px 88px}
+.dialogbody:has(>.b-form,>#gym-personalize-form){display:flex;flex-direction:column;padding:0;overflow:hidden}
+.dialogbody>:is(.b-form,#gym-personalize-form){display:flex;flex-direction:column;min-height:0;gap:0;margin:0}
+.form-fields{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--accent) 62%,transparent) transparent;scroll-padding-block:14px;padding:16px 20px}
+.dialogbody .form-fields+.dialogactions,.bike-dialog .dialogbody .form-fields+.b-form-actions,#gym-personalize-form .form-fields~.dialogactions{position:static;flex:none;margin:0;padding:12px 20px max(16px,env(safe-area-inset-bottom));background:var(--dialog-surface);box-shadow:none}
+:is(.bike.bike-preferences,#gym-personalize-form) .form-fields{padding-block:6px 14px}
+:is(.bike.bike-preferences,#gym-personalize-form) .form-fields>details{border:0;margin:0;padding:0}
+:is(.bike.bike-preferences,#gym-personalize-form) .form-fields>details+details{border-top:1px solid var(--line)}
+:is(.bike.bike-preferences,#gym-personalize-form) .form-fields>details[open]{padding-bottom:12px}
+:is(.bike.bike-preferences,#gym-personalize-form) .form-fields>details>summary{list-style:none;display:flex;align-items:center;gap:9px;padding:12px 2px;color:var(--accent);font:650 14px/1.4 var(--font);cursor:pointer}
+:is(.bike-preferences,#gym-personalize-form) .form-fields>details>summary::-webkit-details-marker{display:none}
+:is(.bike-preferences,#gym-personalize-form) .form-fields>details>summary>.ui-icon{flex:none;background:var(--soft);height:32px;width:32px;padding:7px;border-radius:10px}
+:is(.bike-preferences,#gym-personalize-form) .form-fields>details>summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 5px 0 auto;flex:none}
+:is(.bike-preferences,#gym-personalize-form) .form-fields>details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+:is(.bike-preferences,#gym-personalize-form) .field label{font-size:13px}
+#gym-pref-reset{width:100%;white-space:normal;min-height:44px;margin-top:12px;font-size:13px}
+@media(max-width:650px),(max-height:500px){
+ .form-fields{padding:12px 16px}
+ .dialogbody .form-fields+.dialogactions,.bike-dialog .dialogbody .form-fields+.b-form-actions,#gym-personalize-form .form-fields~.dialogactions{padding:8px 16px max(10px,env(safe-area-inset-bottom))}
+}
+@media(max-height:500px){
+ dialog[open]:not(.view-options-dialog){max-height:calc(100dvh - 8px)}
+ dialog[open] .dialoghead{padding-block:4px}
+ .dialogbody .dialogactions{position:static}
 }

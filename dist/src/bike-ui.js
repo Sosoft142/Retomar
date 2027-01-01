@@ -62,7 +62,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   });
   function form(title,html,submit,accept='Salvar'){
     const expected=raw;
-    const root=openModal(title,`<form class="bike b-form"><div class="formerror" role="alert"></div>${html}<div class="dialogactions b-form-actions"><button type="button" class="btn secondary" data-cancel>Cancelar</button><button type="submit" class="btn primary">${accept}</button></div></form>`,{className:'bike-dialog'});
+    const root=openModal(title,`<form class="bike b-form"><div class="form-fields"><div class="formerror" role="alert"></div>${html}</div><div class="dialogactions b-form-actions"><button type="button" class="btn secondary" data-cancel>Cancelar</button><button type="submit" class="btn primary">${accept}</button></div></form>`,{className:'bike-dialog'});
     const f=root.querySelector('form');
     f.querySelector('[data-cancel]').onclick=()=>closeModal();
     const decimals=[...f.querySelectorAll('[data-decimal]')];
@@ -91,7 +91,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     return f;
   }
   function backup(){
-    return `<details class="b-optional b-backup" ${error?'open':''}><summary>Dados e backup da bicicleta</summary>${hint('O histórico das sessões é sincronizado com o mesmo GitHub do Retomar, com criptografia. Sem conexão, as sessões ficam neste aparelho até a próxima sincronização. As metas e preferências também são sincronizadas. O cronômetro em andamento, os agendamentos e os avisos e ajustes do aparelho continuam locais. O JSON do Planejamento não inclui a bicicleta; esta cópia inclui os seus dados pessoais. Guarde-a em local seguro.')}<div class="b-buttons">${btn('export','Baixar cópia')}${storage.getItem(BIKE_SETTINGS_RECOVERY)?btn('recovery','Cópia anterior à sincronização'):''}<label class="btn">Restaurar cópia<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div></details>`;
+    return `<details class="b-optional b-backup" ${error?'open':''}><summary>${icon('download')}Dados e backup</summary>${hint('O histórico das sessões é sincronizado com criptografia, assim como metas e preferências. O cronômetro, a agenda e os avisos ficam neste aparelho. O arquivo JSON contém dados pessoais. Guarde-o em local seguro.')}<div class="b-buttons">${btn('export',icon('download')+' Baixar cópia','','secondary')}<label class="btn secondary">${icon('upload')} Restaurar cópia<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div>${storage.getItem(BIKE_SETTINGS_RECOVERY)?btn('recovery','Cópia anterior à sincronização'): ''}</details>`;
   }
   const goalText=g=>g.kind==='time'?fmt(g.value/60,2)+' min':g.kind==='distance'?distance(g.value):g.kind==='kcal'?fmt(g.value,2)+' kcal':'Sem meta';
   const goalLabel=g=>g.kind==='none'?'Sem meta':'Meta de '+goalText(g);
@@ -183,24 +183,24 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
   }
   function profile(){
     const p=b.profile,g=b.goal;
-    const f=form('Configurações da bicicleta',goalFields(g)+
+    const f=form('Configurações da bicicleta','<details open class="b-optional"><summary>'+icon('flag')+'Metas do pedal</summary>'+goalFields(g)+
       field('weekly','Sessões por semana',g.weekly,'required min="1" max="99" step="1"')+
-      hint('A meta vale para os próximos pedais. Distância e calorias são informadas pelo console ao finalizar.')+
-      '<details class="b-optional bt-goals"><summary>Metas mensais e anuais</summary>'+
+      hint('A meta vale para os próximos pedais.')+'</details>'+
+      '<details class="b-optional bt-goals"><summary>'+icon('calendar')+'Metas mensais e anuais</summary>'+
       periodFields('month','Meta mensal',p.monthTarget)+periodFields('year','Meta anual',p.yearTarget)+
       hint('O resumo acompanha o mês e o ano atuais. Cada período começa do zero.')+'</details>'+
-      '<details class="b-optional b-week-settings"><summary>Número da semana</summary>'+
+      '<details class="b-optional b-week-settings"><summary>'+icon('list')+'Número da semana</summary>'+
       check('showWeek','Mostrar semana nos títulos e no resumo',p.showWeek!==false)+
       select('weekStyle','Formato',p.weekStyle??'short',{short:'Compacto · S05',long:'Por extenso · Semana 5',year:'Com ano · 2026-S05'})+
       hint('Semana de domingo a sábado. A semana 1 contém a primeira quinta-feira do ano. Cada pedal usa a data de início.')+'</details>'+
-      select('trend','Gráfico das últimas 4 semanas',p.trend??'igp',trends)+
-      '<details class="b-optional"><summary>Referência de resistência</summary>'+
+      '<details open class="b-optional"><summary>'+icon('grid')+'Resumo e evolução</summary>'+select('trend','Gráfico das últimas 4 semanas',p.trend??'igp',trends)+'</details>'+
+      '<details class="b-optional"><summary>'+icon('gear')+'Referência de resistência</summary>'+
       hint('Use o mesmo nome e as mesmas posições do botão nos seus aparelhos. Se trocar de bike ou mudar a escala, escolha outro nome.')+
       field('scale','Nome da escala',p.scale??'Vymo V100','maxlength="40"','text')+
       levels.slice(1).map((label,i)=>field('level'+i,(i+1)+' · '+label,p.levelNotes?.[i]??'','maxlength="60" placeholder="Posição do botão (opcional)"','text')).join('')+'</details>'+
-      check('awake','Manter a tela ligada durante o pedal',p.awake)+
+      '<details class="b-optional"><summary>'+icon('bell')+'Tela e avisos</summary>'+check('awake','Manter a tela ligada durante o pedal',p.awake)+
       select('idle','Aviso de inatividade',p.idle,{0:'Desativado',3:'Após 3 dias',5:'Após 5 dias',7:'Após 7 dias',14:'Após 14 dias'})+
-      hint('Os avisos dependem das notificações deste aparelho.')+backup(),f=>{
+      hint('Os avisos dependem das notificações deste aparelho.')+'</details>'+backup(),f=>{
       const next=readGoal(f,g),weekly=number(f,'weekly');
       need(Number.isInteger(weekly)&&weekly>=1&&weekly<=99,'Informe um número inteiro de sessões por semana.');
       save(x=>{
@@ -210,7 +210,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
       });
       wakeError=false;return 'Configurações salvas.';
     });
-    bindGoalFields(f,g);bindBackup(f);
+    f.classList.add('bike-preferences');bindGoalFields(f,g);bindBackup(f);
     for(const k of ['month','year']){
       const update=()=>{f.elements.namedItem(k+'Value').disabled=!value(f,k+'Kind')};
       f.elements.namedItem(k+'Kind').addEventListener('change',update);update();
