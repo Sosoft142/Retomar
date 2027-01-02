@@ -417,7 +417,7 @@ try{
  console.log('PASS configurações da bicicleta em dois navegadores isolados');
  const reloadGym=async page=>{await page.reload();await confirmed(page);await page.locator(gymButton).click()};
  await pc.locator(gymButton).click();
- await pc.locator('[data-action="gym-new-workout"]').click();
+ await pc.locator('.desktop-add[data-action="gym-new-workout"]').click();
  await pc.locator('#gym-workout-form [name="name"]').fill('Treino sincronizado');
  await pc.locator('#gym-workout-form [type="submit"]').click();
  await pc.locator('dialog').waitFor({state:'detached'});

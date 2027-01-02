@@ -91,7 +91,7 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     return f;
   }
   function backup(){
-    return `<details class="b-optional b-backup" ${error?'open':''}><summary>${icon('download')}Dados e backup</summary>${hint('O histórico das sessões é sincronizado com criptografia, assim como metas e preferências. O cronômetro, a agenda e os avisos ficam neste aparelho. O arquivo JSON contém dados pessoais. Guarde-o em local seguro.')}<div class="b-buttons">${btn('export',icon('download')+' Baixar cópia','','secondary')}<label class="btn secondary">${icon('upload')} Restaurar cópia<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div>${storage.getItem(BIKE_SETTINGS_RECOVERY)?btn('recovery','Cópia anterior à sincronização'): ''}</details>`;
+    return `<details class="b-optional b-backup" ${error?'open':''}><summary>${icon('download')}Dados e backup</summary>${hint('O histórico das sessões é sincronizado com criptografia, assim como metas e preferências. O cronômetro, a agenda e os avisos ficam neste aparelho. O arquivo JSON contém dados pessoais. Guarde-o em local seguro.')}<div class="b-buttons">${btn('export',icon('download')+' Baixar backup','','secondary')}<label class="btn secondary">${icon('upload')} Restaurar backup<input type="file" id="bike-import" accept=".json,application/json" class="sr-only"></label></div>${storage.getItem(BIKE_SETTINGS_RECOVERY)?btn('recovery','Cópia anterior à sincronização'): ''}</details>`;
   }
   const goalText=g=>g.kind==='time'?fmt(g.value/60,2)+' min':g.kind==='distance'?distance(g.value):g.kind==='kcal'?fmt(g.value,2)+' kcal':'Sem meta';
   const goalLabel=g=>g.kind==='none'?'Sem meta':'Meta de '+goalText(g);
@@ -447,7 +447,16 @@ export function createBikeUI({storage,esc,icon,openModal,closeModal,toast,render
     root.querySelector('[data-edit]').onclick=()=>{closeModal(true);if(expected===raw)session(r);else toast('Reabra a sessão atualizada.')};
     root.querySelector('[data-delete]').onclick=()=>{
       if(!confirm('Excluir esta sessão do histórico? A exclusão será sincronizada nos seus aparelhos.'))return;
-      try{save(x=>x.rides=x.rides.filter(a=>a.id!==r.id),expected);closeModal(true);render()}catch(e){toast(e.message)}
+      try{
+        const index=b.rides.findIndex(item=>item.id===r.id);
+        save(x=>x.rides=x.rides.filter(a=>a.id!==r.id),expected);
+        const after=raw;
+        closeModal(true);render();
+        toast('Sessão excluída.',{label:'Desfazer',run:()=>{
+          try{save(x=>x.rides.splice(index,0,r),after);render();toast('Sessão restaurada.')}
+          catch(e){toast(e.message)}
+        }});
+      }catch(e){toast(e.message)}
     };
   }
   const blob=(label,content,cls='',status='')=>`<span class="b-session-blob ${cls}"><span class="b-blob-label">${label}</span><span class="b-blob-value">${content}</span>${status?'<span class="b-blob-status">'+status+'</span>':''}</span>`;

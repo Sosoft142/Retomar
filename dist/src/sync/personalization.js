@@ -134,3 +134,13 @@ export async function syncPersonalization({storage,adapter,gistId,secret,legacyS
   }
   return false;
 }
+
+export function backupPreferences(storage,device){return materialize(readRaw(storage),device)}
+export function restorePreferences(storage,input,device){
+  const raw=readRaw(storage),current=materialize(raw,device),saved=validate(input);
+  for(const key of keys){
+    const old=current.fields[key],value=saved.fields[key].value;
+    current.fields[key]={value,device,counter:old.counter+1};
+  }
+  apply(storage,raw,current);
+}

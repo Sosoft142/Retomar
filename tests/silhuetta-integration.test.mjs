@@ -29,9 +29,9 @@ test('Silhuetta nativo mantém histórico, registro, rotina e aparência dentro 
    assert.match(q('#main').textContent,/67/);assert.equal(root.querySelector('.dashboard-help'),null);assert.doesNotMatch(q('#main').textContent,/Como acompanhar suas medidas/);assert.equal(q('.silh-head h1').textContent,'Silhuetta');assert.doesNotMatch(q('#main').textContent,/Seu progresso|Minhas medidas/);assert.equal(q('#syncTrigger').hidden,true);assert.equal(w.document.querySelectorAll('.header-tools .sync-trigger').length,1);assert.deepEqual(JSON.parse(w.localStorage.getItem('silhueta.app.v1')),original);
    assert.equal(w.document.documentElement.dataset.accent,'ruby');assert.equal(w.document.documentElement.dataset.surface,'clear');
    const nativeMeasure=w.document.querySelector('.mobile-actions [data-action="silhuetta-measure"]');
-   assert.equal(nativeMeasure.textContent,'Medir');assert.equal(w.document.querySelector('.desktop-add').textContent.trim(),'Medir');
+   assert.equal(nativeMeasure.textContent,'Medir');assert.equal(w.document.querySelector('.desktop-add').textContent.trim(),'Registrar medição');
    assert.equal(root.querySelector('.measure-register-button'),null);
-   nativeMeasure.click();await settle();assert.ok(q('#quickForm'));assert.equal(root.querySelector('#measurementDateHelp'),null);
+   nativeMeasure.click();await settle();assert.ok(q('#silhEditor[open] #quickForm'));assert.equal(root.querySelector('#measurementDateHelp'),null);
    q('#quickMetric').value='waist';q('#quickMetric').dispatchEvent(new w.Event('change',{bubbles:true}));q('#quickValue').value='75';q('#quickDate').value='2026-12-27';q('#quickForm').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await settle();
    const data=JSON.parse(w.localStorage.getItem('silhueta.app.v1'));assert.equal(data.metricEntries.old.value,67);assert(Object.values(data.metricEntries).some(x=>x.metric==='waist'&&x.value===75));
    await click('#desktopNav [data-view="trends"]');assert.ok(root.querySelector('.chart-svg'));assert.equal(root.querySelector('[data-action=exportCSV]'),null);assert.match(q('#main').textContent,/75/);

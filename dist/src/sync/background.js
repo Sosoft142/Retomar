@@ -92,3 +92,13 @@ export async function syncBackgrounds({storage,adapter,gistId,secret,legacySecre
   }
   return false;
 }
+
+export function backupBackground(storage,device){return materialize(readRaw(storage),device)}
+export function restoreBackground(storage,input,device){
+  const raw=readRaw(storage),current=materialize(raw,device),saved=validate(input);
+  for(const [key,r] of Object.entries(saved.fields)){
+    r.counter=(current.fields[key]?.counter||0)+1;
+    r.device=device;
+  }
+  apply(storage,raw,validate(saved));
+}
