@@ -1,6 +1,5 @@
 import {startSilhuetta} from './silhuetta/engine.js';
 import {shell} from './silhuetta/shell.js';
-import {Appearance} from './silhuetta/legacy-appearance.js';
 import {createSuite} from './silhuetta/suite.js';
 
 // Isolated DOM component, not an iframe. The Retomar document owns the appearance,
@@ -37,7 +36,7 @@ export function createSilhuettaUI({icon,onHome,onNavigate=()=>{},onBack=()=>fals
     }
     function close({skipGuard=false,after=null,previewRoute=null}={}){
       if(!current?.layer){after?.();return}
-      const target=previewRoute||parentRoute||{...current,layer:null};
+      const target=previewRoute||parentRoute||{...current,screen:{...current.screen,editEntryId:null,measureSection:'history'},layer:null};
       if(!skipGuard&&!mayLeave(current,target))return;
       const consume=!!parentRoute;parentRoute=null;show({...target,layer:null});
       if(ready&&consume&&onBack(after))return;
@@ -123,7 +122,7 @@ export function createSilhuettaUI({icon,onHome,onNavigate=()=>{},onBack=()=>fals
       return typeof value==='function'?value.bind(target):value;
     }});
     const RetomarSuite=createSuite(localDocument,localWindow);
-    engine=startSilhuetta({icon,onHome,onModal:open=>host.toggleAttribute('data-modal',open),document:localDocument,window:localWindow,RetomarSuite,Appearance,createSilhuetaNavigation:createNavigation,isActive:()=>active,motion,onAppearance,onSyncStatus:refreshSyncButton,onSyncClose:()=>syncButton()?.focus({preventScroll:true})});
+    engine=startSilhuetta({icon,onHome,onModal:open=>host.toggleAttribute('data-modal',open),document:localDocument,window:localWindow,RetomarSuite,createSilhuetaNavigation:createNavigation,isActive:()=>active,motion,onAppearance,onSyncStatus:refreshSyncButton,onSyncClose:()=>syncButton()?.focus({preventScroll:true})});
     ready=true;
   }
   return {

@@ -107,7 +107,7 @@ try{
   const appearance=page.locator('.settings-category[data-category="Aparência"]'),sync=page.locator('.settings-category[data-category="Dados e sincronização"]');
   await appearance.locator(':scope > summary').click();assert(await appearance.locator('#accent').isVisible());
   await sync.locator(':scope > summary').click();assert(await sync.locator('[data-sync-label]').isVisible());
-  assert(await sync.locator('[data-action="export"]').isVisible());assert(await sync.locator('[data-action="import"]').isVisible());
+  assert(await sync.locator('[data-action="export-complete"]').isVisible());assert(await sync.locator('[data-action="import"]').isVisible());
   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
   await page.screenshot({path:'qa/planning-drag-output/settings-'+width+'.png',fullPage:true});
   await page.locator('.retomar-section[data-page="plan"]').click();await page.locator('.settings-trigger').click();

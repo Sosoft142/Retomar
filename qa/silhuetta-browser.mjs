@@ -78,7 +78,7 @@ try{for(const width of [320,360,390,1280]){
  assert.equal(await icon.locator('path').count(),6);
  for(const bounds of await icon.locator('path').evaluateAll(paths=>paths.map(p=>{const b=p.getBBox();return [b.x,b.y,b.x+b.width,b.y+b.height,Number(getComputedStyle(p).strokeWidth.replace('px',''))]})))assert(bounds[0]>=0&&bounds[1]>=0&&bounds[2]<=24&&bounds[3]<=24&&bounds[4]<=1.5,JSON.stringify(bounds));
  assert.deepEqual(await component.locator('#desktopNav [data-view]').evaluateAll(els=>els.map(e=>e.dataset.view)),['dashboard','measure','trends']);
- const measureButton=page.locator(actionSelector);assert.equal(await measureButton.textContent().then(t=>t.trim()),'Medir');
+ const measureButton=page.locator(actionSelector);assert.equal(await measureButton.textContent().then(t=>t.trim()),width<600?'Medir':'Registrar medição');
  assert.equal(await measureButton.locator('svg path').getAttribute('d'),'M12 5v14M5 12h14');
  assert.deepEqual(await measureButton.evaluate(buttonStyle),originalAction);
  assert.equal(await component.locator('.measure-register-button').count(),0);
@@ -101,10 +101,11 @@ try{for(const width of [320,360,390,1280]){
  assert.equal(await page.locator('.ambient-background').evaluate(el=>el.style.opacity),'0.6');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  await page.screenshot({path:'qa/silhuetta-browser-output/home-'+width+'.png'});
- await measureButton.click();await component.locator('#quickForm').waitFor();
+ await component.locator('#desktopNav [data-view=measure]').click();await component.locator('#measureHistoryPanel').waitFor();
+ await measureButton.click();await component.locator('#silhEditor[open] #quickForm').waitFor();
  assert.equal(await component.locator('#measurementDateHelp').count(),0);
  const segmentStyle=el=>{const b=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect(),st=getComputedStyle(el),parent=getComputedStyle(el.parentElement);return {contained:b.left>=p.left+2&&b.right<=p.right-2&&b.top>=p.top+2&&b.bottom<=p.bottom-2,radius:parseFloat(st.borderTopLeftRadius),clip:parent.overflow,bg:st.backgroundColor,text:st.color,accent:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(),border:st.borderBottomWidth}};
- for(const [selector,attribute] of [['#measureHistoryTab','aria-selected'],['#measureRegisterTab','aria-selected'],['.entry-mode [data-mode=batch]','aria-pressed'],['.entry-mode [data-mode=quick]','aria-pressed']]){
+ for(const [selector,attribute] of [['.entry-mode [data-mode=batch]','aria-pressed'],['.entry-mode [data-mode=quick]','aria-pressed']]){
   const b=component.locator(selector);await b.click();assert.equal(await b.getAttribute(attribute),'true');
   const result=await b.evaluate(segmentStyle);assert(result.contained&&result.radius>=4&&result.clip==='hidden'&&result.border==='1px'&&result.bg!=='rgba(0, 0, 0, 0)',JSON.stringify(result));
  }

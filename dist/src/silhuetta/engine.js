@@ -1,57 +1,7 @@
 import {createMetricReader,EXTRA_MEASURE_GROUPS,BODY_LABELS,isDate,METRIC_KEYS,metricRange,migrateMetricHistory,cleanNum,safeNum,nfmt,dateAdd,dateBR,dateDiff,nowISO,nowStamp,metricUnit,fmtMetric} from './metrics.js';
-// Silhuetta 2.9.43 — motor reutilizado com DOM isolado, dados e sincronização originais.
-export function startSilhuetta({icon=()=>'',onHome=()=>{},onModal=()=>{},document,window,RetomarSuite,Appearance,createSilhuetaNavigation,isActive,motion,onAppearance=()=>{},onSyncStatus=()=>{},onSyncClose=()=>{}}){
-
-
-const STORAGE_KEY='silhueta.app.v1', VERSION=7;
-const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
-const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
-/* Settings icon: Feather Icons (https://github.com/feathericons/feather).
-The MIT License (MIT)
-
-Copyright (c) 2013-2023 Cole Bemis
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-*/
-/* Nutrition icon: Lucide Icons (https://github.com/lucide-icons/lucide).
-ISC License
-
-Copyright (c) 2026 Lucide Icons and Contributors
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted, provided that the above
-copyright notice and this permission notice appear in all copies.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
-WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
-MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
-ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
-WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
-ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
-OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
-*/
-const ICONS={
-settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
-cloud:'<path d="M6 18h11.2A4 4 0 0 0 18 10a6 6 0 0 0-11.8.7A3.7 3.7 0 0 0 6 18Z"/>',dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',measure:'<path d="M4 7h16v10H4z"/><path d="M7 7v4m4-4v3m4-3v4m3-4v3"/>',trends:'<path d="M3 19h18M4 15l5-5 4 3 7-8"/>',
-profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.2 2.1C12 12.5 12 13.5 12 14m0 3h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',chevron:'<path d="m9 18 6-6-6-6"/>',arrow:'<path d="M12 19V5m-6 6 6-6 6 6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',upload:'<path d="M12 17V4M7 9l5-5 5 5M4 17v4h16v-4"/>',heart:'<path d="M20.5 8.5c0 4.3-8.5 10-8.5 10s-8.5-5.7-8.5-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2Z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',scale:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 10a4 4 0 0 1 8 0M12 10l2-2"/>',waist:'<path d="M7 3c0 4 3 5 3 9 0 3-3 5-3 9m10-18c0 4-3 5-3 9 0 3 3 5 3 9M7 9h10M7 16h10"/>',chart:'<path d="M3 20V4m0 16h18M6 17l4-5 4 2 6-9"/>',check:'<path d="m5 12 4 4L19 6"/>',edit:'<path d="m4 18 12-12 3 3-12 12H4zM14 8l3 3"/>',trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-10h.01"/>'};
-function ico(name, size=20){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.heart}</svg>`;}
-const NAV=[['dashboard','Início','dashboard'],['measure','Medidas','measure'],['trends','Evolução','trends']];
+import {Appearance} from './legacy-appearance.js';
+export const STORAGE_KEY='silhueta.app.v1';
+const VERSION=7;
 const DEFAULT=()=>({version:VERSION,meta:{updatedAt:nowStamp(),lastSyncAt:'',syncState:'local-only',historyMigratedV23:true},profile:{age:null,height:null,baselineWeight:null,startDate:'',months:12,hormoneMonths:null,workoutsPlanned:null,goalWeight:null,goalWaist:null,goalHip:null},macros:{protein:null,carbs:null,fat:null,calorieReference:null},measurements:{},metricEntries:{},preferences:{favoriteMetrics:['weight','waist','hip'],quickMetrics:['weight','waist','hip'],measurementWeekday:null,measurementFrequency:'weekly',measurementAnchor:'',appearance:null},nutritionLogs:{}});
 const MEASUREMENT_WEEKDAYS=['Domingo','Segunda-feira','Terça-feira','Quarta-feira','Quinta-feira','Sexta-feira','Sábado'];
 function isMeasurementWeekday(value){return Number.isInteger(value)&&value>=0&&value<=6;}
@@ -67,18 +17,6 @@ function cleanPreferences(pref){
  const valid=x=>Array.isArray(x)?[...new Set(x.filter(k=>METRIC_KEYS.includes(k)))]:[];
  return {favoriteMetrics:valid(v.favoriteMetrics).slice(0,8),quickMetrics:valid(v.quickMetrics).slice(0,8),measurementWeekday:isMeasurementWeekday(v.measurementWeekday)?v.measurementWeekday:null,measurementFrequency:Object.hasOwn(MEASUREMENT_FREQUENCIES,v.measurementFrequency)?v.measurementFrequency:'weekly',measurementAnchor:isDate(v.measurementAnchor)?v.measurementAnchor:'',appearance:Appearance.clean(v.appearance)};
 }
-function newEntryId(){return 'm_'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));}
-function saveMetricEntry(metric,value,date,id=null,note=''){
- if(!METRIC_KEYS.includes(metric))throw Error('Medida desconhecida');
- if(!isDate(date))throw Error('Informe uma data válida');
- const range=metricRange(metric);
- const n=safeNum(value,...range);if(n===null)throw Error('Informe um valor válido para '+BODY_LABELS[metric]);
- if(id&&(!state.metricEntries[id]||state.metricEntries[id].deleted))throw Error('Registro não encontrado');
- const key=id||newEntryId();state.metricEntries[key]={metric,value:n,date,note:String(note||'').slice(0,500),updatedAt:nowStamp()};
- return key;
-}
-function deleteMetricEntry(id){if(!state.metricEntries[id])return;state.metricEntries[id]={...state.metricEntries[id],deleted:true,updatedAt:nowStamp()};}
-
 const LEGACY_DEMO_PROFILE={age:25,height:165,baselineWeight:70,startDate:'2026-10-15',hormoneMonths:0,workoutsPlanned:4};
 const LEGACY_DEMO_MACROS={protein:120,carbs:240,fat:65,calorieReference:2025};
 function stripLegacyDemo(d){
@@ -126,6 +64,178 @@ function stripLegacyDemo(d){
  if(fromOldTemplate)d.meta.legacyDemoCleaned=true;
  return d;
 }
+function normalizeStateData(data){data=migrateMetricHistory(stripLegacyDemo(data));return {...DEFAULT(),...data,meta:{...DEFAULT().meta,...(data.meta||{})},profile:{...DEFAULT().profile,...data.profile},macros:{...DEFAULT().macros,...data.macros},preferences:cleanPreferences(data.preferences||DEFAULT().preferences),measurements:data.measurements||{},metricEntries:data.metricEntries||{},nutritionLogs:data.nutritionLogs||{}}}
+function flattenSyncFields(data){const o={};for(const section of ['profile','macros','measurements','nutritionLogs','preferences','metricEntries']){for(const [key,value] of Object.entries(data[section]||{})){if(section==='profile'||section==='macros'||section==='preferences'||section==='metricEntries')o[section+'.'+key]=value;else if(value&&typeof value==='object')for(const [field,item] of Object.entries(value))o[section+'.'+key+'.'+field]=item;}}return o}
+function bootstrapClocks(d){d.meta={...DEFAULT().meta,...(d.meta||{})};d.meta.clock=d.meta.clock&&typeof d.meta.clock==='object'?d.meta.clock:{};const base=flattenSyncFields(DEFAULT()),fields=flattenSyncFields(d);const t=Date.parse(d.meta.updatedAt)||1;for(const [key,value] of Object.entries(fields)){if(!d.meta.clock[key]&&JSON.stringify(value)!==JSON.stringify(base[key]))d.meta.clock[key]=t;}return d}
+// Each measurement has independent content, note and lifecycle revisions.
+// The old whole-record clock remains an interoperable fallback for existing backups.
+const METRIC_SYNC_GROUPS={measurement:['metric','value','date'],note:['note'],lifecycle:['deleted'],origin:['origin']};
+function metricStable(v){return v===undefined?'undefined':Array.isArray(v)?'['+v.map(metricStable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+metricStable(v[k])).join(',')+'}':JSON.stringify(v)}
+function metricGroupValue(entry,group){return METRIC_SYNC_GROUPS[group].map(k=>k==='deleted'?entry?.deleted===true:entry?.[k]);}
+function metricFieldClocks(d,id,clock){
+ const m=d.meta?.metricFieldClock?.[id],valid=m&&m.revision===clock&&Object.keys(METRIC_SYNC_GROUPS).every(g=>Number.isSafeInteger(m.fields?.[g])&&m.fields[g]>=0&&m.fields[g]<=clock);
+ return Object.fromEntries(Object.keys(METRIC_SYNC_GROUPS).map(g=>[g,valid?m.fields[g]:clock]));
+}
+function storeMetricClocks(d,id,clock,fields){
+ if(!d.meta.metricFieldClock||typeof d.meta.metricFieldClock!=='object'||Array.isArray(d.meta.metricFieldClock))d.meta.metricFieldClock={};
+ if(!fields||Object.values(fields).every(v=>v===clock))delete d.meta.metricFieldClock[id];
+ else Object.defineProperty(d.meta.metricFieldClock,id,{value:{revision:clock,fields},enumerable:true,configurable:true,writable:true});
+}
+function syncClockDiff(before,after,clockFloor={}){
+ bootstrapClocks(before);bootstrapClocks(after);const a=flattenSyncFields(before),b=flattenSyncFields(after),now=Date.now();
+ for(const key of new Set([...Object.keys(a),...Object.keys(b)])){
+  if(metricStable(a[key])===metricStable(b[key]))continue;
+  const lc=Number(before.meta?.clock?.[key])||0,rc=Number(after.meta.clock[key])||0,next=Math.max(now,Math.max(lc,rc)+1,Number(clockFloor[key])||0);
+  after.meta.clock[key]=next;
+  if(key.startsWith('metricEntries.')){
+   const id=key.slice('metricEntries.'.length),prior=metricFieldClocks(before,id,lc);
+   const fields=Object.fromEntries(Object.keys(METRIC_SYNC_GROUPS).map(g=>[g,!a[key]||metricStable(metricGroupValue(a[key],g))!==metricStable(metricGroupValue(b[key],g))?next:prior[g]]));
+   storeMetricClocks(after,id,next,b[key]?fields:null);
+  }
+ }
+}
+function nutritionValue(key,raw){
+ if(raw===null||raw===undefined||raw==='')return null;
+ const value=(typeof raw==='number'||typeof raw==='string')?safeNum(raw,...NUTRITION_RANGES[key]):null;
+ if(value===null||(NUTRITION_INTEGERS.includes(key)&&!Number.isInteger(value)))throw Error('Confira '+NUTRITION_LABELS[key]+': valor fora do intervalo permitido.');
+ return value;
+}
+function requireImportRecord(value,label){
+ if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Estrutura inválida em '+label+'.');
+ if(Object.keys(value).some(key=>['__proto__','constructor','prototype'].includes(key)))throw Error('Chave inválida em '+label+'.');
+ return value;
+}
+function importNumber(obj,key,range,label,integer=false){
+ const raw=obj[key];if(raw===null||raw===undefined||raw==='')return;
+ const value=(typeof raw==='number'||typeof raw==='string')?safeNum(raw,...range):null;
+ if(value===null||(integer&&!Number.isInteger(value)))throw Error('Valor inválido em '+label+'.');
+ obj[key]=value;
+}
+function importDate(obj,key,label){const value=obj[key];if(value===null||value===undefined||value==='')return;if(!isDate(value))throw Error('Data inválida em '+label+'.');}
+function validateBackupData(data){
+ requireImportRecord(data,'backup');
+ const copy=JSON.parse(JSON.stringify(data));
+ for(const name of ['profile','macros','measurements'])requireImportRecord(copy[name],name);
+ for(const name of ['metricEntries','nutritionLogs','preferences','meta'])if(copy[name]!==undefined)requireImportRecord(copy[name],name);
+ if(copy.meta?.clock!==undefined)requireImportRecord(copy.meta.clock,'relógios de sincronização');
+ if(copy.preferences?.appearance!=null){
+  const appearance=requireImportRecord(copy.preferences.appearance,'cores do aplicativo');
+  for(const [key] of Appearance.fields)if(appearance[key]!==undefined&&!Appearance.hex(appearance[key]))throw Error('Cor inválida no backup.');
+ }
+
+  if(copy.preferences?.measurementWeekday!=null&&!isMeasurementWeekday(copy.preferences.measurementWeekday))throw Error('Dia das medições inválido no backup.');
+ if(copy.preferences?.measurementFrequency!==undefined&&!Object.hasOwn(MEASUREMENT_FREQUENCIES,copy.preferences.measurementFrequency))throw Error('Frequência de medições inválida no backup.');
+ if(copy.preferences?.measurementAnchor)importDate(copy.preferences,'measurementAnchor','primeira data da rotina');
+
+ const profileRanges={age:[0,150],height:[0,300],baselineWeight:[20,300],hormoneMonths:[0,2000],workoutsPlanned:[0,14],months:[0,1200],goalWeight:[20,300],goalWaist:[10,300],goalHip:[10,300]};
+ for(const [key,range]of Object.entries(profileRanges))importNumber(copy.profile,key,range,'perfil: '+key,key==='months');
+ importDate(copy.profile,'startDate','início do projeto');
+ for(const key of ['protein','carbs','fat','calorieReference'])importNumber(copy.macros,key,key==='calorieReference'?[0,20000]:[0,1000],'metas de nutrição: '+key);
+ for(const [week,row]of Object.entries(copy.measurements)){
+  if(!/^\d{1,3}$/.test(week)||Number(week)>52)throw Error('Semana inválida no histórico antigo.');
+  requireImportRecord(row,'histórico antigo');
+  for(const metric of METRIC_KEYS){importNumber(row,metric,metricRange(metric),'histórico: '+BODY_LABELS[metric]);importDate(row,'d_'+metric,'histórico: '+BODY_LABELS[metric]);}
+  importDate(row,'date','histórico antigo');
+  if(row.notes!=null&&typeof row.notes!=='string')throw Error('Anotação inválida no histórico antigo.');
+ }
+ for(const [week,row]of Object.entries(copy.nutritionLogs||{})){
+  if(!/^\d{1,3}$/.test(week)||Number(week)>52)throw Error('Semana inválida em Nutrição.');
+  requireImportRecord(row,'semana de nutrição');
+  for(const key of Object.keys(NUTRITION_RANGES)){const value=nutritionValue(key,row[key]);if(value!==null)row[key]=value;}
+  if(row.notes!=null&&typeof row.notes!=='string')throw Error('Anotação inválida em Nutrição.');
+ }
+ const normalized=normalizeStateData(copy);
+ for(const [id,entry]of Object.entries(normalized.metricEntries)){
+  requireImportRecord(entry,'medição '+id);
+  if(entry.deleted===true)continue;
+  if(!METRIC_KEYS.includes(entry.metric))throw Error('Região inválida em uma medição.');
+  const value=(typeof entry.value==='number'||typeof entry.value==='string')?safeNum(entry.value,...metricRange(entry.metric)):null;
+  if(value===null)throw Error('Valor inválido em '+BODY_LABELS[entry.metric]+'.');
+  const undatedLegacy=(entry.origin==='legacy'||id.startsWith('legacy_'))&&(entry.date===undefined||entry.date===null||entry.date==='');
+  if(!isDate(entry.date)&&!undatedLegacy)throw Error('Data inválida em '+BODY_LABELS[entry.metric]+'.');
+  if(entry.note!=null&&typeof entry.note!=='string')throw Error('Anotação inválida em uma medição.');
+  if(entry.updatedAt!=null&&(typeof entry.updatedAt!=='string'||!Number.isFinite(Date.parse(entry.updatedAt))))throw Error('Data de edição inválida em uma medição.');
+  entry.value=value;
+ }
+ return normalized;
+}
+export function measurementBackup(data=DEFAULT()){
+ return validateBackupData(data);
+}
+export function restoredMeasurements(previous,data){
+ const next=validateBackupData(data),before=validateBackupData(previous);
+ for(const [id,entry] of Object.entries(before.metricEntries)){
+  if(!Object.hasOwn(next.metricEntries,id))next.metricEntries[id]={...entry,deleted:true,updatedAt:nowStamp()};
+ }
+ next.meta={...before.meta,updatedAt:nowStamp()};
+ syncClockDiff(before,next);
+ return next;
+}
+// Silhuetta 2.9.43 — motor reutilizado com DOM isolado, dados e sincronização originais.
+export function startSilhuetta({icon=()=>'',onHome=()=>{},onModal=()=>{},document,window,RetomarSuite,createSilhuetaNavigation,isActive,motion,onAppearance=()=>{},onSyncStatus=()=>{},onSyncClose=()=>{}}){
+
+
+
+const QUICK_METRIC_PREF_KEY='silhueta.ui.quickMetric';
+const MEASUREMENT_REMINDER_TIME_KEY='silhueta.ui.measurementReminderTime';
+/* Settings icon: Feather Icons (https://github.com/feathericons/feather).
+The MIT License (MIT)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+*/
+/* Nutrition icon: Lucide Icons (https://github.com/lucide-icons/lucide).
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+*/
+const ICONS={
+settings:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+cloud:'<path d="M6 18h11.2A4 4 0 0 0 18 10a6 6 0 0 0-11.8.7A3.7 3.7 0 0 0 6 18Z"/>',dashboard:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',measure:'<path d="M4 7h16v10H4z"/><path d="M7 7v4m4-4v3m4-3v4m3-4v3"/>',trends:'<path d="M3 19h18M4 15l5-5 4 3 7-8"/>',
+profile:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.2 2.1C12 12.5 12 13.5 12 14m0 3h.01"/>',plus:'<path d="M12 5v14M5 12h14"/>',chevron:'<path d="m9 18 6-6-6-6"/>',arrow:'<path d="M12 19V5m-6 6 6-6 6 6"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',upload:'<path d="M12 17V4M7 9l5-5 5 5M4 17v4h16v-4"/>',heart:'<path d="M20.5 8.5c0 4.3-8.5 10-8.5 10s-8.5-5.7-8.5-10a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2Z"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',scale:'<rect x="3" y="4" width="18" height="17" rx="3"/><path d="M8 10a4 4 0 0 1 8 0M12 10l2-2"/>',waist:'<path d="M7 3c0 4 3 5 3 9 0 3-3 5-3 9m10-18c0 4-3 5-3 9 0 3 3 5 3 9M7 9h10M7 16h10"/>',chart:'<path d="M3 20V4m0 16h18M6 17l4-5 4 2 6-9"/>',check:'<path d="m5 12 4 4L19 6"/>',edit:'<path d="m4 18 12-12 3 3-12 12H4zM14 8l3 3"/>',trash:'<path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 10v7m0-10h.01"/>'};
+function ico(name, size=20){return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]||ICONS.heart}</svg>`;}
+const NAV=[['dashboard','Resumo','dashboard'],['measure','Histórico','measure'],['trends','Evolução','trends']];
+function newEntryId(){return 'm_'+(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+'_'+Math.random().toString(36).slice(2));}
+function saveMetricEntry(metric,value,date,id=null,note=''){
+ if(!METRIC_KEYS.includes(metric))throw Error('Medida desconhecida');
+ if(!isDate(date))throw Error('Informe uma data válida');
+ const range=metricRange(metric);
+ const n=safeNum(value,...range);if(n===null)throw Error('Informe um valor válido para '+BODY_LABELS[metric]);
+ if(id&&(!state.metricEntries[id]||state.metricEntries[id].deleted))throw Error('Registro não encontrado');
+ const key=id||newEntryId();state.metricEntries[key]={metric,value:n,date,note:String(note||'').slice(0,500),updatedAt:nowStamp()};
+ return key;
+}
+function deleteMetricEntry(id){if(!state.metricEntries[id])return;state.metricEntries[id]={...state.metricEntries[id],deleted:true,updatedAt:nowStamp()};}
+
 const esc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 let rawLocal=null,storageBlocked=false;
 function load(){try{rawLocal=localStorage.getItem(STORAGE_KEY);if(rawLocal===null)return DEFAULT();const s=JSON.parse(rawLocal);if(!s||typeof s!=='object'||!s.profile||!s.macros)throw Error('Formato inválido');return normalizeStateData(s)}catch(e){storageBlocked=true;return DEFAULT()}}
@@ -138,7 +248,7 @@ function persist(opts={}){const keepSync=!!opts.keepSync,preserveTimestamp=!!opt
 const rememberedQuickMetric=localRead(QUICK_METRIC_PREF_KEY);
 const HISTORY_PAGE_SIZE=10;
 const HISTORY_DATE_FORMAT=new Intl.DateTimeFormat('pt-BR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
-let ui={view:'dashboard',favoritesOpen:false,measureSection:'register',measureMode:'quick',quickMetric:METRIC_KEYS.includes(rememberedQuickMetric)?rememberedQuickMetric:'weight',editEntryId:null,historyFilter:'all',historyPage:0,chartMetric:'weight',guideMetric:'waist'};
+let ui={view:'dashboard',favoritesOpen:false,measureSection:'history',measureMode:'quick',quickMetric:METRIC_KEYS.includes(rememberedQuickMetric)?rememberedQuickMetric:'weight',editEntryId:null,historyFilter:'all',historyPage:0,chartMetric:'weight',guideMetric:'waist'};
 
 // Navigation stores only whitelisted view options; drafts never enter history.state.
 let appNavigation=null,renderedNavigationScreen=null;
@@ -161,12 +271,12 @@ function mayLeaveNavigation(from,to){
 }
 function applyNavigationRoute(route,options={}){
  const screen=route.screen,previous=renderedNavigationScreen;
- const signature=value=>JSON.stringify({...value,measureSection:undefined,favoritesOpen:undefined,openDetails:undefined});
- const repaint=!previous||signature(previous)!==signature(screen);
+ const signature=value=>JSON.stringify({...value,favoritesOpen:undefined,openDetails:undefined});
+ const repaint=!!document.getElementById('silhEditor')!==(route.layer==='editor')||!previous||signature(previous)!==signature(screen);
  const preserve=previous&&navigationFormContext(previous)===navigationFormContext(screen);
  Object.assign(ui,screen);delete ui.openDetails;
  if(repaint)render({preserveDrafts:!options.initial&&preserve});
- else if(ui.view==='measure'){ui.measureSection=previous.measureSection;selectMeasureSection(screen.measureSection,true);}
+
  const panel=document.getElementById('dashboardCustomization'),customize=document.getElementById('customizeDashboardButton');
  if(panel)panel.hidden=!ui.favoritesOpen;if(customize)customize.setAttribute('aria-expanded',String(ui.favoritesOpen));
  const open=new Set(screen.openDetails);for(const details of document.querySelectorAll('#main details[id]'))details.open=open.has(details.id);
@@ -253,7 +363,7 @@ function toast(msg,duration=3200){
   const action=document.createElement('button');action.type='button';action.className='toast-action';action.dataset.action='undoDelete';action.textContent='Desfazer';action.setAttribute('aria-label','Desfazer exclusão de '+BODY_LABELS[pendingDeletion.entry.metric]);el.append(action);
   const context=document.createElement('span');context.className='toast-undo-context';context.textContent='Exclusão de '+BODY_LABELS[pendingDeletion.entry.metric]+' · '+fmtMetric(pendingDeletion.entry.metric,pendingDeletion.entry.value);el.append(context);
  }
- const layer=document.getElementById('silhSettings')||document.body;
+ const layer=document.getElementById('silhEditor')||document.getElementById('silhSettings')||document.body;
  if(el.parentElement!==layer)layer.append(el);
  el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>{el.classList.remove('show');el.replaceChildren();},Math.max(duration,remaining));
 }
@@ -421,28 +531,30 @@ function metricOptions(selected){const options=METRIC_KEYS.map(metric=>`<option 
 function quickLastMeasurementText(metric){const last=latestMetric(metric),label=BODY_LABELS[metric].toLocaleLowerCase('pt-BR');return last?'Último registro de '+label+': '+fmtMetric(metric,last.value)+(last.date?' em '+dateBR(last.date):' · data não informada')+'.':'Nenhuma medição de '+label+' registrada.';}
 function updateQuickLastMeasurement(){const reference=document.getElementById('quickLastMeasurement'),metric=document.getElementById('quickMetric')?.value;if(reference&&METRIC_KEYS.includes(metric))reference.textContent=quickLastMeasurementText(metric);}
 function measurement(){
- const entries=allMetricEntries(),inHistory=ui.measureSection==='history';
+ const entries=allMetricEntries();
+ if(appNavigation.layer!=='editor')return `<section id="measureHistoryPanel" class="measurement-panel"><article class="card history-full-width"><div class="card-head"><div><h2>Histórico de medidas</h2><p class="card-sub">Suas medições, organizadas por data.</p></div></div>${historyList(entries)}${legacyArchivedNotes()}</article></section>`;
  const current=ui.editEntryId?state.metricEntries[ui.editEntryId]:null;
  const selected=current?.metric||ui.quickMetric;
  const val=current&&!current.deleted?current.value:'';
  const date=current&&!current.deleted?current.date:nowISO();
- const quick=`<form id="quickForm" class="quick-form"><div class="quick-form-title"><h2>${current?'Editar medição':'Registro rápido'}</h2><p>Uma região por registro.</p></div><div class="quick-fields"><div class="field"><label for="quickMetric">Parte do corpo</label>${metricOptions(selected)}</div>${dateField('quickDate','Data da medição',date)}${numberField('quickValue','Valor',val,metricUnit(selected),selected==='weight'?20:selected==='bodyFat'?0:10,selected==='bodyFat'?100:300,'.1').replace('id="quickValue"','id="quickValue" required aria-describedby="quickLastMeasurement"')}</div><p id="quickLastMeasurement" class="quick-last-measurement" aria-live="polite" aria-atomic="true">${esc(quickLastMeasurementText(selected))}</p><details class="help-extra"><summary>Observações desta medição (opcional)</summary>${textField('quickNote','Anotações',current?.note||'','Ex.: após o treino, horário, condições...')}</details><div class="quick-actions"><button type="submit" class="btn btn-primary">${ico('check',16)} ${current?'Salvar alteração':'Salvar medição'}</button>${current?`<button type="button" class="btn btn-plain" data-action="cancelEditMetric">Cancelar edição</button>`:''}</div></form>`;
- const batch=`<form id="batchForm" class="batch-form"><h2>Registrar várias medidas</h2><p>Registre as regiões medidas no mesmo dia.</p>${dateField('batchDate','Data dessas medidas',nowISO())}<div class="batch-metrics">${METRIC_KEYS.map(metric=>`<div class="field"><label for="batch_${metric}">${esc(BODY_LABELS[metric])} (${metricUnit(metric)})</label><input id="batch_${metric}" name="${metric}" type="number" inputmode="decimal" step="0.1" min="${metricRange(metric)[0]}" max="${metricRange(metric)[1]}" placeholder="—"/></div>`).join('')}</div><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar medidas preenchidas</button></form>`;
+ const quick=`<form id="quickForm" class="quick-form"><div class="quick-form-title"><h2>${current?'Editar medição':'Registro rápido'}</h2><p>Uma região por registro.</p></div><div class="quick-fields"><div class="field"><label for="quickMetric">Parte do corpo</label>${metricOptions(selected)}</div>${dateField('quickDate','Data da medição',date)}${numberField('quickValue','Valor',val,metricUnit(selected),selected==='weight'?20:selected==='bodyFat'?0:10,selected==='bodyFat'?100:300,'.1').replace('id="quickValue"','id="quickValue" required aria-describedby="quickLastMeasurement"')}</div><p id="quickLastMeasurement" class="quick-last-measurement" aria-live="polite" aria-atomic="true">${esc(quickLastMeasurementText(selected))}</p><details class="help-extra"><summary>Observações desta medição (opcional)</summary>${textField('quickNote','Anotações',current?.note||'','Ex.: após o treino, horário, condições...')}</details><div class="measurement-actions"><button type="button" class="btn btn-plain" data-action="cancelEditMetric">Cancelar</button><button type="submit" class="btn btn-primary">Salvar medição</button></div></form>`;
+ const batch=`<form id="batchForm" class="batch-form"><h2>Registrar várias medidas</h2><p>Registre as regiões medidas no mesmo dia.</p>${dateField('batchDate','Data dessas medidas',nowISO())}<div class="batch-metrics">${METRIC_KEYS.map(metric=>`<div class="field"><label for="batch_${metric}">${esc(BODY_LABELS[metric])} (${metricUnit(metric)})</label><input id="batch_${metric}" name="${metric}" type="number" inputmode="decimal" step="0.1" min="${metricRange(metric)[0]}" max="${metricRange(metric)[1]}" placeholder="—"/></div>`).join('')}</div><div class="measurement-actions"><button type="button" class="btn btn-plain" data-action="cancelEditMetric">Cancelar</button><button type="submit" class="btn btn-primary">Salvar medições</button></div></form>`;
  const links=`<div class="entry-mode"><button type="button" data-action="measureMode" data-mode="quick" class="${ui.measureMode==='quick'?'selected':''}" aria-pressed="${ui.measureMode==='quick'}">Registro rápido</button><button type="button" data-action="measureMode" data-mode="batch" class="${ui.measureMode==='batch'?'selected':''}" aria-pressed="${ui.measureMode==='batch'}">Várias medidas</button></div>`;
- return heading('Medidas','Registre e consulte suas medições.',button('Ver evolução','trends','go','data-view="trends"','btn-soft'))+
- `<div class="measurement-tabs" role="tablist" aria-label="Medidas"><button type="button" id="measureRegisterTab" role="tab" aria-selected="${!inHistory}" aria-controls="measureRegisterPanel" tabindex="${inHistory?-1:0}" data-action="measureSection" data-section="register">Registrar</button><button type="button" id="measureHistoryTab" role="tab" aria-selected="${inHistory}" aria-controls="measureHistoryPanel" tabindex="${inHistory?0:-1}" data-action="measureSection" data-section="history">Histórico <span class="measurement-count" aria-label="${entries.length} registros">${entries.length}</span></button></div>`+
- `<section id="measureRegisterPanel" class="measurement-panel" role="tabpanel" aria-labelledby="measureRegisterTab" ${inHistory?'hidden':''}><div class="measurement-layout has-anatomy"><div class="measure-main"><article class="card">${links}${ui.measureMode==='batch'?batch:quick}<button type="button" class="text-action measure-guide-link" data-action="openGuide">Consultar guia anatômico →</button></article></div><div class="anatomy-full-width">${anatomyGuide()}</div></div></section>`+
- `<section id="measureHistoryPanel" class="measurement-panel" role="tabpanel" aria-labelledby="measureHistoryTab" ${inHistory?'':'hidden'}><article class="card history-full-width"><div class="card-head"><div><h2>Histórico de medidas</h2><p class="card-sub">Suas medições, organizadas por data.</p></div></div>${historyList(entries)}${legacyArchivedNotes()}</article></section>`;
+ return `<dialog id="silhEditor" aria-labelledby="editorTitle"><header><button type="button" data-action="settingsHome" aria-label="Voltar ao planejamento">${icon("resume")}</button><h2 id="editorTitle" tabindex="-1">${current?"Editar medição":"Registrar medição"}</h2><button type="button" data-action="cancelEditMetric" aria-label="Fechar formulário">${icon("close")}</button></header>
+ <div class="silh-settings-body">${current?"":links}${anatomyGuide()}${ui.measureMode==="batch"?batch:quick}</div></dialog>`;
 }
-function selectMeasureSection(section,fromHistory=false){
- const next=section==='history'?'history':'register';if(!fromHistory&&ui.measureSection!==next){appNavigation.remember();appNavigation.navigate({...captureNavigationScreen(),measureSection:next},{layer:appNavigation.layer,replace:appNavigation.layer==='editor'});return;}const changed=ui.measureSection!==next;ui.measureSection=next;
- for(const key of ['register','history']){const selected=key===next,suffix=key==='history'?'History':'Register',tab=document.getElementById('measure'+suffix+'Tab'),panel=document.getElementById('measure'+suffix+'Panel');if(tab){tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;}if(panel){panel.hidden=!selected;if(selected&&changed)enterContent(panel);}}
+function saveMeasurementDraft(previous){
+ if(persist())return true;
+ state=previous;lastSyncSnapshot=makeSyncSnapshot();
+ toast('Não foi possível salvar. Confira o armazenamento ou se outra aba mudou os dados. A janela continuará aberta.',6000);
+ return false;
 }
 function saveQuick(form){
- if(!form.reportValidity())return;const d=inputObj(form),id=ui.editEntryId;let savedId;
+ if(!form.reportValidity())return;const d=inputObj(form),id=ui.editEntryId,previous=structuredClone(state);let savedId;
  try{savedId=saveMetricEntry(d.quickMetric,d.quickValue,d.quickDate,id,d.quickNote)}catch(e){toast(e.message);return}
- const entry=state.metricEntries[savedId];ui.editEntryId=null;rememberQuickMetric(d.quickMetric);persist();
- toast(storageOK?(id?'Registro atualizado':'Medição salva')+' neste aparelho: '+BODY_LABELS[entry.metric]+' · '+fmtMetric(entry.metric,entry.value)+' · '+dateBR(entry.date)+'.':'Não foi possível salvar neste aparelho. Exporte um backup JSON antes de fechar.',5000);if(appNavigation.layer==='editor'){appNavigation.close({skipGuard:true});return;}render({preserveDrafts:true,excludeForm:'quickForm'});
+ if(!saveMeasurementDraft(previous))return;
+ const entry=state.metricEntries[savedId];ui.editEntryId=null;rememberQuickMetric(d.quickMetric);
+ toast((id?'Registro atualizado':'Medição salva')+' neste aparelho: '+BODY_LABELS[entry.metric]+' · '+fmtMetric(entry.metric,entry.value)+' · '+dateBR(entry.date)+'.',5000);if(appNavigation.layer==='editor'){appNavigation.close({skipGuard:true});return;}render({preserveDrafts:true,excludeForm:'quickForm'});
 }
 function saveBatch(form){
  if(!form.reportValidity())return;const data=inputObj(form),inputs=METRIC_KEYS.filter(k=>data[k]!==''&&data[k]!==undefined);
@@ -450,8 +562,10 @@ function saveBatch(form){
  // Validate all before saving any, to avoid partial writes.
  try{if(!isDate(data.batchDate))throw Error('Informe uma data válida');for(const key of inputs){const range=metricRange(key);if(safeNum(data[key],...range)===null)throw Error('Valor inválido em '+BODY_LABELS[key])}}
  catch(e){toast(e.message);return}
+ const previous=structuredClone(state);
  for(const key of inputs)saveMetricEntry(key,data[key],data.batchDate);
- persist();toast(inputs.length+' medida(s) registradas.');if(appNavigation.layer==='editor'){appNavigation.close({skipGuard:true});return;}render({preserveDrafts:true,excludeForm:'batchForm'});
+ if(!saveMeasurementDraft(previous))return;
+ toast(inputs.length===1?'Medição salva.':inputs.length+' medições salvas.');if(appNavigation.layer==='editor'){appNavigation.close({skipGuard:true});return;}render({preserveDrafts:true,excludeForm:'batchForm'});
 }
 
 function historyChart(metricSeries,unit='cm',width=740,selectedId=''){
@@ -540,7 +654,7 @@ function renderSettings(main){
 }
 function settings(){const weekday=state.preferences.measurementWeekday;
  return `<div class="settings-stack suite-settings"><section class="card settings-section routine-settings" data-suite-group="routine" data-suite-glyph="preferences"><div class="card-head"><div><h2>Rotina de medições</h2><p id="measurementScheduleHelp">Escolha a frequência para acompanhar a próxima medição na tela inicial.</p></div></div><form id="measurementScheduleForm"><div class="field"><label for="measurementFrequency">Frequência das medições</label><select id="measurementFrequency" name="measurementFrequency">${Object.entries(MEASUREMENT_FREQUENCIES).map(([value,label])=>`<option value="${value}" ${state.preferences.measurementFrequency===value?'selected':''}>${label}</option>`).join('')}</select></div><div class="field"><label for="measurementWeekday">Dia das medições</label><select id="measurementWeekday" name="measurementWeekday" aria-describedby="measurementScheduleHelp"><option value="" ${weekday===null?'selected':''}>Não definido</option>${[1,2,3,4,5,6,0].map(day=>`<option value="${day}" ${weekday===day?'selected':''}>${MEASUREMENT_WEEKDAYS[day]}</option>`).join('')}</select></div><div class="field"><label for="measurementAnchor">Primeira data da rotina</label><input class="input-highlight" type="date" id="measurementAnchor" name="measurementAnchor" value="${state.preferences.measurementAnchor||nowISO()}" /><small>Quinzenal: a cada ${FORTNIGHT_DAYS} dias. Mensal: no mesmo dia do mês, usando o último dia nos meses mais curtos.</small></div><div class="settings-summary"><span class="small-muted">${upcomingMeasurement()?measurementRoutineLabel()+' · próxima data: '+dateBR(upcomingMeasurement().date):'Nenhuma rotina definida.'}</span><button type="submit" class="btn btn-primary">${ico('check',16)} Salvar rotina</button></div></form>${measurementCalendarSection()}</section>
- <section class="card settings-section" data-suite-group="tracking" data-suite-glyph="preferences"><h2>Preferências de acompanhamento</h2><div class="settings-links"><button type="button" class="btn btn-plain" data-action="retomar-appearance">Aparência do Retomar</button>${button('Metas corporais','trends','go','data-view="trends"','btn-plain')}</div></section><section class="card settings-section" data-suite-group="sync"><h2>Dados e sincronização</h2>${RetomarSuite.settingsSyncSummary()}<div class="settings-links"><button type="button" class="btn btn-plain" data-action="openSync">Gerenciar conexão</button></div><h3 class="suite-backup-heading">Cópia de segurança neste aparelho</h3><div class="suite-backup-actions">${button('Baixar backup','download','exportJSON','','btn-plain')}${button('Restaurar backup','upload','import','','btn-plain')}</div><details class="help-extra"><summary>Onde meus dados ficam?</summary><p class="small-muted">Os dados são salvos neste aparelho. A conexão com o GitHub mantém uma cópia criptografada. O backup JSON contém dados pessoais legíveis; guarde-o em local privado.</p></details><h3 class="suite-backup-heading">Exportação de medidas</h3><div class="suite-backup-actions">${button('Exportar CSV','download','exportCSV','','btn-plain')}</div><details class="help-extra"><summary>Sobre os dados do perfil antigo</summary><p class="small-muted">Idade, altura, peso de referência e demais informações anteriores continuam preservados nos dados salvos e nos backups, mas não são exigidos para registrar medidas.</p></details></section><section class="card settings-section" data-suite-group="help"><h2>Ajuda</h2><div class="settings-links">${button('Como acompanhar suas medidas','help','go','data-view="help"','btn-plain')}</div><details class="help-extra" id="measurementDateHelp"><summary>Sobre as datas</summary><p class="card-sub">Cada registro conserva sua data. Você pode medir a mesma região mais de uma vez no dia; o painel mostra o registro mais recente.</p></details></section></div>`;
+ <section class="card settings-section" data-suite-group="tracking" data-suite-glyph="preferences"><h2>Preferências de acompanhamento</h2><div class="settings-links"><button type="button" class="btn btn-plain" data-action="retomar-appearance">Aparência do Retomar</button>${button('Metas corporais','trends','go','data-view="trends"','btn-plain')}</div></section><section class="card settings-section" data-suite-group="sync"><h2>Dados e backup</h2>${RetomarSuite.settingsSyncSummary()}<div class="settings-links"><button type="button" class="btn btn-plain" data-action="openSync">Gerenciar conexão</button></div><h3 class="suite-backup-heading">Cópia de segurança neste aparelho</h3><div class="suite-backup-actions">${button('Baixar backup','download','exportJSON','','btn-plain')}${button('Restaurar backup','upload','import','','btn-plain')}</div><details class="help-extra"><summary>Onde meus dados ficam?</summary><p class="small-muted">Os dados são salvos neste aparelho. A conexão com o GitHub mantém uma cópia criptografada. O backup JSON contém dados pessoais legíveis; guarde-o em local privado.</p></details><h3 class="suite-backup-heading">Exportação de medidas</h3><div class="suite-backup-actions">${button('Exportar CSV','download','exportCSV','','btn-plain')}</div><details class="help-extra"><summary>Sobre os dados do perfil antigo</summary><p class="small-muted">Idade, altura, peso de referência e demais informações anteriores continuam preservados nos dados salvos e nos backups, mas não são exigidos para registrar medidas.</p></details></section><section class="card settings-section" data-suite-group="help"><h2>Ajuda</h2><div class="settings-links">${button('Como acompanhar suas medidas','help','go','data-view="help"','btn-plain')}</div><details class="help-extra" id="measurementDateHelp"><summary>Sobre as datas</summary><p class="card-sub">Cada registro conserva sua data. Você pode medir a mesma região mais de uma vez no dia; o painel mostra o registro mais recente.</p></details></section></div>`;
 }
 /* Sincronização de duas vias, por campo, preservando dados existentes e backups legados. */
 const GIST_ID_KEY='silhueta.gist.id.v1',TOKEN_KEY='silhueta.github.token.v2',GIST_FILENAME='silhueta.enc.json',SYNC_CONFIRM_KEY='silhueta.ui.lastSyncConfirmation';
@@ -573,23 +687,6 @@ function updateSyncTrigger(kind='',text=''){
 }
 function setSyncState(text,kind=''){syncStateKind=kind;const el=document.getElementById('syncState');if(el){el.className='sync-state'+(kind?' sync-'+kind:'');const label=el.querySelector('span');if(label)label.textContent=text}updateSyncTrigger(kind,text)}
 function gistStatus(message,error=false){const el=document.getElementById('gistStatus');if(el){el.textContent=message;el.classList.toggle('sync-error',error)}if(error)toast('Confira o status da sincronização.')}
-function normalizeStateData(data){data=migrateMetricHistory(stripLegacyDemo(data));return {...DEFAULT(),...data,meta:{...DEFAULT().meta,...(data.meta||{})},profile:{...DEFAULT().profile,...data.profile},macros:{...DEFAULT().macros,...data.macros},preferences:cleanPreferences(data.preferences||DEFAULT().preferences),measurements:data.measurements||{},metricEntries:data.metricEntries||{},nutritionLogs:data.nutritionLogs||{}}}
-function flattenSyncFields(data){const o={};for(const section of ['profile','macros','measurements','nutritionLogs','preferences','metricEntries']){for(const [key,value] of Object.entries(data[section]||{})){if(section==='profile'||section==='macros'||section==='preferences'||section==='metricEntries')o[section+'.'+key]=value;else if(value&&typeof value==='object')for(const [field,item] of Object.entries(value))o[section+'.'+key+'.'+field]=item;}}return o}
-function bootstrapClocks(d){d.meta={...DEFAULT().meta,...(d.meta||{})};d.meta.clock=d.meta.clock&&typeof d.meta.clock==='object'?d.meta.clock:{};const base=flattenSyncFields(DEFAULT()),fields=flattenSyncFields(d);const t=Date.parse(d.meta.updatedAt)||1;for(const [key,value] of Object.entries(fields)){if(!d.meta.clock[key]&&JSON.stringify(value)!==JSON.stringify(base[key]))d.meta.clock[key]=t;}return d}
-// Each measurement has independent content, note and lifecycle revisions.
-// The old whole-record clock remains an interoperable fallback for existing backups.
-const METRIC_SYNC_GROUPS={measurement:['metric','value','date'],note:['note'],lifecycle:['deleted'],origin:['origin']};
-function metricStable(v){return v===undefined?'undefined':Array.isArray(v)?'['+v.map(metricStable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+metricStable(v[k])).join(',')+'}':JSON.stringify(v)}
-function metricGroupValue(entry,group){return METRIC_SYNC_GROUPS[group].map(k=>k==='deleted'?entry?.deleted===true:entry?.[k]);}
-function metricFieldClocks(d,id,clock){
- const m=d.meta?.metricFieldClock?.[id],valid=m&&m.revision===clock&&Object.keys(METRIC_SYNC_GROUPS).every(g=>Number.isSafeInteger(m.fields?.[g])&&m.fields[g]>=0&&m.fields[g]<=clock);
- return Object.fromEntries(Object.keys(METRIC_SYNC_GROUPS).map(g=>[g,valid?m.fields[g]:clock]));
-}
-function storeMetricClocks(d,id,clock,fields){
- if(!d.meta.metricFieldClock||typeof d.meta.metricFieldClock!=='object'||Array.isArray(d.meta.metricFieldClock))d.meta.metricFieldClock={};
- if(!fields||Object.values(fields).every(v=>v===clock))delete d.meta.metricFieldClock[id];
- else Object.defineProperty(d.meta.metricFieldClock,id,{value:{revision:clock,fields},enumerable:true,configurable:true,writable:true});
-}
 function mergeMetricRecord(local,remote,id,lt,rt){
  const a=local.metricEntries[id],b=remote.metricEntries[id];
  const choose=(x,y,lc,rc)=>lc>rc?x:lc<rc?y:metricStable(x)>=metricStable(y)?x:y;
@@ -602,19 +699,6 @@ function mergeMetricRecord(local,remote,id,lt,rt){
  }
  const date=choose(a.updatedAt,b.updatedAt,0,0);if(date!==undefined)row.updatedAt=date;
  return {row,fields};
-}
-function syncClockDiff(before,after,clockFloor={}){
- bootstrapClocks(before);bootstrapClocks(after);const a=flattenSyncFields(before),b=flattenSyncFields(after),now=Date.now();
- for(const key of new Set([...Object.keys(a),...Object.keys(b)])){
-  if(metricStable(a[key])===metricStable(b[key]))continue;
-  const lc=Number(before.meta?.clock?.[key])||0,rc=Number(after.meta.clock[key])||0,next=Math.max(now,Math.max(lc,rc)+1,Number(clockFloor[key])||0);
-  after.meta.clock[key]=next;
-  if(key.startsWith('metricEntries.')){
-   const id=key.slice('metricEntries.'.length),prior=metricFieldClocks(before,id,lc);
-   const fields=Object.fromEntries(Object.keys(METRIC_SYNC_GROUPS).map(g=>[g,!a[key]||metricStable(metricGroupValue(a[key],g))!==metricStable(metricGroupValue(b[key],g))?next:prior[g]]));
-   storeMetricClocks(after,id,next,b[key]?fields:null);
-  }
- }
 }
 function makeSyncSnapshot(){return normalizeStateData(JSON.parse(JSON.stringify(state)))}
 let lastSyncSnapshot=makeSyncSnapshot();
@@ -681,7 +765,7 @@ function refreshSyncIfNeeded(){if(!hasTokenSaved()||document.hidden||Date.now()-
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshSyncIfNeeded()});window.addEventListener('online',()=>{if(hasTokenSaved())syncNow('online')});window.addEventListener('focus',()=>{if(hasTokenSaved())refreshSyncIfNeeded()});setInterval(()=>{if(hasTokenSaved()&&!document.hidden)refreshSyncIfNeeded()},45000);
 function gistRemoveToken(){if(!confirm('Desconectar este aparelho da sincronização? Os dados locais serão preservados.'))return;gistConnectionEpoch++;clearTimeout(syncDebounce);syncPending=false;localRemove(TOKEN_KEY);cloudKey.clear();gistSessionToken='';syncVerifiedAt=0;clearLastSyncConfirmation();document.getElementById('syncConnectArea').hidden=false;document.getElementById('gistToken').value='';document.getElementById('gistOriginal').value='';document.getElementById('syncMainButton').textContent='Conectar e sincronizar';setSyncState('Não conectado');gistStatus('Desconectado. Os dados locais foram mantidos.')}
 function help(){return heading('Como usar','O essencial para registrar seus dados com segurança e entender os resultados.')+
- `<section class="howto-steps"><article class="howto-step"><span class="howto-num">1</span><div><h2>Comece por uma medição</h2><p>Em <strong>Medidas</strong>, escolha uma região, informe o valor e a data. Outros dados são opcionais.</p><button class="text-action" data-action="go" data-view="measure">Medir ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">2</span><div><h2>Consulte e ajuste os registros</h2><p>O histórico em <strong>Medidas</strong> permite consultar, editar ou excluir cada registro separadamente. Após excluir, você tem dez segundos para desfazer. O guia anatômico está disponível quando precisar.</p><button class="text-action" data-action="go" data-view="measure" data-measure-section="history">Consultar histórico ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">3</span><div><h2>Observe a evolução</h2><p>Em <strong>Evolução</strong>, os gráficos usam somente registros reais. Em Configurações, escolha medições semanais, quinzenais ou mensais. Você também pode definir metas opcionais de peso, cintura e quadril.</p><button class="text-action" data-action="go" data-view="trends">Ver evolução ${ico('chevron',15)}</button></div></article></section>`+
+ `<section class="howto-steps"><article class="howto-step"><span class="howto-num">1</span><div><h2>Comece por uma medição</h2><p>Em <strong>Medir</strong>, escolha uma região, informe o valor e a data. Outros dados são opcionais.</p><button class="text-action" data-action="go" data-view="measure">Medir ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">2</span><div><h2>Consulte e ajuste os registros</h2><p>O histórico em <strong>Medidas</strong> permite consultar, editar ou excluir cada registro separadamente. Após excluir, você tem dez segundos para desfazer. O guia anatômico está disponível quando precisar.</p><button class="text-action" data-action="go" data-view="measure" data-measure-section="history">Consultar histórico ${ico('chevron',15)}</button></div></article><article class="howto-step"><span class="howto-num">3</span><div><h2>Observe a evolução</h2><p>Em <strong>Evolução</strong>, os gráficos usam somente registros reais. Em Configurações, escolha medições semanais, quinzenais ou mensais. Você também pode definir metas opcionais de peso, cintura e quadril.</p><button class="text-action" data-action="go" data-view="trends">Ver evolução ${ico('chevron',15)}</button></div></article></section>`+
  `<div class="help-bottom"><article class="card"><h2>Entenda os números</h2><div class="glossary-row"><strong>Medidas anteriores</strong><span>Referências do antigo perfil são preservadas, mas não geram medições.</span></div><div class="glossary-row"><strong>Peso medido</strong><span>Uma pesagem salva com sua própria data, independente da semana.</span></div><div class="glossary-row"><strong>Relação cintura/quadril</strong><span>Cintura dividida pelo quadril; compare preferencialmente valores medidos na mesma data.</span></div><div class="glossary-row"><strong>Metas opcionais</strong><span>Defina objetivos corporais em Evolução.</span></div></article>
  <article class="card"><h2>Seus dados e dispositivos</h2><p class="help-mini">O Silhuetta salva primeiro neste aparelho. Quando a nuvem está conectada, envia alterações após salvar e verifica atualizações enquanto o app está aberto.</p><button class="btn btn-soft" data-action="openSync">${ico('cloud',16)} Configurar sincronização</button><div class="help-divider"></div><h3>Faça uma cópia de segurança</h3><div class="help-backup-actions">${button('Baixar backup JSON','download','exportJSON','','btn-plain')}${button('Importar arquivo','upload','import','','btn-plain')}</div><button type="button" class="text-action" data-action="go" data-view="settings" data-settings-category="sync">Exportações nas configurações →</button><p class="fine-print">O backup JSON contém dados pessoais em texto legível. Guarde-o em local privado.</p><details class="help-extra danger-section"><summary>Reiniciar apenas este dispositivo</summary><p>Apaga os dados locais e desconecta da nuvem. Não apaga o backup no Gist.</p><button class="btn btn-danger" data-action="reset">Reiniciar este aparelho</button></details></article></div>`;
 }
@@ -729,7 +813,7 @@ function fitReadableSelects(){
  updateSelectCaptions();
 }
 function render(options={}){return withMetricSnapshot(()=>{MOTION_BY_ELEMENT.get(document.getElementById('main'))?.cancel();const drafts=options.preserveDrafts?captureFormDrafts(options.excludeForm):null;const oldSettings=document.querySelector('#main .settings-stack');if(oldSettings){expandedSettings.clear();oldSettings.querySelectorAll('.suite-category[open]').forEach(el=>expandedSettings.add(el.dataset.suiteCategory));}
- const main=document.getElementById('main'),dialog=document.getElementById('silhSettings');
+ const main=document.getElementById('main'),dialog=document.getElementById('silhEditor')||document.getElementById('silhSettings');
  if(ui.view==='settings'){
   renderSettings(main);
  }else{
@@ -739,18 +823,19 @@ function render(options={}){return withMetricSnapshot(()=>{MOTION_BY_ELEMENT.get
   navRender();
   const views={dashboard,measure:measurement,trends,help};
   main.innerHTML=(views[ui.view]||dashboard)();
+  const editor=document.getElementById('silhEditor');
+  if(editor){
+   editor.addEventListener('cancel',e=>{e.preventDefault();appNavigation.close()});
+   editor.addEventListener('click',e=>{if(e.target===editor)appNavigation.close()});
+   if(editor.showModal)editor.showModal();else editor.setAttribute('open','');
+   onModal(true);editor.querySelector('h2').focus({preventScroll:true});
+  }
   if(dialog)document.querySelector('.silh-icon')?.focus({preventScroll:true});
  }
  restoreFormDrafts(drafts);updateScheduleFields();updateQuickLastMeasurement();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();renderedNavigationScreen=captureNavigationScreen();appNavigation?.remember();});}
 
 
 function inputObj(form){return Object.fromEntries(new FormData(form).entries())}
-function nutritionValue(key,raw){
- if(raw===null||raw===undefined||raw==='')return null;
- const value=(typeof raw==='number'||typeof raw==='string')?safeNum(raw,...NUTRITION_RANGES[key]):null;
- if(value===null||(NUTRITION_INTEGERS.includes(key)&&!Number.isInteger(value)))throw Error('Confira '+NUTRITION_LABELS[key]+': valor fora do intervalo permitido.');
- return value;
-}
 function saveMeasurementSchedule(){
  const form=document.getElementById('measurementScheduleForm');if(!form||!form.reportValidity())return;
  const data=inputObj(form),frequency=data.measurementFrequency;
@@ -772,65 +857,6 @@ function exportCSV(){
 }
 function exportJSON(){if(storageBlocked&&rawLocal!==null)download('silhuetta-original-'+nowISO()+'.json',rawLocal,'application/json;charset=utf-8');download('silhuetta_backup_'+nowISO()+'.json',JSON.stringify({app:'Silhuetta',exportDate:nowISO(),data:state},null,2),'application/json;charset=utf-8');toast('Backup completo exportado.')}
 function parseCSV(txt){txt=txt.replace(/^\ufeff/,'');let first=txt.split(/\r?\n/)[0]||'';let delimiter=first.split(';').length>first.split(',').length?';':',';let rows=[],row=[],cell='',quoted=false;for(let i=0;i<txt.length;i++){let c=txt[i];if(c==='"'){if(quoted&&txt[i+1]==='"'){cell+='"';i++}else quoted=!quoted}else if(c===delimiter&&!quoted){row.push(cell);cell=''}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&txt[i+1]==='\n')i++;row.push(cell);if(row.some(x=>x.trim()!==''))rows.push(row);cell='';row=[]}else cell+=c}row.push(cell);if(row.some(x=>x.trim()!==''))rows.push(row);return rows}
-function requireImportRecord(value,label){
- if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Estrutura inválida em '+label+'.');
- if(Object.keys(value).some(key=>['__proto__','constructor','prototype'].includes(key)))throw Error('Chave inválida em '+label+'.');
- return value;
-}
-function importNumber(obj,key,range,label,integer=false){
- const raw=obj[key];if(raw===null||raw===undefined||raw==='')return;
- const value=(typeof raw==='number'||typeof raw==='string')?safeNum(raw,...range):null;
- if(value===null||(integer&&!Number.isInteger(value)))throw Error('Valor inválido em '+label+'.');
- obj[key]=value;
-}
-function importDate(obj,key,label){const value=obj[key];if(value===null||value===undefined||value==='')return;if(!isDate(value))throw Error('Data inválida em '+label+'.');}
-function validateBackupData(data){
- requireImportRecord(data,'backup');
- const copy=JSON.parse(JSON.stringify(data));
- for(const name of ['profile','macros','measurements'])requireImportRecord(copy[name],name);
- for(const name of ['metricEntries','nutritionLogs','preferences','meta'])if(copy[name]!==undefined)requireImportRecord(copy[name],name);
- if(copy.meta?.clock!==undefined)requireImportRecord(copy.meta.clock,'relógios de sincronização');
- if(copy.preferences?.appearance!=null){
-  const appearance=requireImportRecord(copy.preferences.appearance,'cores do aplicativo');
-  for(const [key] of Appearance.fields)if(appearance[key]!==undefined&&!Appearance.hex(appearance[key]))throw Error('Cor inválida no backup.');
- }
-
-  if(copy.preferences?.measurementWeekday!=null&&!isMeasurementWeekday(copy.preferences.measurementWeekday))throw Error('Dia das medições inválido no backup.');
- if(copy.preferences?.measurementFrequency!==undefined&&!Object.hasOwn(MEASUREMENT_FREQUENCIES,copy.preferences.measurementFrequency))throw Error('Frequência de medições inválida no backup.');
- if(copy.preferences?.measurementAnchor)importDate(copy.preferences,'measurementAnchor','primeira data da rotina');
-
- const profileRanges={age:[0,150],height:[0,300],baselineWeight:[20,300],hormoneMonths:[0,2000],workoutsPlanned:[0,14],months:[0,1200],goalWeight:[20,300],goalWaist:[10,300],goalHip:[10,300]};
- for(const [key,range]of Object.entries(profileRanges))importNumber(copy.profile,key,range,'perfil: '+key,key==='months');
- importDate(copy.profile,'startDate','início do projeto');
- for(const key of ['protein','carbs','fat','calorieReference'])importNumber(copy.macros,key,key==='calorieReference'?[0,20000]:[0,1000],'metas de nutrição: '+key);
- for(const [week,row]of Object.entries(copy.measurements)){
-  if(!/^\d{1,3}$/.test(week)||Number(week)>52)throw Error('Semana inválida no histórico antigo.');
-  requireImportRecord(row,'histórico antigo');
-  for(const metric of METRIC_KEYS){importNumber(row,metric,metricRange(metric),'histórico: '+BODY_LABELS[metric]);importDate(row,'d_'+metric,'histórico: '+BODY_LABELS[metric]);}
-  importDate(row,'date','histórico antigo');
-  if(row.notes!=null&&typeof row.notes!=='string')throw Error('Anotação inválida no histórico antigo.');
- }
- for(const [week,row]of Object.entries(copy.nutritionLogs||{})){
-  if(!/^\d{1,3}$/.test(week)||Number(week)>52)throw Error('Semana inválida em Nutrição.');
-  requireImportRecord(row,'semana de nutrição');
-  for(const key of Object.keys(NUTRITION_RANGES)){const value=nutritionValue(key,row[key]);if(value!==null)row[key]=value;}
-  if(row.notes!=null&&typeof row.notes!=='string')throw Error('Anotação inválida em Nutrição.');
- }
- const normalized=normalizeStateData(copy);
- for(const [id,entry]of Object.entries(normalized.metricEntries)){
-  requireImportRecord(entry,'medição '+id);
-  if(entry.deleted===true)continue;
-  if(!METRIC_KEYS.includes(entry.metric))throw Error('Região inválida em uma medição.');
-  const value=(typeof entry.value==='number'||typeof entry.value==='string')?safeNum(entry.value,...metricRange(entry.metric)):null;
-  if(value===null)throw Error('Valor inválido em '+BODY_LABELS[entry.metric]+'.');
-  const undatedLegacy=(entry.origin==='legacy'||id.startsWith('legacy_'))&&(entry.date===undefined||entry.date===null||entry.date==='');
-  if(!isDate(entry.date)&&!undatedLegacy)throw Error('Data inválida em '+BODY_LABELS[entry.metric]+'.');
-  if(entry.note!=null&&typeof entry.note!=='string')throw Error('Anotação inválida em uma medição.');
-  if(entry.updatedAt!=null&&(typeof entry.updatedAt!=='string'||!Number.isFinite(Date.parse(entry.updatedAt))))throw Error('Data de edição inválida em uma medição.');
-  entry.value=value;
- }
- return normalized;
-}
 function applyCSVImport(text,target){
  const rows=parseCSV(text),hdr=(rows[0]||[]).map(x=>x.trim());
  if(hdr.includes('Região')&&hdr.includes('Medida')&&hdr.includes('Data')){
@@ -903,18 +929,18 @@ document.addEventListener('click',e=>{const summary=e.target.closest('summary'),
  case'undoDelete':undoLastDeletion();break;
  case'retomar-appearance':onAppearance();break;
  case'inspectChartPoint':inspectHistoryPoint(el);break;
- case'openGuide':{const guide=document.querySelector('.anatomy-guide');if(guide){guide.open=true;guide.scrollIntoView({behavior:'instant',block:'start'});guide.querySelector('summary').focus()}break}
- case'quickMetric':{const key=el.dataset.metric;if(METRIC_KEYS.includes(key)){if(!confirmDiscardEdits())break;rememberQuickMetric(key);ui.editEntryId=null;ui.measureMode='quick';ui.measureSection='register';setView('measure')}break}
- case'measureSection':selectMeasureSection(el.dataset.section);break;
+
+ case'quickMetric':{const key=el.dataset.metric;if(METRIC_KEYS.includes(key)){if(!confirmDiscardEdits())break;rememberQuickMetric(key);ui.editEntryId=null;ui.measureMode='quick';startMeasurement()}break}
+
  case'guideMetric':{const key=el.dataset.metric;if(METRIC_KEYS.includes(key)){ui.guideMetric=key;const tip=document.querySelector('.guide-tip');if(tip){tip.innerHTML=guideFigure(key);tip.setAttribute('aria-label','Como medir: '+BODY_LABELS[key]);enterContent(tip)}document.querySelectorAll('.guide-region').forEach(btn=>{const active=btn.dataset.metric===key;btn.classList.toggle('selected',active);btn.setAttribute('aria-pressed',String(active))})}break}
- case'measureMode':{if(!confirmDiscardEdits())break;ui.measureMode=el.dataset.mode==='batch'?'batch':'quick';ui.editEntryId=null;render();enterContent(document.querySelector('.measure-main>.card'));break}
+ case'measureMode':{if(!confirmDiscardEdits())break;ui.measureMode=el.dataset.mode==='batch'?'batch':'quick';ui.editEntryId=null;render();document.querySelector('.entry-mode .selected')?.focus();break}
  case'cancelEditMetric':if(appNavigation.layer==='editor')appNavigation.close();else if(confirmDiscardEdits()){ui.editEntryId=null;render()}break;
- case'editMetric':{if(!confirmDiscardEdits())break;const item=state.metricEntries[el.dataset.id];if(item&&!item.deleted){ui.editEntryId=el.dataset.id;ui.quickMetric=item.metric;ui.measureMode='quick';ui.measureSection='register';appNavigation.navigate({...captureNavigationScreen(),view:'measure',editEntryId:el.dataset.id},{layer:'editor',replace:appNavigation.layer==='editor',guard:false});document.getElementById('quickValue')?.focus({preventScroll:true});}break}
+ case'editMetric':{if(!confirmDiscardEdits())break;const item=state.metricEntries[el.dataset.id];if(item&&!item.deleted){appNavigation.navigate({...captureNavigationScreen(),view:'measure',editEntryId:el.dataset.id,quickMetric:item.metric,measureMode:'quick',measureSection:'register'},{layer:'editor',replace:appNavigation.layer==='editor',guard:false});document.getElementById('quickValue')?.focus({preventScroll:true});}break}
  case'deleteMetric':{const item=state.metricEntries[el.dataset.id];if(item&&!item.deleted&&confirm('Excluir somente esta medição? Ela deixará de aparecer nos gráficos, mas as demais serão preservadas.')){const wasEditing=ui.editEntryId===el.dataset.id,previous={...item};deleteMetricEntry(el.dataset.id);if(wasEditing)ui.editEntryId=null;persist();render({preserveDrafts:true,excludeForm:wasEditing?'quickForm':''});offerDeletionUndo(el.dataset.id,previous);}break}
  case'favMove':{const f=state.preferences.favoriteMetrics,key=el.dataset.metric,i=f.indexOf(key),n=i+Number(el.dataset.direction);if(i>=0&&n>=0&&n<f.length){[f[i],f[n]]=[f[n],f[i]];persist();render()}break}
  case'clearHistoryFilter':{ui.historyFilter='all';ui.historyPage=0;render({preserveDrafts:true});document.getElementById('historyFilter')?.focus({preventScroll:true});break;}
  case'historyPage':{const direction=Number(el.dataset.direction);if(![-1,1].includes(direction))break;ui.historyPage+=direction;render({preserveDrafts:true});document.getElementById('historySummary')?.focus({preventScroll:true});document.getElementById('historyBrowser')?.scrollIntoView({behavior:'instant',block:'start'});break;}
- case'openSync':openSync();break;case'closeSync':closeSync();break;case'gistSync':syncNow('manual');break;case'gistRemoveToken':gistRemoveToken();break;case'go':{if(el.dataset.view===ui.view&&el.closest('.nav-btn')){break;}if(confirmDiscardEdits()){if(el.dataset.view==='measure'&&!el.closest('.nav-btn'))ui.measureSection=el.dataset.measureSection==='history'?'history':'register';setView(el.dataset.view,el.dataset.settingsCategory)}break;}case'saveGoals':saveGoals();break;case'exportCSV':exportCSV();break;case'exportJSON':exportJSON();break;case'import':document.getElementById('importFile').click();break;case'reset':reset();break;}
+ case'openSync':openSync();break;case'closeSync':closeSync();break;case'gistSync':syncNow('manual');break;case'gistRemoveToken':gistRemoveToken();break;case'go':{if(el.dataset.view===ui.view&&el.closest('.nav-btn')){break;}if(confirmDiscardEdits()){if(el.dataset.view==='measure'&&!el.closest('.nav-btn')&&el.dataset.measureSection!=='history'){startMeasurement();break;}setView(el.dataset.view,el.dataset.settingsCategory)}break;}case'saveGoals':saveGoals();break;case'exportCSV':exportCSV();break;case'exportJSON':exportJSON();break;case'import':document.getElementById('importFile').click();break;case'reset':reset();break;}
 });
 document.addEventListener('change',e=>{
  if(e.target.id==='measurementFrequency'){updateScheduleFields();updateSelectCaptions();appNavigation.remember();return;}
@@ -935,8 +961,8 @@ setInterval(updateMeasurementCountdown,60000);
 appNavigation=createSilhuetaNavigation({captureScreen:captureNavigationScreen,normalizeScreen:normalizeNavigationScreen,applyRoute:applyNavigationRoute,mayLeave:mayLeaveNavigation});appNavigation.start();updateLastSyncConfirmation();setSyncState(hasTokenSaved()?'Verificando nuvem…':'Não conectado',hasTokenSaved()?'ready':'');if(hasTokenSaved())setTimeout(()=>syncNow('startup'),500);
 
 document.addEventListener('keydown',e=>{
- const measureTab=e.target.closest('.measurement-tabs [role="tab"]');if(measureTab&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const section=e.key==='Home'?'register':e.key==='End'?'history':measureTab.dataset.section==='register'?'history':'register';const nextTab=document.getElementById(section==='history'?'measureHistoryTab':'measureRegisterTab');nextTab?.click();nextTab?.focus();return;}
- if(e.key==='Escape'){e.preventDefault();if(!document.getElementById('syncModal').hidden)document.querySelector('[data-action=closeSync]').click();else if(ui.view==='settings')dismissSettings();return;}
+
+ if(e.key==='Escape'){e.preventDefault();if(!document.getElementById('syncModal').hidden)document.querySelector('[data-action=closeSync]').click();else if(appNavigation.layer==='editor')appNavigation.close();else if(ui.view==='settings')dismissSettings();return;}
  const sync=document.getElementById('syncModal'),active=!sync.hidden?sync.querySelector('.sync-dialog'):null;if(e.key==='Tab'&&active)RetomarSuite.trapDialogTab(e,active);
 });function refreshFromStorage(){
  if(!isActive()||pendingFormChanges()||gistBusy||localStorage.getItem(STORAGE_KEY)===rawLocal)return;
@@ -946,26 +972,25 @@ document.addEventListener('keydown',e=>{
 }
 window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY)refreshFromStorage()});
 function reactivate(){
- const dialog=document.getElementById('silhSettings');
+ const dialog=document.getElementById('silhEditor')||document.getElementById('silhSettings');
  if(dialog&&!dialog.open&&dialog.isConnected)dialog.showModal?.();
  refreshFromStorage();updateMeasurementCountdown();fitHistoryCharts();fitReadableSelects();if(hasTokenSaved())refreshSyncIfNeeded();}
 document.getElementById('syncModal').addEventListener('cancel',event=>{event.preventDefault();closeSync()});
 function canLeave(){if(!confirmDiscardEdits())return false;if(RetomarSuite.hasCredentialDraft(document.getElementById('syncConnectArea'))&&!confirm('Descartar os dados não salvos da conexão?'))return false;return true}
 function discardDrafts(){
  if(appNavigation.layer==='sync'){hideSync();appNavigation.clearLayer()}
+ if(appNavigation.layer==='editor'){appNavigation.clearLayer();ui.editEntryId=null;ui.measureSection='history';render();return}
  if(ui.view==='settings')appNavigation.closeSettings(true);
  else if(pendingFormChanges())render();
 }
 function startMeasurement(){
  if(!isActive()||modalOpenForMeasurement())return;
- if(ui.view==='measure'&&ui.measureSection==='register'&&!ui.editEntryId&&!appNavigation.layer){
-  document.getElementById(ui.measureMode==='batch'?'batchForm':'quickForm')?.scrollIntoView({behavior:'instant',block:'start'});return;
- }
+ if(appNavigation.layer==='editor')return;
  if(!confirmDiscardEdits())return;
  const screen={...captureNavigationScreen(),view:'measure',measureSection:'register',measureMode:'quick',editEntryId:null};
- appNavigation.navigate(screen,{guard:false});
+ appNavigation.navigate(screen,{layer:'editor',guard:false});
 }
 function modalOpenForMeasurement(){return !document.getElementById('syncModal').hidden;}
-return {reactivate,startMeasurement,openSync,canLeave,discardDrafts,capture:()=>appNavigation.capture(),restore:route=>appNavigation.restore(route),canRestore:route=>appNavigation.canRestore(route),hasLayer:()=>!!appNavigation.layer,modalOpen:()=>ui.view==='settings'||!document.getElementById('syncModal').hidden};
+return {reactivate,startMeasurement,openSync,canLeave,discardDrafts,capture:()=>appNavigation.capture(),restore:route=>appNavigation.restore(route),canRestore:route=>appNavigation.canRestore(route),hasLayer:()=>!!appNavigation.layer,modalOpen:()=>appNavigation?.layer==='editor'||ui.view==='settings'||!document.getElementById('syncModal').hidden};
 
 }
